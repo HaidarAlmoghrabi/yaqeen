@@ -151,7 +151,7 @@ export default function AdminAdsPage() {
     <main className={dark ? "shell dark public-shell" : "shell light public-shell"} dir="rtl">
       <header className="public-header">
         <Link href="/" className="brand brand-button">
-          <Image src="/logo.png?v=4" width={40} height={40} alt="يقين" className="logo app-icon-rounded" />
+          <Image src="/yaqeen-emblem-512.png" width={40} height={40} alt="يقين" className="logo app-icon-rounded" />
           <div>
             <strong>لوحة إعلانات يقين</strong>
             <span>إضافة إعلان نصي أو صورة بسهولة</span>

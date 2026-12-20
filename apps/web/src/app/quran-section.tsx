@@ -20,6 +20,16 @@ const AUDIO_CACHE = "yaqeen-quran-audio-v1";
 const FONT_SIZE_KEY = "yaqeen:quran:fontSize";
 const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
+const QUICK_QURAN_GEMS = [
+  { id: "kursi", labelAr: "آية الكرسي", labelEn: "Ayat al-Kursi", surah: 2, ayah: 255 },
+  { id: "kahf", labelAr: "سورة الكهف", labelEn: "Al-Kahf", surah: 18, ayah: 1 },
+  { id: "mulk", labelAr: "سورة الملك", labelEn: "Al-Mulk", surah: 67, ayah: 1 },
+  { id: "yasin", labelAr: "سورة يس", labelEn: "Ya-Sin", surah: 36, ayah: 1 },
+  { id: "baqarah-end", labelAr: "خواتيم البقرة", labelEn: "End of Al-Baqarah", surah: 2, ayah: 285 },
+  { id: "waqiah", labelAr: "سورة الواقعة", labelEn: "Al-Waqi'ah", surah: 56, ayah: 1 },
+  { id: "rahman", labelAr: "سورة الرحمن", labelEn: "Ar-Rahman", surah: 55, ayah: 1 },
+];
+
 function cleanAyahText(surahNumber: number, ayah: number, text: string) {
   const words = text.trim().split(" ");
   return surahNumber !== 1 && ayah === 1 && words[0]?.startsWith("بِسْمِ") && words.length > 4
@@ -38,6 +48,7 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookm
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [fontSize, setFontSize] = useState(19);
+  const [focusMode, setFocusMode] = useState(false);
   const [selectedAyah, setSelectedAyah] = useState<number | null>(null);
   const [actionDone, setActionDone] = useState("");
 
@@ -381,6 +392,20 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookm
             </button>
           )}
 
+          {/* 1-Tap Daily Quran Gems (Ayat al-Kursi, Al-Kahf, Al-Mulk, Ya-Sin...) */}
+          <div className="quran-gems-strip" aria-label={isArabic ? "سور وآيات مختارة" : "Quick Quran Gems"}>
+            {QUICK_QURAN_GEMS.map((gem) => (
+              <button
+                type="button"
+                key={gem.id}
+                className="quran-gem-pill"
+                onClick={() => openSurahForReading(gem.surah, gem.ayah)}
+              >
+                {isArabic ? gem.labelAr : gem.labelEn}
+              </button>
+            ))}
+          </div>
+
           <div className="index-segmented" role="tablist">
             <button
               type="button"
@@ -477,9 +502,9 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookm
           )}
         </div>
       ) : (
-        <div className="mushaf-reader-shell">
+        <div className={`mushaf-reader-shell ${focusMode ? "focus-reading" : ""}`}>
           <div className="mushaf-top-controls">
-            <button type="button" className="secondary-button" onClick={() => setView("index")}>
+            <button type="button" className="secondary-button" onClick={() => { setFocusMode(false); setView("index"); }}>
               {isArabic ? `→ ${L.backIndex}` : `← ${L.backIndex}`}
             </button>
             <div className="mushaf-font-pills">
@@ -487,13 +512,24 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookm
               <span>{fontSize}</span>
               <button type="button" aria-label="تكبير الخط" onClick={() => updateFontSize(fontSize + 2)}>A+</button>
             </div>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => startSurahAudio(surahNumber)}
-            >
-              {audioSurahNumber === surahNumber && playing ? "❚❚" : `▶ ${L.listen}`}
-            </button>
+            <div className="mushaf-right-actions">
+              <button
+                type="button"
+                className={`secondary-button ${focusMode ? "active-focus-btn" : ""}`}
+                onClick={() => setFocusMode((v) => !v)}
+              >
+                {focusMode
+                  ? isArabic ? "إنهاء الهادئة" : "Exit Focus"
+                  : isArabic ? "قراءة هادئة" : "Focus"}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => startSurahAudio(surahNumber)}
+              >
+                {audioSurahNumber === surahNumber && playing ? "❚❚" : `▶ ${L.listen}`}
+              </button>
+            </div>
           </div>
 
           <article className="mushaf-ornate-frame">

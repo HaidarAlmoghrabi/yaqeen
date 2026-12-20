@@ -149,7 +149,7 @@ export async function renderShareCardDataUrl(options: {
       img.crossOrigin = "anonymous";
       img.onload = () => resolve(img);
       img.onerror = () => reject(new Error("Logo load failed"));
-      img.src = "/logo.png?v=4";
+      img.src = "/yaqeen-emblem-512.png";
     });
     const logoSize = 68;
     ctx.save();

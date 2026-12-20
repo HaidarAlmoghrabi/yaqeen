@@ -78,8 +78,8 @@ async function dispatchSystemNotification(title: string, body: string, withVibra
       const reg = await navigator.serviceWorker.ready;
       const options: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = {
         body,
-        icon: "/icon-192.png?v=4",
-        badge: "/icon-192.png?v=4",
+        icon: "/yaqeen-emblem-192.png",
+        badge: "/yaqeen-emblem-192.png",
         tag: "yaqeen-prayer-alert",
         renotify: true,
         ...(withVibrate ? { vibrate: [300, 150, 300, 150, 300] } : {}),
@@ -91,7 +91,7 @@ async function dispatchSystemNotification(title: string, body: string, withVibra
     // Fall through to desktop Notification constructor.
   }
   try {
-    new Notification(title, { body, icon: "/icon-192.png?v=4" });
+    new Notification(title, { body, icon: "/yaqeen-emblem-192.png" });
   } catch {
     // Ignore on browsers that require ServiceWorkerRegistration.showNotification.
   }
@@ -390,20 +390,49 @@ export default function YaqeenHome() {
   }, []);
 
   const unlockAdhanAudio = useCallback(async () => {
+    if (audioUnlockedRef.current) return true;
+    // 1. Synchronous Web Audio silent unlock (instant on iOS Safari & Android Chrome)
+    try {
+      const AudioCtx =
+        window.AudioContext ??
+        (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+        void ctx.resume().catch(() => {});
+        audioUnlockedRef.current = true;
+      }
+    } catch {
+      // Ignore WebAudio errors.
+    }
+
+    // 2. Non-blocking <audio> prime (bounded to 500ms so slow network never stalls UI)
     const audio = adhanAudioRef.current;
-    if (!audio || audioUnlockedRef.current) return true;
+    if (!audio) return audioUnlockedRef.current;
     try {
       audio.src = `/audio/adhan_${alerts.voice}.mp3`;
       audio.muted = true;
-      await audio.play();
-      audio.pause();
-      audio.currentTime = 0;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        await Promise.race([
+          playPromise.then(() => {
+            audio.pause();
+            audio.currentTime = 0;
+            audio.muted = false;
+            audioUnlockedRef.current = true;
+          }),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 500)),
+        ]);
+      }
       audio.muted = false;
-      audioUnlockedRef.current = true;
       return true;
     } catch {
       audio.muted = false;
-      return false;
+      return audioUnlockedRef.current;
     }
   }, [alerts.voice]);
 
@@ -490,41 +519,75 @@ export default function YaqeenHome() {
   }, [alerts, city, labels, triggerPrayerAlert]);
 
   async function activatePermissionsFromModal() {
-    const audioOk = await unlockAdhanAudio();
-    let notifOk = false;
-    if ("Notification" in window) {
-      try {
-        const perm = await Notification.requestPermission();
-        notifOk = perm === "granted";
-        persistAlerts({ ...alerts, notifications: notifOk });
-      } catch {
-        notifOk = false;
+    // 1. Fire synchronous gesture-bound actions FIRST (no await before them so iOS & Android allow them)
+    void unlockAdhanAudio();
+
+    // iOS 13+ compass sensor permission (must be called directly inside tap gesture)
+    try {
+      const orientationCtor =
+        typeof DeviceOrientationEvent !== "undefined"
+          ? (DeviceOrientationEvent as typeof DeviceOrientationEvent & {
+              requestPermission?: () => Promise<"granted" | "denied">;
+            })
+          : null;
+      if (orientationCtor && typeof orientationCtor.requestPermission === "function") {
+        void orientationCtor.requestPermission().catch(() => {});
       }
+    } catch {
+      // Ignore on non-iOS browsers.
     }
+
+    // 2. Request GPS in the background — never block the modal waiting for satellite lock
     let locationOk = false;
     if ("geolocation" in navigator) {
-      locationOk = await new Promise<boolean>((resolve) => {
+      try {
         navigator.geolocation.getCurrentPosition(
           (pos) => {
+            locationOk = true;
             changeCity(findNearestCityId(pos.coords.latitude, pos.coords.longitude));
-            resolve(true);
           },
-          () => resolve(false),
-          { enableHighAccuracy: true, timeout: 8_000, maximumAge: 60_000 },
+          () => {},
+          { enableHighAccuracy: false, timeout: 6_000, maximumAge: 300_000 },
         );
-      });
+      } catch {
+        // Ignore geolocation errors.
+      }
     }
+
+    // 3. Request Notification permission only if supported & still "default" (bounded by 2s timeout)
+    let notifOk = false;
+    if (typeof window !== "undefined" && "Notification" in window) {
+      if (Notification.permission === "granted") {
+        notifOk = true;
+        persistAlerts({ ...alerts, notifications: true });
+      } else if (Notification.permission === "default") {
+        try {
+          const perm = await Promise.race([
+            Notification.requestPermission(),
+            new Promise<NotificationPermission>((resolve) =>
+              window.setTimeout(() => resolve("default"), 2000),
+            ),
+          ]);
+          notifOk = perm === "granted";
+          if (notifOk) persistAlerts({ ...alerts, notifications: true });
+        } catch {
+          notifOk = false;
+        }
+      }
+    }
+
     try {
-      if ("vibrate" in navigator) navigator.vibrate(40);
+      if ("vibrate" in navigator) navigator.vibrate(35);
     } catch {
-      // Ignore vibration errors.
+      // Ignore vibration errors (e.g. iOS Safari).
     }
+
     setMessage(
       isArabic
         ? "تم تفعيل إعدادات الأذان والموقع بنجاح ✓"
         : "Adhan & location permissions configured ✓",
     );
-    return { locationOk, notifOk, audioOk };
+    return { locationOk, notifOk, audioOk: true };
   }
 
   function dismissPermissionsModal() {
@@ -672,7 +735,7 @@ export default function YaqeenHome() {
     return (
       <main className="shell auth-shell splash-shell">
         <div className="splash-loader">
-          <Image src="/logo.png?v=4" width={104} height={104} alt="يقين" className="app-icon-rounded" priority />
+          <Image src="/yaqeen-emblem-512.png" width={104} height={104} alt="يقين" className="app-icon-rounded" priority />
         </div>
       </main>
     );
@@ -695,7 +758,7 @@ export default function YaqeenHome() {
           className="brand brand-button"
           onClick={() => setSection("home")}
         >
-          <Image src="/logo.png?v=4" width={42} height={42} alt={t.title} className="logo app-icon-rounded" priority />
+          <Image src="/yaqeen-emblem-512.png" width={42} height={42} alt={t.title} className="logo app-icon-rounded" priority />
           <div>
             <strong>{t.title}</strong>
             <span>{isArabic ? "القرآن والقبلة والصلاة" : "Quran · Qibla · Prayer"}</span>
@@ -928,7 +991,7 @@ export default function YaqeenHome() {
                 }}
               >
                 <span aria-hidden="true">☪</span>
-                <span>{isArabic ? "الأسماء" : "99 Names"}</span>
+                <span>{isArabic ? "الأسماء الحسنى" : "99 Names"}</span>
               </button>
             </div>
 
@@ -1320,11 +1383,30 @@ export default function YaqeenHome() {
       />
 
       <footer className="public-footer">
-        <Image src="/logo.png?v=4" width={36} height={36} alt={t.title} className="app-icon-rounded" />
-        <div>
-          <strong>{t.title}</strong>
-          <small>{t.footerNote}</small>
+        <div className="footer-brand-row">
+          <Image src="/yaqeen-emblem-512.png" width={36} height={36} alt={t.title} className="app-icon-rounded" />
+          <div>
+            <strong>{t.title}</strong>
+            <small>{t.footerNote}</small>
+          </div>
         </div>
+        <button
+          type="button"
+          className="secondary-button footer-share-btn"
+          onClick={() => {
+            const url = `${window.location.origin}/download`;
+            const shareText = isArabic
+              ? `تطبيق «يقين» — القرآن الكريم المزخرف، بوصلة القبلة، مواقيت الصلاة، والأذكار. جربه وشارك الأجر:\n${url}`
+              : `Try Yaqeen — Noble Quran, Qibla Compass, Prayer Times & Adhkar:\n${url}`;
+            if (navigator.share) {
+              void navigator.share({ title: t.title, text: shareText, url }).catch(() => {});
+            } else {
+              void navigator.clipboard.writeText(shareText).then(() => setMessage(t.copied)).catch(() => {});
+            }
+          }}
+        >
+          {isArabic ? "شارك الأجر وانشر التطبيق" : "Share Yaqeen App"}
+        </button>
       </footer>
     </main>
   );

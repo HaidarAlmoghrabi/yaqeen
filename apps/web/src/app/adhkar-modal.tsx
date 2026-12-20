@@ -77,7 +77,7 @@ export function AdhkarModal({ open, initialMode = "adhkar", isArabic, onClose }:
         title: "الأذكار والمسبحة والأسماء الحسنى",
         adhkar: "الأذكار",
         tasbih: "المسبحة",
-        names: "أسماء الله",
+        names: "الأسماء الحسنى",
         morning: "الصباح",
         evening: "المساء",
         afterPrayer: "بعد الصلاة",

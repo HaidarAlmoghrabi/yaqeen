@@ -20,14 +20,14 @@ const amiri = Amiri({
 export const metadata: Metadata = {
   title: "يقين | القرآن الكريم والقبلة ومواقيت الصلاة",
   description: "تطبيق يقين — القرآن الكريم المزخرف، اتجاه القبلة، مواقيت الصلاة، والأذكار",
-  manifest: "/manifest.json",
+  manifest: "/manifest.json?v=5",
   appleWebApp: { capable: true, title: "يقين", statusBarStyle: "black-translucent" },
   icons: {
     icon: [
-      { url: "/icon-192.png?v=4", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png?v=4", sizes: "512x512", type: "image/png" },
+      { url: "/yaqeen-emblem-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/yaqeen-emblem-512.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: "/icon-192.png?v=4",
+    apple: [{ url: "/yaqeen-apple-180.png", sizes: "180x180", type: "image/png" }],
   },
 };
 

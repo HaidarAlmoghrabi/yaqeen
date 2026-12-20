@@ -127,7 +127,7 @@ export default function DownloadPage() {
 
         <div className="install-hero-arch">
           <div className="install-icon-halo">
-            <Image src="/logo.png?v=4" width={116} height={116} alt={t.downloadPageTitle} className="app-icon-rounded" priority />
+            <Image src="/yaqeen-emblem-512.png" width={116} height={116} alt={t.downloadPageTitle} className="app-icon-rounded" priority />
           </div>
           <span className="install-badge-pill">
             {isArabic ? "تطبيق إسلامي متكامل • مجاني • يعمل دون إنترنت" : "Complete Islamic PWA • Free • Offline-ready"}
@@ -167,6 +167,11 @@ export default function DownloadPage() {
                 {platform === "ios" && (
                   <div className="ios-visual-steps">
                     <h2>{t.installIos}</h2>
+                    <small className="muted">
+                      {isArabic
+                        ? "مهم للآيفون: تأكد من فتح الرابط في متصفح Safari (سفاري) وليس داخل واتساب أو تيليجرام."
+                        : "Important on iPhone: Open this link in Safari (not inside WhatsApp or Telegram)."}
+                    </small>
                     <ol>
                       <li><span>1</span><p>{t.iosStepOne}</p></li>
                       <li><span>2</span><p>{t.iosStepTwo}</p></li>

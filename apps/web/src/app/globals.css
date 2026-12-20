@@ -1893,6 +1893,63 @@ body[data-theme="light"],
   font-weight: 800;
 }
 
+.quran-gems-strip {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 2px 0 4px;
+  scrollbar-width: none;
+}
+
+.quran-gems-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.quran-gem-pill {
+  flex: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 7px 14px;
+  background-color: var(--surface2);
+  color: var(--gold);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.quran-gem-pill:hover {
+  border-color: var(--gold);
+  background-color: var(--gold-bg);
+}
+
+.mushaf-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.active-focus-btn {
+  border-color: var(--gold);
+  background-color: var(--gold-bg);
+}
+
+.mushaf-reader-shell.focus-reading {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: auto;
+  padding: calc(14px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom));
+  background-color: var(--bg);
+}
+
+.shell.light .mushaf-reader-shell.focus-reading {
+  background-image: linear-gradient(180deg, #F4F1E8 0%, #EFEBE0 100%) !important;
+}
+
+.shell.light .quran-gem-pill {
+  background-image: linear-gradient(180deg, #F3EFE3 0%, #ECE6D7 100%) !important;
+}
+
 .index-segmented {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2861,9 +2918,16 @@ body[data-theme="light"],
 }
 
 .ios-visual-steps h2 {
-  margin: 0 0 10px;
+  margin: 0 0 6px;
   font-size: 15.5px;
   color: var(--gold);
+}
+
+.ios-visual-steps small {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  line-height: 1.55;
 }
 
 .ios-visual-steps ol {
@@ -3147,13 +3211,25 @@ body[data-theme="light"],
 
 .public-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 11px;
+  justify-content: space-between;
+  gap: 14px;
   margin: 12px auto 0;
-  padding: 24px 16px 28px;
+  padding: 22px 16px 28px;
   border-top: 1px solid var(--border);
   width: min(100% - 28px, 980px);
+}
+
+.footer-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.footer-share-btn {
+  padding: 8px 15px;
+  font-size: 12.5px;
 }
 
 .public-footer strong,

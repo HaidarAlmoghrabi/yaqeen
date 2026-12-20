@@ -40,20 +40,41 @@ export function PermissionsModal({ open, isArabic, onActivateAll, onDismiss }: P
       };
 
   async function handleEnable() {
+    if (busy) return;
     setBusy(true);
-    try {
-      await onActivateAll();
-      onDismiss();
-    } finally {
+    let closed = false;
+    const finish = () => {
+      if (closed) return;
+      closed = true;
       setBusy(false);
+      onDismiss();
+    };
+    // Hard safety guard: never let the modal remain stuck on "جارٍ التفعيل…"
+    const safetyTimer = window.setTimeout(finish, 2400);
+    try {
+      await Promise.race([
+        onActivateAll(),
+        new Promise((resolve) => window.setTimeout(resolve, 2200)),
+      ]);
+    } catch {
+      // Ignore permission rejection or unsupported browser APIs.
+    } finally {
+      window.clearTimeout(safetyTimer);
+      finish();
     }
   }
 
   return (
-    <div className="modal-backdrop" role="presentation">
-      <section className="student-form permissions-modal" role="dialog" aria-modal="true" aria-labelledby="perm-title">
+    <div className="modal-backdrop" role="presentation" onClick={onDismiss}>
+      <section
+        className="student-form permissions-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="perm-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="permissions-hero">
-          <Image src="/logo.png?v=4" width={68} height={68} alt="يقين" className="app-icon-rounded" />
+          <Image src="/yaqeen-emblem-512.png" width={72} height={72} alt="يقين" className="app-icon-rounded" />
           <h2 id="perm-title">{L.title}</h2>
           <p className="muted">{L.subtitle}</p>
         </div>
@@ -79,7 +100,7 @@ export function PermissionsModal({ open, isArabic, onActivateAll, onDismiss }: P
           <button type="button" className="primary-button" disabled={busy} onClick={() => void handleEnable()}>
             {busy ? L.allowing : L.allowBtn}
           </button>
-          <button type="button" className="secondary-button" disabled={busy} onClick={onDismiss}>
+          <button type="button" className="secondary-button" onClick={onDismiss}>
             {L.later}
           </button>
         </div>

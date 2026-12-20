@@ -70,6 +70,7 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
   const hasAbsoluteRef = useRef(false);
   const smoothedHeadingRef = useRef<number | null>(null);
   const unwrappedRotationRef = useRef(0);
+  const orientationCleanupRef = useRef<(() => void) | null>(null);
 
   const qiblaAngle = calculateQiblaDirection(coords.latitude, coords.longitude);
   const distanceKm = calculateDistanceToKaabaKm(coords.latitude, coords.longitude);
@@ -196,9 +197,17 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
     const ctor = DeviceOrientationEvent as DeviceOrientationEventCtor;
     if (typeof ctor.requestPermission === "function") {
       setCompassNeedsPermission(true);
-      return;
+      return () => {
+        orientationCleanupRef.current?.();
+        orientationCleanupRef.current = null;
+      };
     }
-    return attachOrientationListeners();
+    const cleanup = attachOrientationListeners();
+    orientationCleanupRef.current = cleanup;
+    return () => {
+      orientationCleanupRef.current?.();
+      orientationCleanupRef.current = null;
+    };
   }, [attachOrientationListeners, requestLocation]);
 
   async function enableIosCompass() {
@@ -208,7 +217,8 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
       const result = await ctor.requestPermission();
       if (result === "granted") {
         setCompassNeedsPermission(false);
-        attachOrientationListeners();
+        orientationCleanupRef.current?.();
+        orientationCleanupRef.current = attachOrientationListeners();
       }
     } catch {
       // Ignore rejection.
