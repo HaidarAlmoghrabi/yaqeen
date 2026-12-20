@@ -48,6 +48,11 @@ export function applyThemeToDocument(mode: ThemeMode): void {
   updateMeta("color-scheme", meta.colorScheme);
   updateMeta("supported-color-schemes", meta.colorScheme);
   updateMeta("theme-color", meta.themeColor);
+
+  // Sync native Android APK status & navigation bars when running inside Yaqeen Android app
+  try {
+    (window as Window & { YaqeenNative?: { setStatusBar?: (m: string) => void } }).YaqeenNative?.setStatusBar?.(mode);
+  } catch {}
 }
 
 /**

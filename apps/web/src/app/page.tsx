@@ -18,6 +18,7 @@ import { QURAN_SURAHS } from "./lib/quran";
 import { useBackNavigation } from "./lib/use-back-navigation";
 import { OFFLINE_WISDOM } from "./lib/wisdom-fallback";
 import { useThemeMode } from "./lib/use-theme-mode";
+import "./lib/native-bridge";
 import type { InstallPrompt } from "./lib/install-prompt";
 import { QiblaView } from "./qibla-view";
 import { QuranSection, type QuranBookmark } from "./quran-section";
@@ -80,7 +81,18 @@ async function dispatchSystemNotification(
   withVibrate: boolean,
   options?: { tag?: string; vibratePattern?: number[] },
 ): Promise<void> {
-  if (typeof window === "undefined" || !("Notification" in window) || Notification.permission !== "granted") {
+  if (typeof window === "undefined") return;
+  // Use native Android high-priority heads-up notification when inside Yaqeen APK
+  if (window.YaqeenNative?.notify) {
+    try {
+      const strong = (options?.tag ?? "yaqeen-prayer-alert") === "yaqeen-prayer-alert";
+      window.YaqeenNative.notify(title, body, strong && withVibrate);
+      return;
+    } catch {
+      // Fall through to Web Notification API.
+    }
+  }
+  if (!("Notification" in window) || Notification.permission !== "granted") {
     return;
   }
   const vibratePattern = options?.vibratePattern ?? [300, 150, 300, 150, 300];
@@ -345,6 +357,7 @@ export default function YaqeenHome() {
         window.matchMedia("(display-mode: fullscreen)").matches ||
         window.matchMedia("(display-mode: minimal-ui)").matches ||
         Boolean((navigator as Navigator & { standalone?: boolean }).standalone) ||
+        Boolean(window.YaqeenNative) ||
         params.get("source") === "pwa" ||
         params.get("preview") === "1";
       setIsInstalled(standalone);
@@ -661,6 +674,9 @@ export default function YaqeenHome() {
   async function activatePermissionsFromModal() {
     // 1. Fire synchronous gesture-bound actions FIRST (no await before them so iOS & Android allow them)
     void unlockAdhanAudio();
+    try {
+      window.YaqeenNative?.requestPermissions?.();
+    } catch {}
 
     // iOS 13+ compass sensor permission (must be called directly inside tap gesture)
     try {
@@ -785,6 +801,10 @@ export default function YaqeenHome() {
 
   async function shareWisdom() {
     const text = isArabic ? wisdom.ar : wisdom.en;
+    if (window.YaqeenNative?.shareText) {
+      window.YaqeenNative.shareText(t.dailyWisdom, text);
+      return;
+    }
     if (navigator.share) {
       try {
         await navigator.share({ title: t.dailyWisdom, text });
@@ -802,6 +822,10 @@ export default function YaqeenHome() {
       (p) => `${labels[p]}: ${formatPrayerTime24Or12(selectedPrayers[p], locale, city.timeZone)}`,
     ).join(" • ");
     const text = `${t.title} — ${isArabic ? city.nameAr : city.nameEn} (${selectedHijriDate})\n${summary}`;
+    if (window.YaqeenNative?.shareText) {
+      window.YaqeenNative.shareText(t.title, text);
+      return;
+    }
     if (navigator.share) {
       try {
         await navigator.share({ title: t.title, text });
@@ -1751,7 +1775,9 @@ export default function YaqeenHome() {
             const shareText = isArabic
               ? `تطبيق «يقين» — القرآن الكريم المزخرف، بوصلة القبلة، مواقيت الصلاة، والأذكار. جربه وشارك الأجر:\n${url}`
               : `Try Yaqeen — Noble Quran, Qibla Compass, Prayer Times & Adhkar:\n${url}`;
-            if (navigator.share) {
+            if (window.YaqeenNative?.shareText) {
+              window.YaqeenNative.shareText(t.title, shareText);
+            } else if (navigator.share) {
               void navigator.share({ title: t.title, text: shareText, url }).catch(() => {});
             } else {
               void navigator.clipboard.writeText(shareText).then(() => setMessage(t.copied)).catch(() => {});

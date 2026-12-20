@@ -33,6 +33,13 @@ export function useBackNavigation(
       popListenerRef.current = null;
     }
     try {
+      const nativeBridge = (window as Window & { YaqeenNative?: { exitApp?: () => void } }).YaqeenNative;
+      if (nativeBridge?.exitApp) {
+        nativeBridge.exitApp();
+        return;
+      }
+    } catch {}
+    try {
       window.close();
     } catch {}
     // Step back past our guard entry to leave the PWA / browser session cleanly
@@ -74,6 +81,12 @@ export function useBackNavigation(
     };
 
     popListenerRef.current = onPopState;
+    (window as Window & { __yaqeenHandleNativeBack?: () => boolean }).__yaqeenHandleNativeBack = () => {
+      if (exitingRef.current) return false;
+      if (handleRef.current()) return true;
+      onRequestExitRef.current();
+      return true;
+    };
     window.addEventListener("popstate", onPopState);
     window.addEventListener("pointerdown", onUserGesture, { passive: true, capture: true });
     window.addEventListener("touchstart", onUserGesture, { passive: true, capture: true });
@@ -82,6 +95,7 @@ export function useBackNavigation(
 
     return () => {
       popListenerRef.current = null;
+      delete (window as Window & { __yaqeenHandleNativeBack?: () => boolean }).__yaqeenHandleNativeBack;
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("pointerdown", onUserGesture, true);
       window.removeEventListener("touchstart", onUserGesture, true);

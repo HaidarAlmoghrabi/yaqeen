@@ -7,6 +7,7 @@ import { QRCodeSVG } from "qrcode.react";
 import arabicMessages from "../../../messages/ar.json";
 import englishMessages from "../../../messages/en.json";
 import type { InstallPrompt } from "../lib/install-prompt";
+import { ANDROID_APK_URL } from "../lib/native-bridge";
 import { useThemeMode } from "../lib/use-theme-mode";
 import { ThemeToggleButton } from "../theme-toggle";
 
@@ -14,7 +15,7 @@ type Locale = "ar" | "en";
 type Platform = "android" | "ios" | "other";
 
 const translations = { ar: arabicMessages, en: englishMessages } satisfies Record<Locale, Record<string, string>>;
-const apkUrl = process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim();
+const apkUrl = ANDROID_APK_URL;
 
 export default function DownloadPage() {
   const [locale, setLocale] = useState<Locale>("ar");
@@ -142,27 +143,26 @@ export default function DownloadPage() {
               </Link>
             ) : (
               <>
-                {platform === "android" && apkUrl && (
-                  <a className="primary-button install-main-cta" href={apkUrl} download>{t.downloadApk}</a>
-                )}
-                {platform !== "ios" && (
+                {platform !== "ios" && apkUrl && (
                   <>
-                    <button
-                      type="button"
-                      className="primary-button install-main-cta"
-                      onClick={() => void installPwa()}
-                      disabled={!installPrompt}
-                    >
-                      {installPrompt
-                        ? `⬇ ${t.installPwa}`
-                        : isArabic ? "من قائمة Chrome (⋮) اختر «تثبيت التطبيق / Install app»" : t.installHint}
-                    </button>
+                    <a className="primary-button install-main-cta" href={apkUrl} download="yaqeen.apk">
+                      ⬇ {isArabic ? "تحميل تطبيق يقين للأندرويد (APK)" : "Download Yaqeen Android App (APK)"}
+                    </a>
                     <small className="muted">
                       {isArabic
-                        ? "ملاحظة: اختر «تثبيت التطبيق» (وليس إضافة اختصار) ليفتح يقين بملء الشاشة دون شريط المتصفح."
-                        : "Tip: Choose “Install app” (not “Create shortcut”) so Yaqeen opens full-screen without a browser bar."}
+                        ? "ملف أندرويد رسمي خفيف (~3 ميجا) — ألوان ثابتة 100% على جميع هواتف شاومي وسامسونج دون تأثر بالوضع الداكن."
+                        : "Lightweight native Android APK (~3 MB) — 100% locked colors on all Xiaomi & Samsung devices."}
                     </small>
                   </>
+                )}
+                {platform !== "ios" && installPrompt && (
+                  <button
+                    type="button"
+                    className="secondary-button install-main-cta"
+                    onClick={() => void installPwa()}
+                  >
+                    {isArabic ? "أو التثبيت السريع عبر المتصفح (PWA)" : `Or Quick Web Install (${t.installPwa})`}
+                  </button>
                 )}
                 {platform === "ios" && (
                   <div className="ios-visual-steps">

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Identical theme in values-night so OS Dark Mode NEVER alters Yaqeen colors -->
+    <style name="Theme.Yaqeen" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">@color/yaqeen_emerald</item>
+        <item name="android:statusBarColor">@color/yaqeen_emerald</item>
+        <item name="android:navigationBarColor">@color/yaqeen_emerald</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+    </style>
+</resources>

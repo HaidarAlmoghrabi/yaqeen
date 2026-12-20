@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { QRCodeSVG } from "qrcode.react";
 import type { InstallPrompt } from "./lib/install-prompt";
+import { ANDROID_APK_URL } from "./lib/native-bridge";
 import { AmbientBackdrop } from "./ambient-backdrop";
 import { ThemeToggleButton } from "./theme-toggle";
 
@@ -142,15 +143,23 @@ export function InstallGate({
           <div className="install-cta-stack">
             {platform !== "ios" && (
               <>
-                <button
-                  type="button"
-                  className="primary-button install-main-cta"
-                  onClick={() => void onInstall()}
-                  disabled={!installPrompt}
-                >
-                  {installPrompt ? `⬇ ${L.installNow}` : L.androidManual}
-                </button>
-                <small className="muted">{L.androidTip}</small>
+                <a className="primary-button install-main-cta" href={ANDROID_APK_URL} download="yaqeen.apk">
+                  ⬇ {isArabic ? "تحميل تطبيق يقين للأندرويد (APK)" : "Download Yaqeen Android App (APK)"}
+                </a>
+                <small className="muted">
+                  {isArabic
+                    ? "تطبيق أندرويد رسمي خفيف (~3 ميجا) بألوان ثابتة 100% دون تأثر بالوضع الداكن للجهاز."
+                    : "Lightweight native Android APK (~3 MB) with 100% locked colors on all Android phones."}
+                </small>
+                {installPrompt && (
+                  <button
+                    type="button"
+                    className="secondary-button install-main-cta"
+                    onClick={() => void onInstall()}
+                  >
+                    {isArabic ? "أو التثبيت عبر المتصفح (PWA)" : L.installNow}
+                  </button>
+                )}
               </>
             )}
 
