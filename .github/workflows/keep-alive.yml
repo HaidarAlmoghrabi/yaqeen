@@ -15,6 +15,6 @@ jobs:
         env:
           RENDER_WEB_URL: ${{ vars.RENDER_WEB_URL }}
         run: |
-          WEB_URL="${RENDER_WEB_URL:-https://al-maher-web.onrender.com}"
+          WEB_URL="${RENDER_WEB_URL:-https://yaqeen-44xu.onrender.com}"
           echo "Pinging: ${WEB_URL%/}/api/health"
           curl -fsS --max-time 60 --retry 2 --retry-delay 5 "${WEB_URL%/}/api/health"
