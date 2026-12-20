@@ -34,6 +34,7 @@ type PrayerAlertMode = "sound" | "vibrate" | "none";
 
 type AlertPreferences = {
   notifications: boolean;
+  prePrayerReminder: boolean;
   voice: string;
   modes: Record<string, PrayerAlertMode>;
 };
@@ -47,6 +48,7 @@ const ALERT_PRAYERS: PrayerKey[] = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
 const ALL_PRAYERS: PrayerKey[] = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
 const DEFAULT_ALERTS: AlertPreferences = {
   notifications: false,
+  prePrayerReminder: true,
   voice: "haram",
   modes: { fajr: "sound", dhuhr: "sound", asr: "sound", maghrib: "sound", isha: "sound" },
 };
@@ -70,22 +72,28 @@ function findNearestCityId(latitude: number, longitude: number): string {
   return best.id;
 }
 
-async function dispatchSystemNotification(title: string, body: string, withVibrate: boolean): Promise<void> {
+async function dispatchSystemNotification(
+  title: string,
+  body: string,
+  withVibrate: boolean,
+  options?: { tag?: string; vibratePattern?: number[] },
+): Promise<void> {
   if (typeof window === "undefined" || !("Notification" in window) || Notification.permission !== "granted") {
     return;
   }
+  const vibratePattern = options?.vibratePattern ?? [300, 150, 300, 150, 300];
   try {
     if ("serviceWorker" in navigator) {
       const reg = await navigator.serviceWorker.ready;
-      const options: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = {
+      const notifOptions: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = {
         body,
         icon: "/yaqeen-emblem-192.png",
         badge: "/yaqeen-emblem-192.png",
-        tag: "yaqeen-prayer-alert",
+        tag: options?.tag ?? "yaqeen-prayer-alert",
         renotify: true,
-        ...(withVibrate ? { vibrate: [300, 150, 300, 150, 300] } : {}),
+        ...(withVibrate ? { vibrate: vibratePattern } : {}),
       };
-      await reg.showNotification(title, options);
+      await reg.showNotification(title, notifOptions);
       return;
     }
   } catch {
@@ -95,6 +103,57 @@ async function dispatchSystemNotification(title: string, body: string, withVibra
     new Notification(title, { body, icon: "/yaqeen-emblem-192.png" });
   } catch {
     // Ignore on browsers that require ServiceWorkerRegistration.showNotification.
+  }
+}
+
+/**
+ * Plays a soft, crystal-clear two-note harmonic bell chime ("طنة خفيفة")
+ * using Web Audio API with zero network delay, falling back to /audio/tone.mp3.
+ */
+async function playGentleChime(): Promise<void> {
+  try {
+    const AudioCtx =
+      window.AudioContext ??
+      (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtx) {
+      const ctx = new AudioCtx();
+      if (ctx.state === "suspended") {
+        await ctx.resume().catch(() => {});
+      }
+      const now = ctx.currentTime;
+      const notes = [
+        { freq: 587.33, start: 0, duration: 0.75, gain: 0.18 }, // D5 warm fundamental
+        { freq: 1174.66, start: 0, duration: 0.45, gain: 0.05 }, // D6 delicate overtone
+        { freq: 880.0, start: 0.19, duration: 0.95, gain: 0.16 }, // A5 gentle bell lift
+        { freq: 1760.0, start: 0.19, duration: 0.5, gain: 0.035 }, // A6 airy shimmer
+      ];
+      for (const n of notes) {
+        const osc = ctx.createOscillator();
+        const amp = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(n.freq, now + n.start);
+        amp.gain.setValueAtTime(0.0001, now + n.start);
+        amp.gain.linearRampToValueAtTime(n.gain, now + n.start + 0.025);
+        amp.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.duration);
+        osc.connect(amp);
+        amp.connect(ctx.destination);
+        osc.start(now + n.start);
+        osc.stop(now + n.start + n.duration + 0.04);
+      }
+      window.setTimeout(() => {
+        void ctx.close().catch(() => {});
+      }, 1400);
+      return;
+    }
+  } catch {
+    // Fall back to pre-bundled tone audio.
+  }
+  try {
+    const tone = new Audio("/audio/tone.mp3");
+    tone.volume = 0.45;
+    await tone.play();
+  } catch {
+    // Ignore autoplay restriction.
   }
 }
 
@@ -219,6 +278,12 @@ export default function YaqeenHome() {
   // First-launch permissions onboarding & live Adhan alert banner
   const [showPermissionsModal, setShowPermissionsModal] = useState(false);
   const [activePrayerAlert, setActivePrayerAlert] = useState<string | null>(null);
+  const [prePrayerNotice, setPrePrayerNotice] = useState<{
+    prayer: PrayerKey;
+    label: string;
+    timeText: string;
+  } | null>(null);
+  const prePrayerTimerRef = useRef<number | null>(null);
   const adhanAudioRef = useRef<HTMLAudioElement>(null);
   const audioUnlockedRef = useRef(false);
 
@@ -295,6 +360,7 @@ export default function YaqeenHome() {
         if (parsed.modes && typeof parsed.modes === "object") {
           setAlerts({
             notifications: Boolean(parsed.notifications),
+            prePrayerReminder: parsed.prePrayerReminder !== false,
             voice: typeof parsed.voice === "string" ? parsed.voice : "haram",
             modes: { ...DEFAULT_ALERTS.modes, ...parsed.modes },
           });
@@ -490,18 +556,91 @@ export default function YaqeenHome() {
     setActivePrayerAlert(null);
   }
 
+  const dismissPrePrayerNotice = useCallback(() => {
+    if (prePrayerTimerRef.current !== null) {
+      window.clearTimeout(prePrayerTimerRef.current);
+      prePrayerTimerRef.current = null;
+    }
+    setPrePrayerNotice(null);
+  }, []);
+
+  const triggerPrePrayerReminder = useCallback(
+    async (prayer: PrayerKey, prayerLabel: string, timeText: string, notify: boolean) => {
+      if (prePrayerTimerRef.current !== null) {
+        window.clearTimeout(prePrayerTimerRef.current);
+      }
+      setPrePrayerNotice({ prayer, label: prayerLabel, timeText });
+      prePrayerTimerRef.current = window.setTimeout(() => {
+        setPrePrayerNotice(null);
+        prePrayerTimerRef.current = null;
+      }, 14_000);
+
+      // Gentle single soft vibration pulse
+      try {
+        if ("vibrate" in navigator) {
+          navigator.vibrate([110]);
+        }
+      } catch {
+        // Ignore on unsupported devices.
+      }
+
+      // Soft gentle harmonic bell chime ("طنة خفيفة")
+      void playGentleChime();
+
+      // OS top status-bar notification
+      if (notify) {
+        const title = isArabic
+          ? `اقترب موعد صلاة ${prayerLabel}`
+          : `${prayerLabel} prayer in 15 minutes`;
+        const body = isArabic
+          ? `بقي 15 دقيقة على أذان ${prayerLabel} (${timeText}) — استعد للصلاة`
+          : `15 minutes remaining until ${prayerLabel} (${timeText})`;
+        await dispatchSystemNotification(title, body, true, {
+          tag: "yaqeen-pre-prayer",
+          vibratePattern: [110],
+        });
+      }
+    },
+    [isArabic],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (prePrayerTimerRef.current !== null) {
+        window.clearTimeout(prePrayerTimerRef.current);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     const checkPrayerTime = () => {
       const date = new Date();
       const day = getPrayerDay(date, city);
       const nowMs = date.getTime();
+      const dateStamp = date.toLocaleDateString("en-CA", { timeZone: city.timeZone });
+
       for (const prayer of ALERT_PRAYERS) {
         const mode = alerts.modes[prayer] ?? "none";
         if (mode === "none") continue;
         const prayerMs = day[prayer].getTime();
+
+        // 1. 15-minute pre-prayer gentle chime & top notification
+        if (alerts.prePrayerReminder !== false) {
+          const remainingMs = prayerMs - nowMs;
+          if (remainingMs <= 15 * 60_000 && remainingMs > 14 * 60_000) {
+            const preMarker = `${dateStamp}:${city.id}:${prayer}`;
+            if (localStorage.getItem("yaqeen:last-pre-prayer-alert") !== preMarker) {
+              localStorage.setItem("yaqeen:last-pre-prayer-alert", preMarker);
+              const timeText = formatPrayerTime24Or12(day[prayer], locale, city.timeZone);
+              void triggerPrePrayerReminder(prayer, labels[prayer], timeText, alerts.notifications);
+            }
+          }
+        }
+
+        // 2. Exact prayer-time Adhan alert
         const elapsed = nowMs - prayerMs;
         if (elapsed < 0 || elapsed >= 60_000) continue;
-        const marker = `${date.toLocaleDateString("en-CA", { timeZone: city.timeZone })}:${city.id}:${prayer}`;
+        const marker = `${dateStamp}:${city.id}:${prayer}`;
         if (localStorage.getItem("yaqeen:last-prayer-alert") === marker) continue;
         localStorage.setItem("yaqeen:last-prayer-alert", marker);
         void triggerPrayerAlert(labels[prayer], mode, alerts.voice, alerts.notifications);
@@ -510,7 +649,7 @@ export default function YaqeenHome() {
     const timer = window.setInterval(checkPrayerTime, 5_000);
     checkPrayerTime();
     return () => window.clearInterval(timer);
-  }, [alerts, city, labels, triggerPrayerAlert]);
+  }, [alerts, city, labels, locale, triggerPrayerAlert, triggerPrePrayerReminder]);
 
   async function activatePermissionsFromModal() {
     // 1. Fire synchronous gesture-bound actions FIRST (no await before them so iOS & Android allow them)
@@ -763,6 +902,42 @@ export default function YaqeenHome() {
 
   return (
     <main className={dark ? "shell dark public-shell" : "shell light public-shell"} dir={isArabic ? "rtl" : "ltr"}>
+      {/* Floating Luxury Top Pre-Prayer Reminder Notification (15 min before Adhan) */}
+      {prePrayerNotice && (
+        <aside className="pre-prayer-toast" role="status" aria-live="polite">
+          <div className="pre-prayer-toast-body">
+            <span className="pre-prayer-toast-orb" aria-hidden="true">
+              <PrayerTimeIcon prayer={prePrayerNotice.prayer} size={22} />
+            </span>
+            <div className="pre-prayer-toast-copy">
+              <span className="pre-prayer-toast-badge">
+                <span className="live-pulse-dot" aria-hidden="true" />
+                {isArabic ? "تنبيه قبل الأذان • ربع ساعة" : "Pre-Adhan Reminder • 15 min"}
+              </span>
+              <strong>
+                {isArabic
+                  ? `اقترب موعد صلاة ${prePrayerNotice.label}`
+                  : `${prePrayerNotice.label} prayer is approaching`}
+              </strong>
+              <small>
+                {isArabic
+                  ? `بقي 15 دقيقة على الأذان (${prePrayerNotice.timeText}) — استعد للصلاة`
+                  : `15 minutes left (${prePrayerNotice.timeText}) — prepare for prayer`}
+              </small>
+            </div>
+            <button
+              type="button"
+              className="pre-prayer-toast-close"
+              aria-label={t.close}
+              onClick={dismissPrePrayerNotice}
+            >
+              {isArabic ? "حسناً" : "OK"}
+            </button>
+          </div>
+          <div className="pre-prayer-toast-bar" aria-hidden="true" />
+        </aside>
+      )}
+
       <header className="public-header">
         <button
           type="button"
@@ -1272,6 +1447,33 @@ export default function YaqeenHome() {
                 })}
               </div>
 
+              <div className="pre-prayer-setting-row">
+                <div>
+                  <strong>{isArabic ? "تنبيه قبل الصلاة بربع ساعة (15 دقيقة)" : "15-Minute Pre-Prayer Reminder"}</strong>
+                  <small>
+                    {isArabic
+                      ? "صوت طنّة خفيفة هادئة وإشعار احترافي بأعلى الجهاز عند اقتراب الصلاة"
+                      : "Gentle bell chime and floating top alert 15 minutes before Adhan"}
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={alerts.prePrayerReminder !== false}
+                  className={`pre-prayer-switch ${alerts.prePrayerReminder !== false ? "on" : ""}`}
+                  onClick={() =>
+                    persistAlerts({
+                      ...alerts,
+                      prePrayerReminder: alerts.prePrayerReminder === false,
+                    })
+                  }
+                >
+                  {alerts.prePrayerReminder !== false
+                    ? isArabic ? "مفعّل ✓" : "Active ✓"
+                    : isArabic ? "متوقف" : "Off"}
+                </button>
+              </div>
+
               <div className="muezzin-row">
                 <span>{t.chooseMuezzin}</span>
                 <div className="setting-row-group">
@@ -1298,6 +1500,21 @@ export default function YaqeenHome() {
                   onClick={() => void triggerPrayerAlert(labels[nextPrayer.key], "sound", alerts.voice, alerts.notifications)}
                 >
                   {isArabic ? "تجربة تنبيه الأذان والاهتزاز الآن" : "Test Adhan, Vibration & Notification"}
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => {
+                    const testPrayer: PrayerKey = nextPrayer.key === "sunrise" ? "dhuhr" : nextPrayer.key;
+                    void triggerPrePrayerReminder(
+                      testPrayer,
+                      labels[testPrayer],
+                      formatPrayerTime24Or12(prayerToday[testPrayer], locale, city.timeZone),
+                      alerts.notifications,
+                    );
+                  }}
+                >
+                  {isArabic ? "تجربة تنبيه ربع الساعة الآن" : "Test 15-Min Chime & Top Alert"}
                 </button>
                 <button
                   type="button"

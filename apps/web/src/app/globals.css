@@ -1073,6 +1073,7 @@ body[data-theme="dark"],
 .shell.dark .theme-segmented,
 .shell.dark .mushaf-ornate-frame,
 .shell.dark .quran-gem-pill,
+.shell.dark .pre-prayer-setting-row,
 .download-shell.dark .download-qr-card,
 .download-shell.dark .ios-visual-steps {
   background-color: rgb(21, 57, 48) !important;
@@ -1324,6 +1325,7 @@ body[data-theme="light"],
 .shell.light .theme-segmented,
 .shell.light .mushaf-ornate-frame,
 .shell.light .quran-gem-pill,
+.shell.light .pre-prayer-setting-row,
 .download-shell.light .download-qr-card,
 .download-shell.light .ios-visual-steps {
   background-color: rgb(243, 239, 227) !important;
@@ -3637,6 +3639,167 @@ body[data-theme="light"],
 
 @keyframes pulseGold {
   50% { box-shadow: 0 0 42px rgba(226, 194, 117, 0.32); }
+}
+
+/* ============================================================================
+   15-Minute Pre-Prayer Floating Top Notification Toast & Settings Toggle
+   ============================================================================ */
+
+.pre-prayer-toast {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(calc(100% - 24px), 470px);
+  z-index: 60;
+  overflow: hidden;
+  border: 1.5px solid var(--gold);
+  border-radius: 22px;
+  background-color: var(--surface-card);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42), 0 0 0 1px var(--gold-soft);
+  backdrop-filter: blur(18px);
+  animation: toastSlideDown 0.36s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.shell.dark .pre-prayer-toast {
+  background-color: rgb(14, 44, 36) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cdefs%3E%3ClinearGradient id='ptd' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23164236'/%3E%3Cstop offset='100%25' stop-color='%230B2620'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='16' fill='url(%23ptd)'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
+  color: rgb(242, 246, 244) !important;
+}
+
+.shell.light .pre-prayer-toast {
+  background-color: rgb(255, 253, 247) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cdefs%3E%3ClinearGradient id='ptl' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FFFFFF'/%3E%3Cstop offset='100%25' stop-color='%23FBF4E1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='16' fill='url(%23ptl)'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
+  color: rgb(15, 41, 32) !important;
+}
+
+.pre-prayer-toast-body {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 15px 13px;
+}
+
+.pre-prayer-toast-orb {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  box-shadow: var(--shadow-gold);
+  flex-shrink: 0;
+}
+
+.pre-prayer-toast-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pre-prayer-toast-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.pre-prayer-toast-copy strong {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--heading);
+  line-height: 1.25;
+}
+
+.pre-prayer-toast-copy small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.pre-prayer-toast-close {
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 7px 12px;
+  background-color: var(--gold-bg);
+  color: var(--gold);
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pre-prayer-toast-bar {
+  height: 3.5px;
+  width: 100%;
+  background: var(--btn-primary-bg);
+  transform-origin: inline-start center;
+  animation: toastBarDrain 14s linear forwards;
+}
+
+.pre-prayer-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background-color: var(--surface2);
+}
+
+.pre-prayer-setting-row strong {
+  display: block;
+  font-size: 14px;
+  color: var(--heading);
+  margin-bottom: 2px;
+}
+
+.pre-prayer-setting-row small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.pre-prayer-switch {
+  flex-shrink: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 7px 15px;
+  background-color: var(--surface-card);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pre-prayer-switch.on {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border-color: var(--gold);
+  box-shadow: var(--shadow-gold);
+}
+
+@keyframes toastSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastBarDrain {
+  from { width: 100%; }
+  to { width: 0%; }
 }
 
 @keyframes sheetUp {
