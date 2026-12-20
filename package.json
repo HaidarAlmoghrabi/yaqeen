@@ -1,27 +1,18 @@
 {
-  "name": "al-maher-bil-quran",
+  "name": "yaqeen",
   "private": true,
   "engines": {
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },
   "workspaces": [
-    "apps/api",
-    "apps/admin-web"
+    "apps/web"
   ],
   "scripts": {
-    "build:api": "npm run build -w @al-maher/api",
-    "start:api": "npm start -w @al-maher/api",
-    "start:api:prod": "npm run start:prod -w @al-maher/api",
-    "start:api:tsx": "npm run start:tsx -w @al-maher/api",
-    "dev:api": "npm run dev -w @al-maher/api",
-    "dev:web": "npm run dev -w @al-maher/admin-web",
-    "build": "npm run build -w @al-maher/api && npm run build -w @al-maher/admin-web",
-    "type-check": "npm run type-check -w @al-maher/api && npm run type-check -w @al-maher/admin-web",
-    "lint": "npm run lint -w @al-maher/api && npm run lint -w @al-maher/admin-web",
-    "test": "npm run test -w @al-maher/api && npm run test -w @al-maher/admin-web"
-  },
-  "overrides": {
-    "deepmerge-ts": "8.0.2",
-    "effect": "3.22.6"
+    "dev": "npm run dev -w @yaqeen/web",
+    "build": "npm run build -w @yaqeen/web",
+    "start": "npm run start -w @yaqeen/web",
+    "type-check": "npm run type-check -w @yaqeen/web",
+    "lint": "npm run lint -w @yaqeen/web",
+    "test": "npm run test -w @yaqeen/web"
   }
 }

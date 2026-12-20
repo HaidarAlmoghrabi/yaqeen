@@ -2,13 +2,8 @@ node_modules/
 .next/
 dist/
 coverage/
+*.tsbuildinfo
 .env
 .env.*
 !.env.example
 !apps/*/.env.example
-apps/mobile/.dart_tool/
-apps/mobile/build/
-apps/mobile/.packages
-*.keystore
-*.jks
-key.properties

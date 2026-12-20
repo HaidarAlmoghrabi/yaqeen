@@ -1,0 +1,14 @@
+# Render Blueprint for Yaqeen (يقين) — Noble Quran & Islamic Calendar
+# Standalone Next.js PWA with zero database or external backend dependencies.
+
+services:
+  - type: web
+    name: yaqeen-web
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production

@@ -1,0 +1,20 @@
+name: Keep Yaqeen Render Service Warm
+
+on:
+  schedule:
+    # Ping every 10 minutes so the Render free-tier web service stays awake
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Yaqeen health endpoint
+        env:
+          RENDER_WEB_URL: ${{ vars.RENDER_WEB_URL }}
+        run: |
+          WEB_URL="${RENDER_WEB_URL:-https://al-maher-web.onrender.com}"
+          echo "Pinging: ${WEB_URL%/}/api/health"
+          curl -fsS --max-time 60 --retry 2 --retry-delay 5 "${WEB_URL%/}/api/health"
