@@ -22,6 +22,8 @@ import type { InstallPrompt } from "./lib/install-prompt";
 import { QiblaView } from "./qibla-view";
 import { QuranSection, type QuranBookmark } from "./quran-section";
 import { AdhkarModal } from "./adhkar-modal";
+import { KhatmaCard } from "./khatma-card";
+import { ShareCardModal } from "./share-card-modal";
 import { ThemeSegmentedControl, ThemeToggleButton } from "./theme-toggle";
 
 type Locale = "ar" | "en";
@@ -174,9 +176,12 @@ export default function YaqeenHome() {
   const [installPrompt, setInstallPrompt] = useState<InstallPrompt | null>(null);
   const [message, setMessage] = useState("");
 
-  // Adhkar & Tasbih modal
+  // Adhkar, Tasbih & 99 Names modal
   const [adhkarOpen, setAdhkarOpen] = useState(false);
-  const [adhkarMode, setAdhkarMode] = useState<"adhkar" | "tasbih">("adhkar");
+  const [adhkarMode, setAdhkarMode] = useState<"adhkar" | "tasbih" | "names">("adhkar");
+
+  // Shareable Image Card Studio modal
+  const [shareCard, setShareCard] = useState<{ eyebrow: string; text: string; subtitle: string } | null>(null);
 
   // Announcements state
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>(DEFAULT_ANNOUNCEMENTS);
@@ -192,6 +197,7 @@ export default function YaqeenHome() {
 
   useBackNavigation(
     () => {
+      if (shareCard) { setShareCard(null); return true; }
       if (activeAd) { setActiveAd(null); return true; }
       if (showAllAds) { setShowAllAds(false); return true; }
       if (adhkarOpen) { setAdhkarOpen(false); return true; }
@@ -494,7 +500,7 @@ export default function YaqeenHome() {
     return (
       <main className="shell auth-shell splash-shell">
         <div className="splash-loader">
-          <Image src="/logo.png" width={104} height={104} alt="يقين" className="app-icon-rounded" priority />
+          <Image src="/logo.png?v=4" width={104} height={104} alt="يقين" className="app-icon-rounded" priority />
         </div>
       </main>
     );
@@ -517,7 +523,7 @@ export default function YaqeenHome() {
           className="brand brand-button"
           onClick={() => setSection("home")}
         >
-          <Image src="/logo.png" width={42} height={42} alt={t.title} className="logo app-icon-rounded" priority />
+          <Image src="/logo.png?v=4" width={42} height={42} alt={t.title} className="logo app-icon-rounded" priority />
           <div>
             <strong>{t.title}</strong>
             <span>{isArabic ? "القرآن والقبلة والصلاة" : "Quran · Qibla · Prayer"}</span>
@@ -729,7 +735,27 @@ export default function YaqeenHome() {
                 <span aria-hidden="true">📿</span>
                 <span>{isArabic ? "المسبحة" : "Tasbih"}</span>
               </button>
+              <button
+                type="button"
+                className="hero-tasbih-chip"
+                onClick={() => {
+                  setAdhkarMode("names");
+                  setAdhkarOpen(true);
+                }}
+              >
+                <span aria-hidden="true">☪</span>
+                <span>{isArabic ? "الأسماء" : "99 Names"}</span>
+              </button>
             </div>
+
+            {/* Smart Khatma & Daily Wird Tracker */}
+            <KhatmaCard
+              isArabic={isArabic}
+              onOpenQuran={() => {
+                setOpenSurahDirect(bookmark?.surah ?? 1);
+                setSection("quran");
+              }}
+            />
 
             {/* Announcements Section (إعلانات يقين) */}
             <section className="ads-section">
@@ -800,6 +826,19 @@ export default function YaqeenHome() {
                 <blockquote>{isArabic ? wisdom.ar : wisdom.en}</blockquote>
               </div>
               <div className="wisdom-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() =>
+                    setShareCard({
+                      eyebrow: t.dailyWisdom,
+                      text: isArabic ? wisdom.ar : wisdom.en,
+                      subtitle: isArabic ? "من تطبيق يقين" : "From Yaqeen App",
+                    })
+                  }
+                >
+                  {isArabic ? "بطاقة صورة" : "Image Card"}
+                </button>
                 <button type="button" className="secondary-button" onClick={() => void copyWisdom()}>
                   {t.copyWisdom}
                 </button>
@@ -818,6 +857,7 @@ export default function YaqeenHome() {
             initialOpenSurah={openSurahDirect}
             onSaveBookmark={saveBookmark}
             onNotify={setMessage}
+            onCreateShareCard={(card) => setShareCard(card)}
           />
         )}
 
@@ -1061,8 +1101,17 @@ export default function YaqeenHome() {
         onClose={() => setAdhkarOpen(false)}
       />
 
+      <ShareCardModal
+        open={Boolean(shareCard)}
+        eyebrow={shareCard?.eyebrow ?? ""}
+        text={shareCard?.text ?? ""}
+        subtitle={shareCard?.subtitle ?? ""}
+        isArabic={isArabic}
+        onClose={() => setShareCard(null)}
+      />
+
       <footer className="public-footer">
-        <Image src="/logo.png" width={36} height={36} alt={t.title} className="app-icon-rounded" />
+        <Image src="/logo.png?v=4" width={36} height={36} alt={t.title} className="app-icon-rounded" />
         <div>
           <strong>{t.title}</strong>
           <small>{t.footerNote}</small>

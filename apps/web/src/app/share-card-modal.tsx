@@ -1,0 +1,136 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { renderShareCardDataUrl, type CardStyle } from "./lib/share-card";
+
+type Props = {
+  open: boolean;
+  eyebrow: string;
+  text: string;
+  subtitle: string;
+  isArabic: boolean;
+  onClose: () => void;
+};
+
+export function ShareCardModal({ open, eyebrow, text, subtitle, isArabic, onClose }: Props) {
+  const [style, setStyle] = useState<CardStyle>("emerald");
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    setStatus("");
+    void renderShareCardDataUrl({ text, subtitle, eyebrow, style })
+      .then((url) => {
+        if (active) setPreviewUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [open, text, subtitle, eyebrow, style]);
+
+  if (!open) return null;
+
+  async function downloadPng() {
+    if (!previewUrl) return;
+    const link = document.createElement("a");
+    link.href = previewUrl;
+    link.download = "yaqeen-card.png";
+    link.click();
+    setStatus(isArabic ? "تم حفظ البطاقة على جهازك ✓" : "Card saved to your device ✓");
+  }
+
+  async function sharePng() {
+    if (!previewUrl) return;
+    setBusy(true);
+    try {
+      const response = await fetch(previewUrl);
+      const blob = await response.blob();
+      const file = new File([blob], "yaqeen-card.png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+        await navigator.share({
+          title: eyebrow,
+          text: `${text}\n— ${subtitle}`,
+          files: [file],
+        });
+        setStatus(isArabic ? "تمت المشاركة ✓" : "Shared ✓");
+      } else {
+        await downloadPng();
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      await downloadPng();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const L = isArabic
+    ? {
+        title: "بطاقة جاهزة للمشاركة",
+        emerald: "زمردي ملكي",
+        midnight: "ليلي ذهبي",
+        ivory: "عاجي ناعم",
+        share: "مشاركة كصورة (واتساب / حالة)",
+        save: "حفظ الصورة",
+        close: "إغلاق",
+      }
+    : {
+        title: "Shareable Islamic Card",
+        emerald: "Royal Emerald",
+        midnight: "Midnight Gold",
+        ivory: "Warm Ivory",
+        share: "Share as Image",
+        save: "Save PNG",
+        close: "Close",
+      };
+
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <section
+        className="sheet share-card-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={L.title}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <span className="sheet-grip" aria-hidden="true" />
+        <header className="sheet-head">
+          <h3>{L.title}</h3>
+          <button type="button" className="sheet-close" aria-label={L.close} onClick={onClose}>✕</button>
+        </header>
+
+        <div className="sheet-filter-pills" role="group">
+          {(["emerald", "midnight", "ivory"] as CardStyle[]).map((opt) => (
+            <button key={opt} type="button" className={style === opt ? "active" : ""} onClick={() => setStyle(opt)}>
+              {opt === "emerald" ? L.emerald : opt === "midnight" ? L.midnight : L.ivory}
+            </button>
+          ))}
+        </div>
+
+        <div className="share-card-preview-box">
+          {previewUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={previewUrl} alt={eyebrow} className="share-card-preview-img" />
+          ) : (
+            <div className="quran-loading">…</div>
+          )}
+        </div>
+
+        {status && <p className="download-message">{status}</p>}
+
+        <div className="download-share-actions">
+          <button type="button" className="primary-button" disabled={busy || !previewUrl} onClick={() => void sharePng()}>
+            {L.share}
+          </button>
+          <button type="button" className="secondary-button" disabled={!previewUrl} onClick={() => void downloadPng()}>
+            {L.save}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}

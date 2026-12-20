@@ -9,7 +9,7 @@ html[data-theme="dark"],
 body[data-theme="dark"],
 .shell.dark,
 .download-shell.dark {
-  color-scheme: only light;
+  color-scheme: dark light;
   forced-color-adjust: none;
   --bg: #061A15;
   --bg-glow: rgba(226, 194, 117, 0.1);
@@ -60,7 +60,7 @@ html[data-theme="light"],
 body[data-theme="light"],
 .shell.light,
 .download-shell.light {
-  color-scheme: only light;
+  color-scheme: dark light;
   forced-color-adjust: none;
   --bg: #F4F1E8;
   --bg-glow: rgba(182, 140, 44, 0.13);
@@ -209,7 +209,7 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px max(18px, calc((100vw - 1020px) / 2));
+  padding: calc(11px + env(safe-area-inset-top)) max(18px, calc((100vw - 1020px) / 2)) 11px;
   border-bottom: 1px solid var(--border);
   background-color: var(--surface-glass);
   backdrop-filter: blur(14px);
@@ -669,6 +669,7 @@ body[data-theme="light"],
 }
 
 .shell.light .roznama-card,
+.shell.light .khatma-card,
 .shell.light .ad-banner-card,
 .shell.light .home-shortcuts button,
 .shell.light .wisdom-card,
@@ -678,10 +679,192 @@ body[data-theme="light"],
 .shell.light .quran-index-view,
 .shell.light .settings-card,
 .shell.light .dhikr-card,
+.shell.light .name-card,
 .shell.light .sheet,
 .shell.light .student-form,
 .download-shell.light .install-feature-tile {
   background-image: linear-gradient(180deg, #FFFFFF 0%, #FCF9F2 100%) !important;
+  color: #0F2920;
+}
+
+/* ============================================================================
+   KHATMA & DAILY WIRD TRACKER + SHARE CARD STUDIO + 99 NAMES OF ALLAH
+   ============================================================================ */
+
+.khatma-card {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.khatma-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.khatma-head h2 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.khatma-head small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.khatma-head-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.khatma-streak-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: var(--gold-bg);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.khatma-plan-pills {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background-color: var(--surface2);
+}
+
+.khatma-plan-pills button {
+  border: 0;
+  border-radius: 8px;
+  padding: 4px 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.khatma-plan-pills button.active {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+}
+
+.khatma-progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background-color: var(--surface2);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.khatma-progress-fill {
+  height: 100%;
+  min-width: 6px;
+  border-radius: 999px;
+  background: var(--btn-primary-bg);
+  transition: width 0.35s ease;
+}
+
+.khatma-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.khatma-progress-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.khatma-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.share-card-sheet {
+  gap: 12px;
+}
+
+.share-card-preview-box {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  border-radius: 18px;
+  background-color: var(--surface2);
+  border: 1px solid var(--border);
+}
+
+.share-card-preview-img {
+  width: min(100%, 340px);
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  box-shadow: var(--shadow-md);
+  display: block;
+}
+
+.sheet-tabs.three-col {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  padding: 4px;
+  border-radius: 14px;
+  background-color: var(--surface2);
+  margin-bottom: 12px;
+}
+
+.names-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.name-card {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 13px 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background-color: var(--surface-card);
+  text-align: center;
+}
+
+.name-number {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 10px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.name-card strong {
+  font-family: var(--font-quran), "Amiri", serif;
+  font-size: 22px;
+  color: var(--gold);
+}
+
+.name-card small {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
 }
 
 .shell.light .roznama-countdown,
@@ -2486,7 +2669,7 @@ body[data-theme="light"],
 .download-shell {
   display: grid;
   place-items: center;
-  padding: 20px 14px 40px;
+  padding: calc(20px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom));
 }
 
 .install-showcase-card {
@@ -2948,7 +3131,7 @@ body[data-theme="light"],
 
 @media (max-width: 650px) {
   .public-header {
-    padding: 10px 13px;
+    padding: calc(10px + env(safe-area-inset-top)) 13px 10px;
   }
   .public-header .logo {
     width: 38px;

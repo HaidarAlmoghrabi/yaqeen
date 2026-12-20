@@ -24,27 +24,27 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "يقين", statusBarStyle: "black-translucent" },
   icons: {
     icon: [
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/icon-192.png?v=4", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png?v=4", sizes: "512x512", type: "image/png" },
     ],
-    apple: "/icon-192.png",
+    apple: "/icon-192.png?v=4",
   },
 };
 
 export const viewport: Viewport = {
-  colorScheme: "only light",
+  colorScheme: "dark light",
   viewportFit: "cover",
   themeColor: "#061A15",
 };
 
-const initScript = `(function(){try{var saved=window.localStorage.getItem("yaqeen:theme:v2");var mode=saved==="light"?"light":"dark";var root=document.documentElement;root.dataset.theme=mode;root.classList.toggle("dark",mode==="dark");root.classList.toggle("light",mode==="light");var tc=mode==="light"?"#F4F1E8":"#061A15";root.style.colorScheme="only light";root.style.backgroundColor=tc;var mtc=document.querySelector('meta[name="theme-color"]');if(mtc)mtc.setAttribute("content",tc);}catch(e){}window.addEventListener("beforeinstallprompt",function(event){event.preventDefault();window.__deferredPrompt=event;window.dispatchEvent(new Event("yaqeen-install-prompt"));},{capture:true});})();`;
+const initScript = `(function(){try{var saved=window.localStorage.getItem("yaqeen:theme:v2");var mode=saved==="light"?"light":"dark";var root=document.documentElement;root.dataset.theme=mode;root.classList.toggle("dark",mode==="dark");root.classList.toggle("light",mode==="light");var tc=mode==="light"?"#F4F1E8":"#061A15";root.style.colorScheme="dark light";root.style.backgroundColor=tc;var mtc=document.querySelector('meta[name="theme-color"]');if(mtc)mtc.setAttribute("content",tc);}catch(e){}window.addEventListener("beforeinstallprompt",function(event){event.preventDefault();window.__deferredPrompt=event;window.dispatchEvent(new Event("yaqeen-install-prompt"));},{capture:true});})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ar" dir="rtl" data-theme="dark" className={`${cairo.variable} ${amiri.variable} dark`} suppressHydrationWarning>
       <head>
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="supported-color-schemes" content="only light" />
+        <meta name="supported-color-schemes" content="dark light" />
         <meta name="darkreader-lock" />
         <script dangerouslySetInnerHTML={{ __html: initScript }} />
       </head>

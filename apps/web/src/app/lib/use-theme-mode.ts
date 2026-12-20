@@ -24,14 +24,15 @@ export function applyThemeToDocument(mode: ThemeMode): void {
   root.dataset.theme = mode;
   root.classList.toggle("dark", mode === "dark");
   root.classList.toggle("light", mode === "light");
-  // Keeping `only light` permanently opts out of Chromium/Android Blink Auto-Darkening (ForceDark)
-  // while our explicit CSS palettes control both Dark Emerald and Warm Light themes accurately.
-  root.style.colorScheme = "only light";
+  // Declaring `dark light` universally signals Android WebView, Chrome, Samsung Internet,
+  // and Xiaomi HyperOS/MIUI that this app natively manages dark mode so OS Force Dark stays OFF.
+  // Actual colors are driven strictly by `data-theme` and never by OS appearance.
+  root.style.colorScheme = "dark light";
   root.style.backgroundColor = meta.bg;
 
   if (document.body) {
     document.body.dataset.theme = mode;
-    document.body.style.colorScheme = "only light";
+    document.body.style.colorScheme = "dark light";
     document.body.style.backgroundColor = meta.bg;
   }
 
@@ -45,8 +46,8 @@ export function applyThemeToDocument(mode: ThemeMode): void {
     tag.content = content;
   };
 
-  updateMeta("color-scheme", "only light");
-  updateMeta("supported-color-schemes", "only light");
+  updateMeta("color-scheme", "dark light");
+  updateMeta("supported-color-schemes", "dark light");
   updateMeta("theme-color", meta.themeColor);
 }
 

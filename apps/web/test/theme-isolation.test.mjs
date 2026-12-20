@@ -29,7 +29,7 @@ test("Theme system never reads OS prefers-color-scheme and locks against OEM for
     false,
     "CSS must not contain @media (prefers-color-scheme) rules",
   );
-  assert.ok(cssSource.includes("color-scheme: only light"), "CSS must permanently opt out of Blink ForceDark via `only light`");
+  assert.ok(cssSource.includes("color-scheme: dark light"), "CSS must declare `dark light` to disable Android/MIUI Force Dark");
   assert.ok(cssSource.includes("forced-color-adjust: none"), "CSS must disable OS forced color adjustment");
   assert.ok(cssSource.includes(".shell.light .roznama-card"), "Light surfaces must use gradient shield against MIUI Force Dark");
   assert.ok(layoutSource.includes("yaqeen:theme:v2"), "Layout must initialize persisted Yaqeen theme before hydration");

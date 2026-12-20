@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ADHKAR_LIST, TASBIH_PHRASES, type DhikrCategory } from "./lib/adhkar";
+import { ADHKAR_LIST, NAMES_OF_ALLAH, TASBIH_PHRASES, type DhikrCategory } from "./lib/adhkar";
 
 type Props = {
   open: boolean;
-  initialMode?: "adhkar" | "tasbih";
+  initialMode?: "adhkar" | "tasbih" | "names";
   isArabic: boolean;
   onClose: () => void;
 };
@@ -13,7 +13,7 @@ type Props = {
 const TASBIH_TOTAL_KEY = "yaqeen:tasbih:total";
 
 export function AdhkarModal({ open, initialMode = "adhkar", isArabic, onClose }: Props) {
-  const [mode, setMode] = useState<"adhkar" | "tasbih">(initialMode);
+  const [mode, setMode] = useState<"adhkar" | "tasbih" | "names">(initialMode);
   const [category, setCategory] = useState<DhikrCategory>("morning");
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [phraseId, setPhraseId] = useState(TASBIH_PHRASES[0].id);
@@ -74,12 +74,14 @@ export function AdhkarModal({ open, initialMode = "adhkar", isArabic, onClose }:
 
   const L = isArabic
     ? {
-        title: "الأذكار والمسبحة",
+        title: "الأذكار والمسبحة والأسماء الحسنى",
         adhkar: "الأذكار",
-        tasbih: "المسبحة الإلكترونية",
+        tasbih: "المسبحة",
+        names: "أسماء الله",
         morning: "الصباح",
         evening: "المساء",
         afterPrayer: "بعد الصلاة",
+        sleep: "النوم",
         done: "مكتمل ✓",
         reset: "تصفير",
         total: "إجمالي تسبيحاتك",
@@ -87,12 +89,14 @@ export function AdhkarModal({ open, initialMode = "adhkar", isArabic, onClose }:
         close: "إغلاق",
       }
     : {
-        title: "Adhkar & Tasbih",
+        title: "Adhkar, Tasbih & 99 Names",
         adhkar: "Adhkar",
-        tasbih: "Digital Tasbih",
+        tasbih: "Tasbih",
+        names: "99 Names",
         morning: "Morning",
         evening: "Evening",
         afterPrayer: "After Prayer",
+        sleep: "Sleep",
         done: "Completed ✓",
         reset: "Reset",
         total: "Total count",
@@ -115,27 +119,30 @@ export function AdhkarModal({ open, initialMode = "adhkar", isArabic, onClose }:
           <button type="button" className="sheet-close" aria-label={L.close} onClick={onClose}>✕</button>
         </header>
 
-        <div className="sheet-tabs two-col" role="tablist">
+        <div className="sheet-tabs three-col" role="tablist">
           <button type="button" role="tab" aria-selected={mode === "adhkar"} className={mode === "adhkar" ? "active" : ""} onClick={() => setMode("adhkar")}>
             {L.adhkar}
           </button>
           <button type="button" role="tab" aria-selected={mode === "tasbih"} className={mode === "tasbih" ? "active" : ""} onClick={() => setMode("tasbih")}>
             {L.tasbih}
           </button>
+          <button type="button" role="tab" aria-selected={mode === "names"} className={mode === "names" ? "active" : ""} onClick={() => setMode("names")}>
+            {L.names}
+          </button>
         </div>
 
         <div className="sheet-body">
-          {mode === "adhkar" ? (
+          {mode === "adhkar" && (
             <>
               <div className="sheet-filter-pills" role="group">
-                {(["morning", "evening", "afterPrayer"] as DhikrCategory[]).map((cat) => (
+                {(["morning", "evening", "afterPrayer", "sleep"] as DhikrCategory[]).map((cat) => (
                   <button
                     type="button"
                     key={cat}
                     className={category === cat ? "active" : ""}
                     onClick={() => setCategory(cat)}
                   >
-                    {cat === "morning" ? L.morning : cat === "evening" ? L.evening : L.afterPrayer}
+                    {cat === "morning" ? L.morning : cat === "evening" ? L.evening : cat === "afterPrayer" ? L.afterPrayer : L.sleep}
                   </button>
                 ))}
               </div>
@@ -162,7 +169,9 @@ export function AdhkarModal({ open, initialMode = "adhkar", isArabic, onClose }:
                 })}
               </div>
             </>
-          ) : (
+          )}
+
+          {mode === "tasbih" && (
             <div className="tasbih-stage">
               <div className="tasbih-phrases">
                 {TASBIH_PHRASES.map((phrase) => (
@@ -204,6 +213,18 @@ export function AdhkarModal({ open, initialMode = "adhkar", isArabic, onClose }:
                   {L.reset}
                 </button>
               </div>
+            </div>
+          )}
+
+          {mode === "names" && (
+            <div className="names-grid">
+              {NAMES_OF_ALLAH.map((item) => (
+                <article className="name-card" key={item.number}>
+                  <span className="name-number">{item.number}</span>
+                  <strong>{item.nameAr}</strong>
+                  <small>{item.meaningAr}</small>
+                </article>
+              ))}
             </div>
           )}
         </div>

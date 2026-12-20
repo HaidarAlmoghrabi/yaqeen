@@ -12,6 +12,7 @@ type Props = {
   initialOpenSurah?: number | null;
   onSaveBookmark: (surah: number, ayah: number) => void;
   onNotify: (msg: string) => void;
+  onCreateShareCard?: (card: { eyebrow: string; text: string; subtitle: string }) => void;
 };
 
 const BASMALAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ";
@@ -26,7 +27,7 @@ function cleanAyahText(surahNumber: number, ayah: number, text: string) {
     : text;
 }
 
-export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookmark, onNotify }: Props) {
+export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookmark, onNotify, onCreateShareCard }: Props) {
   const [view, setView] = useState<"index" | "reader">(initialOpenSurah ? "reader" : "index");
   const [indexTab, setIndexTab] = useState<"surah" | "juz">("surah");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -583,14 +584,20 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookm
                         <button
                           type="button"
                           onClick={() => {
-                            if (navigator.share) {
-                              void navigator.share({ text: selectedAyahText }).then(() => flashDone("share")).catch(() => {});
-                            } else {
-                              void navigator.clipboard.writeText(selectedAyahText).then(() => flashDone("share")).catch(() => {});
+                            if (onCreateShareCard) {
+                              onCreateShareCard({
+                                eyebrow: isArabic ? "القرآن الكريم" : "The Noble Quran",
+                                text: cleanAyahText(
+                                  surahNumber,
+                                  currentSelectedAyahObj.numberInSurah,
+                                  currentSelectedAyahObj.text,
+                                ),
+                                subtitle: `${L.surahPrefix} ${activeSurahMeta?.arabicName} · ${L.ayahLabel} ${arabicDigits(currentSelectedAyahObj.numberInSurah)}`,
+                              });
                             }
                           }}
                         >
-                          {actionDone === "share" ? L.ok : L.share}
+                          {isArabic ? "بطاقة صورة" : "Card"}
                         </button>
                         <button type="button" onClick={() => startSurahAudio(surahNumber)}>
                           {L.listen}

@@ -127,7 +127,7 @@ export default function DownloadPage() {
 
         <div className="install-hero-arch">
           <div className="install-icon-halo">
-            <Image src="/logo.png" width={116} height={116} alt={t.downloadPageTitle} className="app-icon-rounded" priority />
+            <Image src="/logo.png?v=4" width={116} height={116} alt={t.downloadPageTitle} className="app-icon-rounded" priority />
           </div>
           <span className="install-badge-pill">
             {isArabic ? "تطبيق إسلامي متكامل • مجاني • يعمل دون إنترنت" : "Complete Islamic PWA • Free • Offline-ready"}
