@@ -121,8 +121,8 @@ async function dispatchSystemNotification(
 }
 
 /**
- * Plays a soft, crystal-clear two-note harmonic bell chime ("طنة خفيفة")
- * using Web Audio API with zero network delay, falling back to /audio/tone.mp3.
+ * Plays a soft, crystal-clear 3-repeat harmonic bell chime ("3 طنّات خفيفة")
+ * using Web Audio API (or /audio/pre_prayer_chime.wav fallback).
  */
 async function playGentleChime(): Promise<void> {
   try {
@@ -135,36 +135,40 @@ async function playGentleChime(): Promise<void> {
         await ctx.resume().catch(() => {});
       }
       const now = ctx.currentTime;
-      const notes = [
-        { freq: 587.33, start: 0, duration: 0.75, gain: 0.18 }, // D5 warm fundamental
-        { freq: 1174.66, start: 0, duration: 0.45, gain: 0.05 }, // D6 delicate overtone
-        { freq: 880.0, start: 0.19, duration: 0.95, gain: 0.16 }, // A5 gentle bell lift
-        { freq: 1760.0, start: 0.19, duration: 0.5, gain: 0.035 }, // A6 airy shimmer
-      ];
-      for (const n of notes) {
-        const osc = ctx.createOscillator();
-        const amp = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(n.freq, now + n.start);
-        amp.gain.setValueAtTime(0.0001, now + n.start);
-        amp.gain.linearRampToValueAtTime(n.gain, now + n.start + 0.025);
-        amp.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.duration);
-        osc.connect(amp);
-        amp.connect(ctx.destination);
-        osc.start(now + n.start);
-        osc.stop(now + n.start + n.duration + 0.04);
+      // Repeat the gentle two-note chime 3 times (0s, 1.45s, 2.90s)
+      const offsets = [0, 1.45, 2.9];
+      for (const offset of offsets) {
+        const notes = [
+          { freq: 587.33, start: offset, duration: 0.75, gain: 0.19 }, // D5 warm fundamental
+          { freq: 1174.66, start: offset, duration: 0.45, gain: 0.05 }, // D6 delicate overtone
+          { freq: 880.0, start: offset + 0.19, duration: 0.95, gain: 0.17 }, // A5 gentle bell lift
+          { freq: 1760.0, start: offset + 0.19, duration: 0.5, gain: 0.035 }, // A6 airy shimmer
+        ];
+        for (const n of notes) {
+          const osc = ctx.createOscillator();
+          const amp = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+          amp.gain.setValueAtTime(0.0001, now + n.start);
+          amp.gain.linearRampToValueAtTime(n.gain, now + n.start + 0.025);
+          amp.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.duration);
+          osc.connect(amp);
+          amp.connect(ctx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.duration + 0.04);
+        }
       }
       window.setTimeout(() => {
         void ctx.close().catch(() => {});
-      }, 1400);
+      }, 4500);
       return;
     }
   } catch {
-    // Fall back to pre-bundled tone audio.
+    // Fall back to pre-bundled 3-repeat chime WAV.
   }
   try {
-    const tone = new Audio("/audio/tone.mp3");
-    tone.volume = 0.45;
+    const tone = new Audio("/audio/pre_prayer_chime.wav");
+    tone.volume = 0.65;
     await tone.play();
   } catch {
     // Ignore autoplay restriction.
@@ -306,6 +310,11 @@ export default function YaqeenHome() {
   const [showAllAds, setShowAllAds] = useState(false);
   const [activeAd, setActiveAd] = useState<AnnouncementItem | null>(null);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [appUpdate, setAppUpdate] = useState<{
+    versionName: string;
+    apkUrl: string;
+    notes: string;
+  } | null>(null);
 
   const isArabic = locale === "ar";
   const t = useMemo(() => translations[locale], [locale]);
@@ -412,6 +421,41 @@ export default function YaqeenHome() {
         }
       })
       .catch(() => {});
+
+    // Check for newer Android APK release when running inside the Yaqeen Android app
+    if (window.YaqeenNative) {
+      const currentCode =
+        typeof window.YaqeenNative.getAppVersionCode === "function"
+          ? window.YaqeenNative.getAppVersionCode()
+          : 1;
+      void fetch("/api/app-version", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then(
+          (
+            info: {
+              latestVersionCode?: number;
+              latestVersionName?: string;
+              apkUrl?: string;
+              notesAr?: string;
+              notesEn?: string;
+            } | null,
+          ) => {
+            if (
+              info &&
+              typeof info.latestVersionCode === "number" &&
+              info.latestVersionCode > currentCode &&
+              info.apkUrl
+            ) {
+              setAppUpdate({
+                versionName: info.latestVersionName ?? "2.0.0",
+                apkUrl: info.apkUrl,
+                notes: info.notesAr ?? "",
+              });
+            }
+          },
+        )
+        .catch(() => {});
+    }
 
     const onBeforeInstallPrompt = (event: Event) => {
       event.preventDefault();
@@ -573,6 +617,9 @@ export default function YaqeenHome() {
       audio.pause();
       audio.currentTime = 0;
     }
+    try {
+      window.YaqeenNative?.stopAdhan?.();
+    } catch {}
     setActivePrayerAlert(null);
   }
 
@@ -670,6 +717,62 @@ export default function YaqeenHome() {
     checkPrayerTime();
     return () => window.clearInterval(timer);
   }, [alerts, city, labels, locale, triggerPrayerAlert, triggerPrePrayerReminder]);
+
+  // Sync the next 48 hours of exact Adhan & 15-min pre-prayer alarms to native Android AlarmManager
+  // so sounds and top notifications fire reliably even when the app is completely closed or screen locked.
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.YaqeenNative?.schedulePrayerAlarms) return;
+    try {
+      const nowMs = Date.now();
+      const events: {
+        id: number;
+        triggerAtMs: number;
+        kind: "adhan" | "pre";
+        prayerLabel: string;
+        timeText: string;
+        mode: PrayerAlertMode;
+        voice: string;
+      }[] = [];
+
+      for (let dayOffset = 0; dayOffset < 2; dayOffset++) {
+        const d = new Date();
+        d.setDate(d.getDate() + dayOffset);
+        const day = getPrayerDay(d, city);
+        ALERT_PRAYERS.forEach((prayer, idx) => {
+          const mode = alerts.modes[prayer] ?? "none";
+          if (mode === "none") return;
+          const prayerMs = day[prayer].getTime();
+          const timeText = formatPrayerTime24Or12(day[prayer], locale, city.timeZone);
+          if (prayerMs > nowMs + 10_000) {
+            events.push({
+              id: 2000 + dayOffset * 20 + idx * 2,
+              triggerAtMs: prayerMs,
+              kind: "adhan",
+              prayerLabel: labels[prayer],
+              timeText,
+              mode,
+              voice: alerts.voice,
+            });
+          }
+          const preMs = prayerMs - 15 * 60_000;
+          if (alerts.prePrayerReminder !== false && preMs > nowMs + 10_000) {
+            events.push({
+              id: 2000 + dayOffset * 20 + idx * 2 + 1,
+              triggerAtMs: preMs,
+              kind: "pre",
+              prayerLabel: labels[prayer],
+              timeText,
+              mode,
+              voice: alerts.voice,
+            });
+          }
+        });
+      }
+      window.YaqeenNative.schedulePrayerAlarms(JSON.stringify(events));
+    } catch {
+      // Ignore bridge serialization errors.
+    }
+  }, [alerts, city, labels, locale]);
 
   async function activatePermissionsFromModal() {
     // 1. Fire synchronous gesture-bound actions FIRST (no await before them so iOS & Android allow them)
@@ -1033,6 +1136,47 @@ export default function YaqeenHome() {
             </button>
           ))}
         </nav>
+
+        {appUpdate && (
+          <div className="app-update-banner" role="status">
+            <div className="app-update-copy">
+              <strong>
+                {isArabic
+                  ? `✨ يتوفر إصدار جديد من تطبيق يقين (v${appUpdate.versionName})`
+                  : `✨ New Yaqeen Update Available (v${appUpdate.versionName})`}
+              </strong>
+              <small>{appUpdate.notes}</small>
+            </div>
+            <div className="app-update-actions">
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => {
+                  if (window.YaqeenNative?.downloadAndInstallApk) {
+                    setMessage(
+                      isArabic
+                        ? "جارٍ تنزيل التحديث وفتح التثبيت تلقائياً…"
+                        : "Downloading update and launching installer…",
+                    );
+                    window.YaqeenNative.downloadAndInstallApk(appUpdate.apkUrl);
+                  } else {
+                    window.location.href = appUpdate.apkUrl;
+                  }
+                }}
+              >
+                {isArabic ? "تحديث وتثبيت الآن" : "Update Now"}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                aria-label={t.close}
+                onClick={() => setAppUpdate(null)}
+              >
+                {isArabic ? "لاحقاً" : "Later"}
+              </button>
+            </div>
+          </div>
+        )}
 
         {activePrayerAlert && (
           <div className="adhan-live-banner" role="alert">
@@ -1561,8 +1705,25 @@ export default function YaqeenHome() {
                     );
                   }}
                 >
-                  {isArabic ? "تجربة تنبيه ربع الساعة الآن" : "Test 15-Min Chime & Top Alert"}
+                  {isArabic ? "تجربة تنبيه ربع الساعة (3 طنّات)" : "Test 15-Min Triple Chime"}
                 </button>
+                {typeof window !== "undefined" && Boolean(window.YaqeenNative?.testBackgroundAlarm) && (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => {
+                      const testPrayer: PrayerKey = nextPrayer.key === "sunrise" ? "dhuhr" : nextPrayer.key;
+                      window.YaqeenNative?.testBackgroundAlarm?.("adhan", alerts.voice, labels[testPrayer]);
+                      setMessage(
+                        isArabic
+                          ? "تم جدولة أذان تجريبي بعد 6 ثوانٍ — يمكنك إغلاق التطبيق أو قفل الشاشة الآن للتجربة!"
+                          : "Test Adhan scheduled in 6s — you may close the app or lock screen now!",
+                      );
+                    }}
+                  >
+                    {isArabic ? "تجربة الأذان بالخلفية (بعد 6 ثوانٍ)" : "Test Background Adhan (6s)"}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="secondary-button"

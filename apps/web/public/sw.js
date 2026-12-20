@@ -1,8 +1,7 @@
-const CACHE_NAME = "yaqeen-shell-v15";
+const CACHE_NAME = "yaqeen-shell-v16";
 const SHELL_URLS = [
   "/", "/download", "/manifest.json", "/yaqeen-emblem-512.png", "/yaqeen-emblem-192.png", "/yaqeen-apple-180.png",
-  "/audio/adhan.mp3", "/audio/adhan_haram.mp3", "/audio/adhan_nabawi.mp3",
-  "/audio/adhan_aqsa.mp3", "/audio/adhan_basit.mp3", "/audio/tone.mp3",
+  "/audio/adhan_haram.mp3", "/audio/pre_prayer_chime.wav",
 ];
 
 self.addEventListener("install", (event) => {
@@ -68,7 +67,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET") return;
-  if (/^server\d+\.mp3quran\.net$/.test(url.hostname)) {
+  if (/^(?:server\d+|cdn)\.mp3quran\.net$/.test(url.hostname)) {
     event.respondWith(caches.open("yaqeen-quran-audio-v1").then(async (cache) => {
       const cached = await cache.match(request);
       return cached ?? fetch(request);

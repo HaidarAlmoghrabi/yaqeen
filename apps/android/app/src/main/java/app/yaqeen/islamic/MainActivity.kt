@@ -30,9 +30,13 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
 
@@ -329,6 +333,91 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 requestRuntimePermissions()
             }
+        }
+
+        @JavascriptInterface
+        fun getAppVersionCode(): Int = 2
+
+        @JavascriptInterface
+        fun schedulePrayerAlarms(payloadJson: String) {
+            AlarmScheduler.saveAndSchedule(applicationContext, payloadJson)
+        }
+
+        @JavascriptInterface
+        fun stopAdhan() {
+            val stopIntent = Intent(applicationContext, AdhanPlaybackService::class.java).apply {
+                action = AdhanPlaybackService.ACTION_STOP
+            }
+            try {
+                startService(stopIntent)
+            } catch (_: Exception) {
+            }
+        }
+
+        @JavascriptInterface
+        fun testBackgroundAlarm(kind: String, voice: String, prayerLabel: String) {
+            AlarmScheduler.scheduleTestAlarm(applicationContext, kind, voice, prayerLabel)
+        }
+
+        @JavascriptInterface
+        fun downloadAndInstallApk(url: String) {
+            Thread {
+                try {
+                    val dir = File(cacheDir, "updates").apply { mkdirs() }
+                    val apkFile = File(dir, "yaqeen-update.apk")
+                    var currentUrl = url
+                    var conn: HttpURLConnection
+                    var redirects = 0
+                    while (true) {
+                        conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                            instanceFollowRedirects = true
+                            connectTimeout = 20_000
+                            readTimeout = 30_000
+                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.0")
+                        }
+                        val code = conn.responseCode
+                        if (code in 300..399 && redirects < 5) {
+                            val next = conn.getHeaderField("Location") ?: break
+                            conn.disconnect()
+                            currentUrl = next
+                            redirects++
+                        } else {
+                            break
+                        }
+                    }
+                    conn.inputStream.use { input ->
+                        apkFile.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    conn.disconnect()
+
+                    val apkUri = FileProvider.getUriForFile(
+                        this@MainActivity,
+                        "${packageName}.fileprovider",
+                        apkFile,
+                    )
+                    runOnUiThread {
+                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(apkUri, "application/vnd.android.package-archive")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        try {
+                            startActivity(installIntent)
+                        } catch (_: Exception) {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        }
+                    }
+                } catch (_: Exception) {
+                    runOnUiThread {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+            }.start()
         }
     }
 }

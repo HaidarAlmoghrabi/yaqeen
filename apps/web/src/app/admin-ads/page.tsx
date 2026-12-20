@@ -60,18 +60,73 @@ export default function AdminAdsPage() {
     }
   }, []);
 
+  const [verifying, setVerifying] = useState(false);
+
+  const verifyPasswordOnServer = useCallback(async (candidate: string): Promise<boolean> => {
+    const trimmed = candidate.trim();
+    if (!trimmed) return false;
+    try {
+      const res = await fetch("/api/announcements?verify=1", {
+        cache: "no-store",
+        headers: { "x-admin-password": trimmed },
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }, []);
+
   useEffect(() => {
     void loadAnnouncements();
     try {
       const saved = sessionStorage.getItem(PASS_STORAGE_KEY);
       if (saved) {
-        setPassword(saved);
-        setUnlocked(true);
+        setVerifying(true);
+        void verifyPasswordOnServer(saved).then((ok) => {
+          setVerifying(false);
+          if (ok) {
+            setPassword(saved);
+            setUnlocked(true);
+          } else {
+            sessionStorage.removeItem(PASS_STORAGE_KEY);
+            setUnlocked(false);
+          }
+        });
       }
     } catch {
       // Ignore sessionStorage errors.
     }
-  }, [loadAnnouncements]);
+  }, [loadAnnouncements, verifyPasswordOnServer]);
+
+  async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const candidate = password.trim();
+    if (!candidate) return;
+    setVerifying(true);
+    setError("");
+    const ok = await verifyPasswordOnServer(candidate);
+    setVerifying(false);
+    if (!ok) {
+      sessionStorage.removeItem(PASS_STORAGE_KEY);
+      setUnlocked(false);
+      setError("كلمة المرور غير صحيحة — يرجى التأكد والمحاولة مرة أخرى");
+      return;
+    }
+    try {
+      sessionStorage.setItem(PASS_STORAGE_KEY, candidate);
+    } catch {}
+    setUnlocked(true);
+  }
+
+  function handleLogout() {
+    try {
+      sessionStorage.removeItem(PASS_STORAGE_KEY);
+    } catch {}
+    setPassword("");
+    setUnlocked(false);
+    setStatus("");
+    setError("");
+  }
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -165,16 +220,7 @@ export default function AdminAdsPage() {
 
       <section className="public-content admin-ads-layout">
         {!unlocked ? (
-          <form
-            className="admin-ads-card"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!password.trim()) return;
-              sessionStorage.setItem(PASS_STORAGE_KEY, password.trim());
-              setUnlocked(true);
-              setError("");
-            }}
-          >
+          <form className="admin-ads-card" onSubmit={(event) => void handleLoginSubmit(event)}>
             <h1>دخول إدارة الإعلانات</h1>
             <p className="muted">أدخل كلمة مرور إدارة الإعلانات لنشر أو حذف الإعلانات الظاهرة في الرئيسية.</p>
             <label>
@@ -182,18 +228,28 @@ export default function AdminAdsPage() {
               <input
                 type="password"
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  if (error) setError("");
+                }}
                 placeholder="أدخل كلمة المرور"
                 required
               />
             </label>
-            {error && <p className="error-message">{error}</p>}
-            <button type="submit" className="primary-button">متابعة</button>
+            {error && <p className="error-message" role="alert">{error}</p>}
+            <button type="submit" className="primary-button" disabled={verifying}>
+              {verifying ? "جارٍ التحقق…" : "دخول"}
+            </button>
           </form>
         ) : (
           <>
             <form className="admin-ads-card" onSubmit={publishAnnouncement}>
-              <h1>نشر إعلان جديد</h1>
+              <div className="settings-card-head">
+                <h1>نشر إعلان جديد</h1>
+                <button type="button" className="secondary-button" onClick={handleLogout}>
+                  تسجيل الخروج
+                </button>
+              </div>
               <p className="muted">يمكنك نشر إعلان نصي أو رفع صورة إعلانية (أو كليهما معاً) ليظهر في الصفحة الرئيسية لتطبيق يقين.</p>
 
               <div className="admin-ads-grid">

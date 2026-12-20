@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { DEFAULT_ANNOUNCEMENTS, type AnnouncementItem } from "../../lib/announcements";
 
@@ -39,10 +39,21 @@ async function writeAnnouncements(items: AnnouncementItem[]): Promise<void> {
 
 function isAuthorized(request: NextRequest): boolean {
   const provided = request.headers.get("x-admin-password")?.trim() ?? "";
-  return provided.length > 0 && provided === getAdminSecret();
+  const secret = getAdminSecret();
+  if (!provided || !secret) return false;
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(secret, "utf8");
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  if (request.nextUrl.searchParams.get("verify") === "1") {
+    if (!isAuthorized(request)) {
+      return NextResponse.json({ ok: false, error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
+    }
+    return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  }
   const items = await readAnnouncements();
   return NextResponse.json(
     { items },

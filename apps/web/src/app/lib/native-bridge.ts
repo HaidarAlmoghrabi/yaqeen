@@ -4,6 +4,11 @@ export interface YaqeenNativeBridge {
   shareText?: (title: string, text: string) => void;
   notify?: (title: string, body: string, strongVibrate: boolean) => void;
   requestPermissions?: () => void;
+  getAppVersionCode?: () => number;
+  downloadAndInstallApk?: (url: string) => void;
+  schedulePrayerAlarms?: (payloadJson: string) => void;
+  stopAdhan?: () => void;
+  testBackgroundAlarm?: (kind: "adhan" | "pre", voice: string, prayerLabel: string) => void;
 }
 
 declare global {

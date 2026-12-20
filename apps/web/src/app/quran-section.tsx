@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchSurah, QURAN_AJZA, QURAN_SURAHS, type QuranSurah } from "./lib/quran";
-import { formatAudioDuration, QURAN_RECITERS, quranAudioUrl } from "./lib/quran-audio";
+import { formatAudioDuration, QURAN_RECITERS, quranAudioUrl, resolveReciterForSurah } from "./lib/quran-audio";
 import { CardRosetteOrnament } from "./prayer-art";
 
 export type QuranBookmark = { surah: number; ayah: number };
@@ -168,6 +168,14 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookm
     setAudioSurahNumber(num);
     setCurrentTime(0);
     setPlaying(true);
+    const resolved = resolveReciterForSurah(reciter, num);
+    if (resolved.fellBack) {
+      onNotify(
+        isArabic
+          ? `هذه السورة غير مسجّلة بصوت ${reciter.name} حالياً — تم تشغيلها بصوت ${resolved.reciter.name}`
+          : `Surah unavailable for ${reciter.name} — playing ${resolved.reciter.name}`,
+      );
+    }
     if (audio) {
       const nextUrl = quranAudioUrl(reciter, num);
       if (audio.src !== nextUrl) {
