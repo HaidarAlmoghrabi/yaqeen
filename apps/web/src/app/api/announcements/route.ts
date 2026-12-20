@@ -37,8 +37,22 @@ async function writeAnnouncements(items: AnnouncementItem[]): Promise<void> {
   await writeFile(DATA_FILE, JSON.stringify(items, null, 2), "utf8");
 }
 
-function isAuthorized(request: NextRequest): boolean {
-  const provided = request.headers.get("x-admin-password")?.trim() ?? "";
+function extractProvidedPassword(request: NextRequest, bodyPassword?: string): string {
+  if (typeof bodyPassword === "string" && bodyPassword.trim().length > 0) {
+    return bodyPassword.trim();
+  }
+  const b64 = request.headers.get("x-admin-password-b64")?.trim();
+  if (b64) {
+    try {
+      return Buffer.from(b64, "base64").toString("utf8").trim();
+    } catch {
+      return "";
+    }
+  }
+  return request.headers.get("x-admin-password")?.trim() ?? "";
+}
+
+function verifyPasswordValue(provided: string): boolean {
   const secret = getAdminSecret();
   if (!provided || !secret) return false;
   const a = Buffer.from(provided, "utf8");
@@ -49,7 +63,8 @@ function isAuthorized(request: NextRequest): boolean {
 
 export async function GET(request: NextRequest) {
   if (request.nextUrl.searchParams.get("verify") === "1") {
-    if (!isAuthorized(request)) {
+    const provided = extractProvidedPassword(request);
+    if (!verifyPasswordValue(provided)) {
       return NextResponse.json({ ok: false, error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
     }
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
@@ -62,37 +77,44 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!isAuthorized(request)) {
-    return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
-  }
-
-  let body: { title?: string; body?: string; badge?: string; imageUrl?: string };
+  let body: { action?: string; password?: string; title?: string; body?: string; badge?: string; imageUrl?: string };
   try {
-    body = (await request.json()) as { title?: string; body?: string; badge?: string; imageUrl?: string };
+    body = (await request.json()) as {
+      action?: string;
+      password?: string;
+      title?: string;
+      body?: string;
+      badge?: string;
+      imageUrl?: string;
+    };
   } catch {
     return NextResponse.json({ error: "بيانات غير صالحة" }, { status: 400 });
   }
 
+  const provided = extractProvidedPassword(request, body.password);
+  if (!verifyPasswordValue(provided)) {
+    return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
+  }
+
+  if (body.action === "verify") {
+    return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  }
+
   const title = (body.title ?? "").trim().slice(0, 140);
   const text = (body.body ?? "").trim().slice(0, 2000);
-  const badge = (body.badge ?? "").trim().slice(0, 40) || undefined;
+  const badge = (body.badge ?? "").trim().slice(0, 40) || "إعلان";
   const imageUrl = (body.imageUrl ?? "").trim() || undefined;
 
-  if (!title && !imageUrl) {
-    return NextResponse.json({ error: "أدخل عنوان الإعلان أو أضف صورة على الأقل" }, { status: 400 });
+  if (!title && !text && !imageUrl) {
+    return NextResponse.json({ error: "أدخل عنوان الإعلان وأضف صورة أو نصاً" }, { status: 400 });
   }
 
   if (imageUrl && imageUrl.length > MAX_IMAGE_LENGTH) {
     return NextResponse.json({ error: "حجم الصورة كبير جداً (الحد الأقصى ~1.5 ميغابايت)" }, { status: 413 });
   }
 
-  if (
-    imageUrl &&
-    !imageUrl.startsWith("data:image/") &&
-    !imageUrl.startsWith("https://") &&
-    !imageUrl.startsWith("http://")
-  ) {
-    return NextResponse.json({ error: "رابط الصورة غير مدعوم" }, { status: 400 });
+  if (imageUrl && !imageUrl.startsWith("data:image/")) {
+    return NextResponse.json({ error: "يرجى رفع صورة صالحة من جهازك" }, { status: 400 });
   }
 
   const existing = await readAnnouncements();
@@ -111,11 +133,22 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  if (!isAuthorized(request)) {
+  let bodyPassword: string | undefined;
+  let bodyId: string | undefined;
+  try {
+    const parsed = (await request.json()) as { id?: string; password?: string };
+    bodyPassword = parsed.password;
+    bodyId = parsed.id;
+  } catch {
+    // Allow query-param ID with header password too.
+  }
+
+  const provided = extractProvidedPassword(request, bodyPassword);
+  if (!verifyPasswordValue(provided)) {
     return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
   }
 
-  const id = request.nextUrl.searchParams.get("id")?.trim();
+  const id = (bodyId ?? request.nextUrl.searchParams.get("id") ?? "").trim();
   if (!id) {
     return NextResponse.json({ error: "معرّف الإعلان مطلوب" }, { status: 400 });
   }

@@ -4132,6 +4132,51 @@ body[data-theme="light"],
   gap: 8px;
 }
 
+.update-chip-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--gold);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: var(--shadow-gold);
+  animation: activePrayerGlow 2.8s ease-in-out infinite;
+  white-space: nowrap;
+}
+
+.update-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--green);
+  box-shadow: 0 0 8px var(--green);
+}
+
+.admin-upload-box {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-upload-label {
+  display: grid;
+  gap: 8px;
+  padding: 18px 14px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 16px;
+  background-color: var(--surface2);
+  text-align: center;
+  cursor: pointer;
+}
+
+.admin-upload-label span {
+  font-weight: 800;
+  color: var(--gold);
+}
+
 @keyframes ambientDriftA {
   0%, 100% { transform: translate(0, 0) scale(1); }
   50% { transform: translate(42px, 34px) scale(1.12); }

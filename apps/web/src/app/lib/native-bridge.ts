@@ -15,6 +15,7 @@ declare global {
   interface Window {
     YaqeenNative?: YaqeenNativeBridge;
     __yaqeenHandleNativeBack?: () => boolean;
+    __yaqeenOpenTarget?: (target: string) => void;
   }
 }
 

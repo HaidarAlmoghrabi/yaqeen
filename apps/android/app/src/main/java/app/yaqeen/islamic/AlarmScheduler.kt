@@ -38,6 +38,9 @@ object AlarmScheduler {
             timeText = "",
             mode = "sound",
             voice = voice,
+            customTitle = "",
+            customBody = "",
+            openTarget = if (kind == "kursi") "kursi" else "home",
         )
     }
 
@@ -48,7 +51,7 @@ object AlarmScheduler {
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
                 val id = obj.optInt("id", 2000 + i)
-                val pi = buildPendingIntent(context, id, "", "", "", "", "")
+                val pi = buildPendingIntent(context, id, "", "", "", "", "", "", "", "")
                 alarmManager.cancel(pi)
             }
         } catch (_: Exception) {
@@ -72,6 +75,9 @@ object AlarmScheduler {
                     timeText = obj.optString("timeText", ""),
                     mode = obj.optString("mode", "sound"),
                     voice = obj.optString("voice", "haram"),
+                    customTitle = obj.optString("customTitle", ""),
+                    customBody = obj.optString("customBody", ""),
+                    openTarget = obj.optString("openTarget", "home"),
                 )
             }
         } catch (_: Exception) {
@@ -87,6 +93,9 @@ object AlarmScheduler {
         timeText: String,
         mode: String,
         voice: String,
+        customTitle: String,
+        customBody: String,
+        openTarget: String,
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val operation = buildPendingIntent(
@@ -97,13 +106,17 @@ object AlarmScheduler {
             timeText = timeText,
             mode = mode,
             voice = voice,
+            customTitle = customTitle,
+            customBody = customBody,
+            openTarget = openTarget,
         )
         try {
-            // setAlarmClock fires reliably even in deep Doze mode when app is completely closed
             val showIntent = PendingIntent.getActivity(
                 context,
                 requestCode,
-                Intent(context, MainActivity::class.java),
+                Intent(context, MainActivity::class.java).apply {
+                    putExtra("openTarget", openTarget)
+                },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             alarmManager.setAlarmClock(
@@ -127,6 +140,9 @@ object AlarmScheduler {
         timeText: String,
         mode: String,
         voice: String,
+        customTitle: String,
+        customBody: String,
+        openTarget: String,
     ): PendingIntent {
         val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
             action = "app.yaqeen.islamic.PRAYER_ALARM_$requestCode"
@@ -135,6 +151,9 @@ object AlarmScheduler {
             putExtra(AdhanPlaybackService.EXTRA_TIME_TEXT, timeText)
             putExtra(AdhanPlaybackService.EXTRA_MODE, mode)
             putExtra(AdhanPlaybackService.EXTRA_VOICE, voice)
+            putExtra(AdhanPlaybackService.EXTRA_CUSTOM_TITLE, customTitle)
+            putExtra(AdhanPlaybackService.EXTRA_CUSTOM_BODY, customBody)
+            putExtra(AdhanPlaybackService.EXTRA_OPEN_TARGET, openTarget)
         }
         return PendingIntent.getBroadcast(
             context,

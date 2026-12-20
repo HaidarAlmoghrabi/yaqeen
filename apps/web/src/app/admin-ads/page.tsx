@@ -40,10 +40,11 @@ export default function AdminAdsPage() {
   const { dark, toggleTheme } = useThemeMode();
   const [password, setPassword] = useState("");
   const [unlocked, setUnlocked] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [items, setItems] = useState<AnnouncementItem[]>([]);
+  const [contentMode, setContentMode] = useState<"image" | "text">("image");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [badge, setBadge] = useState("إعلان");
   const [imageUrl, setImageUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -60,15 +61,16 @@ export default function AdminAdsPage() {
     }
   }, []);
 
-  const [verifying, setVerifying] = useState(false);
-
+  // Always verify password via JSON body (UTF-8 safe — never fails on Arabic characters in headers!)
   const verifyPasswordOnServer = useCallback(async (candidate: string): Promise<boolean> => {
     const trimmed = candidate.trim();
     if (!trimmed) return false;
     try {
-      const res = await fetch("/api/announcements?verify=1", {
+      const res = await fetch("/api/announcements", {
+        method: "POST",
         cache: "no-store",
-        headers: { "x-admin-password": trimmed },
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "verify", password: trimmed }),
       });
       return res.ok;
     } catch {
@@ -146,13 +148,16 @@ export default function AdminAdsPage() {
     setError("");
     setStatus("");
     try {
+      const payload = {
+        password: password.trim(),
+        title: title.trim(),
+        body: contentMode === "text" ? body.trim() : "",
+        imageUrl: contentMode === "image" ? imageUrl : "",
+      };
       const res = await fetch("/api/announcements", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-password": password,
-        },
-        body: JSON.stringify({ title, body, badge, imageUrl }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
       const data = (await res.json()) as { items?: AnnouncementItem[]; error?: string };
       if (!res.ok) {
@@ -162,8 +167,6 @@ export default function AdminAdsPage() {
         }
         throw new Error(data.error ?? "تعذر نشر الإعلان");
       }
-      sessionStorage.setItem(PASS_STORAGE_KEY, password);
-      setUnlocked(true);
       setItems(data.items ?? []);
       setTitle("");
       setBody("");
@@ -181,9 +184,10 @@ export default function AdminAdsPage() {
     setError("");
     setStatus("");
     try {
-      const res = await fetch(`/api/announcements?id=${encodeURIComponent(id)}`, {
+      const res = await fetch("/api/announcements", {
         method: "DELETE",
-        headers: { "x-admin-password": password },
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, password: password.trim() }),
       });
       const data = (await res.json()) as { items?: AnnouncementItem[]; error?: string };
       if (!res.ok) {
@@ -194,13 +198,17 @@ export default function AdminAdsPage() {
         throw new Error(data.error ?? "تعذر حذف الإعلان");
       }
       setItems(data.items ?? []);
-      setStatus("تم حذف الإعلان بنجاح");
+      setStatus("تم حذف الإعلان بنجاح ✓");
     } catch (err) {
       setError(err instanceof Error ? err.message : "تعذر حذف الإعلان");
     } finally {
       setBusy(false);
     }
   }
+
+  const canPublish =
+    Boolean(title.trim()) &&
+    (contentMode === "image" ? Boolean(imageUrl) : Boolean(body.trim()));
 
   return (
     <main className={dark ? "shell dark public-shell" : "shell light public-shell"} dir="rtl">
@@ -209,7 +217,7 @@ export default function AdminAdsPage() {
           <Image src="/yaqeen-emblem-512.png" width={40} height={40} alt="يقين" className="logo app-icon-rounded" />
           <div>
             <strong>لوحة إعلانات يقين</strong>
-            <span>إضافة إعلان نصي أو صورة بسهولة</span>
+            <span>نشر إعلان بصورة أو نص بخطوة واحدة</span>
           </div>
         </Link>
         <div className="public-actions">
@@ -222,7 +230,7 @@ export default function AdminAdsPage() {
         {!unlocked ? (
           <form className="admin-ads-card" onSubmit={(event) => void handleLoginSubmit(event)}>
             <h1>دخول إدارة الإعلانات</h1>
-            <p className="muted">أدخل كلمة مرور إدارة الإعلانات لنشر أو حذف الإعلانات الظاهرة في الرئيسية.</p>
+            <p className="muted">أدخل كلمة مرور الإدارة لنشر أو حذف الإعلانات الظاهرة في الرئيسية.</p>
             <label>
               كلمة المرور
               <input
@@ -250,70 +258,72 @@ export default function AdminAdsPage() {
                   تسجيل الخروج
                 </button>
               </div>
-              <p className="muted">يمكنك نشر إعلان نصي أو رفع صورة إعلانية (أو كليهما معاً) ليظهر في الصفحة الرئيسية لتطبيق يقين.</p>
-
-              <div className="admin-ads-grid">
-                <label>
-                  عنوان الإعلان
-                  <input
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    placeholder="مثال: مسابقة رمضانية لحفظ القرآن"
-                    maxLength={140}
-                  />
-                </label>
-                <label>
-                  وسم صغير (اختياري)
-                  <input
-                    value={badge}
-                    onChange={(event) => setBadge(event.target.value)}
-                    placeholder="إعلان / هام / جديد"
-                    maxLength={40}
-                  />
-                </label>
-              </div>
 
               <label>
-                نص الإعلان (اختياري)
-                <textarea
-                  rows={3}
-                  value={body}
-                  onChange={(event) => setBody(event.target.value)}
-                  placeholder="اكتب تفاصيل الإعلان هنا…"
-                  maxLength={2000}
+                عنوان الإعلان
+                <input
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder="اكتب عنوان الإعلان هنا…"
+                  maxLength={140}
+                  required
                 />
               </label>
 
-              <div className="admin-ads-grid">
-                <label>
-                  رفع صورة من جهازك
-                  <input type="file" accept="image/*" onChange={(event) => void handleFileChange(event)} />
-                </label>
-                <label>
-                  أو لصق رابط صورة مباشر (اختياري)
-                  <input
-                    type="url"
-                    value={imageUrl.startsWith("data:") ? "" : imageUrl}
-                    onChange={(event) => setImageUrl(event.target.value)}
-                    placeholder="https://..."
-                  />
-                </label>
+              <div className="index-segmented" role="tablist" aria-label="نوع الإعلان">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={contentMode === "image"}
+                  className={contentMode === "image" ? "active" : ""}
+                  onClick={() => setContentMode("image")}
+                >
+                  📷 رفع صورة
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={contentMode === "text"}
+                  className={contentMode === "text" ? "active" : ""}
+                  onClick={() => setContentMode("text")}
+                >
+                  ✍️ كتابة كلام
+                </button>
               </div>
 
-              {imageUrl && (
-                <div className="admin-image-preview">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={imageUrl} alt="معاينة الصورة" />
-                  <button type="button" className="secondary-button" onClick={() => setImageUrl("")}>
-                    إزالة الصورة
-                  </button>
+              {contentMode === "image" ? (
+                <div className="admin-upload-box">
+                  <label className="admin-upload-label">
+                    <span>اختر صورة الإعلان من جهازك</span>
+                    <input type="file" accept="image/*" onChange={(event) => void handleFileChange(event)} />
+                  </label>
+                  {imageUrl && (
+                    <div className="admin-image-preview">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={imageUrl} alt="معاينة الصورة" />
+                      <button type="button" className="secondary-button" onClick={() => setImageUrl("")}>
+                        إزالة الصورة
+                      </button>
+                    </div>
+                  )}
                 </div>
+              ) : (
+                <label>
+                  نص الإعلان
+                  <textarea
+                    rows={4}
+                    value={body}
+                    onChange={(event) => setBody(event.target.value)}
+                    placeholder="اكتب نص الإعلان هنا…"
+                    maxLength={2000}
+                  />
+                </label>
               )}
 
-              {error && <p className="error-message">{error}</p>}
+              {error && <p className="error-message" role="alert">{error}</p>}
               {status && <p className="notice">{status}</p>}
 
-              <button type="submit" className="primary-button" disabled={busy || (!title.trim() && !imageUrl.trim())}>
+              <button type="submit" className="primary-button" disabled={busy || !canPublish}>
                 {busy ? "جارٍ النشر…" : "نشر الإعلان الآن"}
               </button>
             </form>
@@ -331,7 +341,6 @@ export default function AdminAdsPage() {
                         <img src={item.imageUrl} alt={item.title} />
                       )}
                       <div className="admin-ad-info">
-                        {item.badge && <span className="ad-badge">{item.badge}</span>}
                         <strong>{item.title}</strong>
                         {item.body && <small>{item.body}</small>}
                       </div>

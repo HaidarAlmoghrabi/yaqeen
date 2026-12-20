@@ -175,11 +175,6 @@ async function playGentleChime(): Promise<void> {
   }
 }
 
-function dayOfYear(date: Date) {
-  const start = Date.UTC(date.getUTCFullYear(), 0, 0);
-  return Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - start) / 86_400_000);
-}
-
 function formatPrayerTime24Or12(date: Date, locale: Locale, timeZone: string) {
   return new Intl.DateTimeFormat(locale === "ar" ? "ar-SY" : "en-US", {
     hour: "2-digit",
@@ -282,6 +277,7 @@ export default function YaqeenHome() {
   const [dateInput, setDateInput] = useState("");
   const [bookmark, setBookmark] = useState<QuranBookmark | null>(null);
   const [openSurahDirect, setOpenSurahDirect] = useState<number | null>(null);
+  const [openAyahDirect, setOpenAyahDirect] = useState<number | null>(null);
   const [alerts, setAlerts] = useState<AlertPreferences>(DEFAULT_ALERTS);
   const [installPrompt, setInstallPrompt] = useState<InstallPrompt | null>(null);
   const [message, setMessage] = useState("");
@@ -370,8 +366,31 @@ export default function YaqeenHome() {
         params.get("source") === "pwa" ||
         params.get("preview") === "1";
       setIsInstalled(standalone);
+
+      // Deep-link from notifications (e.g. Ayat al-Kursi or Daily Quran Wird)
+      const openTarget = params.get("open");
+      if (openTarget === "kursi") {
+        setOpenSurahDirect(2);
+        setOpenAyahDirect(255);
+        setSection("quran");
+      } else if (openTarget === "quran") {
+        setSection("quran");
+      }
     };
     checkStandalone();
+
+    // Allow Android onNewIntent to deep-link directly into Ayat al-Kursi or Quran while app is already open
+    window.__yaqeenOpenTarget = (target: string) => {
+      if (target === "kursi") {
+        setOpenSurahDirect(2);
+        setOpenAyahDirect(255);
+        setSection("quran");
+      } else if (target === "quran") {
+        setSection("quran");
+      } else if (target === "home") {
+        setSection("home");
+      }
+    };
 
     const timer = window.setInterval(() => setNow(new Date()), 1000);
 
@@ -478,6 +497,7 @@ export default function YaqeenHome() {
 
     return () => {
       window.clearInterval(timer);
+      delete window.__yaqeenOpenTarget;
       window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
       window.removeEventListener("yaqeen-install-prompt", onPromptAvailable);
       window.removeEventListener("appinstalled", onAppInstalled);
@@ -718,8 +738,8 @@ export default function YaqeenHome() {
     return () => window.clearInterval(timer);
   }, [alerts, city, labels, locale, triggerPrayerAlert, triggerPrePrayerReminder]);
 
-  // Sync the next 48 hours of exact Adhan & 15-min pre-prayer alarms to native Android AlarmManager
-  // so sounds and top notifications fire reliably even when the app is completely closed or screen locked.
+  // Sync the next 48 hours of exact Adhan, 15-min pre-prayer, Daily Wird, and Morning/Evening
+  // Ayat al-Kursi notifications to native Android AlarmManager so they fire even when app is closed.
   useEffect(() => {
     if (typeof window === "undefined" || !window.YaqeenNative?.schedulePrayerAlarms) return;
     try {
@@ -727,11 +747,14 @@ export default function YaqeenHome() {
       const events: {
         id: number;
         triggerAtMs: number;
-        kind: "adhan" | "pre";
+        kind: "adhan" | "pre" | "wird" | "kursi";
         prayerLabel: string;
         timeText: string;
         mode: PrayerAlertMode;
         voice: string;
+        customTitle?: string;
+        customBody?: string;
+        openTarget?: string;
       }[] = [];
 
       for (let dayOffset = 0; dayOffset < 2; dayOffset++) {
@@ -745,28 +768,82 @@ export default function YaqeenHome() {
           const timeText = formatPrayerTime24Or12(day[prayer], locale, city.timeZone);
           if (prayerMs > nowMs + 10_000) {
             events.push({
-              id: 2000 + dayOffset * 20 + idx * 2,
+              id: 2000 + dayOffset * 40 + idx * 2,
               triggerAtMs: prayerMs,
               kind: "adhan",
               prayerLabel: labels[prayer],
               timeText,
               mode,
               voice: alerts.voice,
+              openTarget: "home",
             });
           }
           const preMs = prayerMs - 15 * 60_000;
           if (alerts.prePrayerReminder !== false && preMs > nowMs + 10_000) {
             events.push({
-              id: 2000 + dayOffset * 20 + idx * 2 + 1,
+              id: 2000 + dayOffset * 40 + idx * 2 + 1,
               triggerAtMs: preMs,
               kind: "pre",
               prayerLabel: labels[prayer],
               timeText,
               mode,
               voice: alerts.voice,
+              openTarget: "home",
             });
           }
         });
+
+        // Daily Background Spiritual Reminders (even when app is closed):
+        // 1. Morning Ayat al-Kursi (07:30 local) -> taps straight to Surah 2, Ayah 255
+        const kursiMorning = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 7, 30, 0).getTime();
+        if (kursiMorning > nowMs + 10_000) {
+          events.push({
+            id: 2500 + dayOffset * 10 + 1,
+            triggerAtMs: kursiMorning,
+            kind: "kursi",
+            prayerLabel: "آية الكرسي",
+            timeText: "07:30",
+            mode: "sound",
+            voice: alerts.voice,
+            customTitle: "☀️ حصّن صباحك بآية الكرسي",
+            customBody: "اقرأ آية الكرسي الآن للحفظ والبركة في يومك — اضغط للقراءة فوراً",
+            openTarget: "kursi",
+          });
+        }
+
+        // 2. Daily Quran Wird (10:00 local) -> opens Quran reading
+        const dailyWird = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10, 0, 0).getTime();
+        if (dailyWird > nowMs + 10_000) {
+          events.push({
+            id: 2500 + dayOffset * 10 + 2,
+            triggerAtMs: dailyWird,
+            kind: "wird",
+            prayerLabel: "الورد اليومي",
+            timeText: "10:00",
+            mode: "sound",
+            voice: alerts.voice,
+            customTitle: "📖 وردك اليومي من القرآن",
+            customBody: "افتح يقين وقم بقراءة وردك اليومي — ولو صفحة واحدة تنوّر يومك",
+            openTarget: "quran",
+          });
+        }
+
+        // 3. Evening Ayat al-Kursi (19:30 local) -> taps straight to Surah 2, Ayah 255
+        const kursiEvening = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 19, 30, 0).getTime();
+        if (kursiEvening > nowMs + 10_000) {
+          events.push({
+            id: 2500 + dayOffset * 10 + 3,
+            triggerAtMs: kursiEvening,
+            kind: "kursi",
+            prayerLabel: "آية الكرسي",
+            timeText: "19:30",
+            mode: "sound",
+            voice: alerts.voice,
+            customTitle: "🌙 حصّن مساءك بآية الكرسي",
+            customBody: "اقرأ آية الكرسي قبل المساء والنوم — اضغط للقراءة فوراً",
+            openTarget: "kursi",
+          });
+        }
       }
       window.YaqeenNative.schedulePrayerAlarms(JSON.stringify(events));
     } catch {
@@ -891,7 +968,11 @@ export default function YaqeenHome() {
     }
   }
 
-  const wisdom = OFFLINE_WISDOM[(dayOfYear(now) - 1) % OFFLINE_WISDOM.length];
+  // Unique daily wisdom keyed by absolute day index (changes automatically every single day, 90 unique entries)
+  const absoluteDayIndex = Math.floor(
+    Date.UTC(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()) / 86_400_000,
+  );
+  const wisdom = OFFLINE_WISDOM[((absoluteDayIndex % OFFLINE_WISDOM.length) + OFFLINE_WISDOM.length) % OFFLINE_WISDOM.length];
 
   async function copyWisdom() {
     try {
@@ -1101,6 +1182,27 @@ export default function YaqeenHome() {
         </button>
 
         <div className="public-actions">
+          {appUpdate && (
+            <button
+              type="button"
+              className="update-chip-pill"
+              onClick={() => {
+                if (window.YaqeenNative?.downloadAndInstallApk) {
+                  setMessage(
+                    isArabic
+                      ? "جارٍ تنزيل التحديث الجديد وفتح التثبيت تلقائياً…"
+                      : "Downloading update and launching installer…",
+                  );
+                  window.YaqeenNative.downloadAndInstallApk(appUpdate.apkUrl);
+                } else {
+                  window.location.href = appUpdate.apkUrl;
+                }
+              }}
+            >
+              <span className="update-chip-dot" aria-hidden="true" />
+              {isArabic ? `تحديث v${appUpdate.versionName}` : `Update v${appUpdate.versionName}`}
+            </button>
+          )}
           <ThemeToggleButton dark={dark} label={themeToggleLabel} compact onToggle={toggleTheme} />
           <button type="button" className="language-button" onClick={() => setLocale(isArabic ? "en" : "ar")}>
             {isArabic ? t.englishShort : t.arabicShort}
@@ -1537,6 +1639,7 @@ export default function YaqeenHome() {
             isArabic={isArabic}
             bookmark={bookmark}
             initialOpenSurah={openSurahDirect}
+            initialOpenAyah={openAyahDirect}
             onSaveBookmark={saveBookmark}
             onNotify={setMessage}
             onCreateShareCard={(card) => setShareCard(card)}

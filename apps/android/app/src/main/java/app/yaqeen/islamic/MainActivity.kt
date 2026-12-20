@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -167,7 +168,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(webView)
-        webView.loadUrl(START_URL)
+        val initialTarget = intent?.getStringExtra("openTarget").orEmpty()
+        val launchUrl = if (initialTarget.isNotBlank() && initialTarget != "home") {
+            "$START_URL&open=$initialTarget"
+        } else {
+            START_URL
+        }
+        webView.loadUrl(launchUrl)
         requestNotificationPermissionIfNeeded()
 
         // Delegate Android Back button cleanly to Yaqeen's in-app handler & soft Exit modal
@@ -263,6 +270,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val target = intent.getStringExtra("openTarget").orEmpty()
+        if (target.isNotBlank() && ::webView.isInitialized) {
+            webView.evaluateJavascript(
+                "if(typeof window.__yaqeenOpenTarget==='function'){window.__yaqeenOpenTarget('$target');}",
+                null,
+            )
+        }
+    }
+
     override fun onDestroy() {
         webView.destroy()
         super.onDestroy()
@@ -312,8 +331,11 @@ class MainActivity : AppCompatActivity() {
                         openIntent,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     )
+                    val largeIcon = BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher)
                     val notification = NotificationCompat.Builder(this@MainActivity, CHANNEL_ID)
                         .setSmallIcon(R.mipmap.ic_launcher)
+                        .setLargeIcon(largeIcon)
+                        .setColor(Color.parseColor("#0D5B46"))
                         .setContentTitle(title)
                         .setContentText(body)
                         .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -336,7 +358,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun getAppVersionCode(): Int = 2
+        fun getAppVersionCode(): Int = 3
 
         @JavascriptInterface
         fun schedulePrayerAlarms(payloadJson: String) {

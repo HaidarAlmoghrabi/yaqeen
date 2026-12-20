@@ -11,6 +11,7 @@ type Props = {
   isArabic: boolean;
   bookmark: QuranBookmark | null;
   initialOpenSurah?: number | null;
+  initialOpenAyah?: number | null;
   onSaveBookmark: (surah: number, ayah: number) => void;
   onNotify: (msg: string) => void;
   onCreateShareCard?: (card: { eyebrow: string; text: string; subtitle: string }) => void;
@@ -38,13 +39,13 @@ function cleanAyahText(surahNumber: number, ayah: number, text: string) {
     : text;
 }
 
-export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookmark, onNotify, onCreateShareCard }: Props) {
+export function QuranSection({ isArabic, bookmark, initialOpenSurah, initialOpenAyah, onSaveBookmark, onNotify, onCreateShareCard }: Props) {
   const [view, setView] = useState<"index" | "reader">(initialOpenSurah ? "reader" : "index");
   const [indexTab, setIndexTab] = useState<"surah" | "juz">("surah");
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [surahNumber, setSurahNumber] = useState(initialOpenSurah ?? bookmark?.surah ?? 1);
-  const [scrollToAyah, setScrollToAyah] = useState<number | null>(null);
+  const [scrollToAyah, setScrollToAyah] = useState<number | null>(initialOpenAyah ?? null);
   const [surah, setSurah] = useState<QuranSurah | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -92,25 +93,30 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookm
   useEffect(() => {
     if (initialOpenSurah) {
       setSurahNumber(initialOpenSurah);
+      if (initialOpenAyah) {
+        setScrollToAyah(initialOpenAyah);
+      }
       setView("reader");
     }
-  }, [initialOpenSurah]);
+  }, [initialOpenSurah, initialOpenAyah]);
 
   useEffect(() => {
     if (view !== "reader") return;
     let active = true;
     setLoading(true);
     setLoadError("");
-    setSelectedAyah(null);
+    setSelectedAyah(scrollToAyah ?? null);
     void fetchSurah(surahNumber)
       .then((data) => {
         if (!active) return;
         setSurah(data);
         if (scrollToAyah) {
-          const targetId = `mushaf-ayah-${scrollToAyah}`;
+          const targetNum = scrollToAyah;
+          const targetId = `mushaf-ayah-${targetNum}`;
+          setSelectedAyah(targetNum);
           window.setTimeout(() => {
             document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "center" });
-          }, 260);
+          }, 320);
           setScrollToAyah(null);
         }
       })

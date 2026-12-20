@@ -29,6 +29,18 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 AdhanPlaybackService.EXTRA_VOICE,
                 intent.getStringExtra(AdhanPlaybackService.EXTRA_VOICE) ?: "haram",
             )
+            putExtra(
+                AdhanPlaybackService.EXTRA_CUSTOM_TITLE,
+                intent.getStringExtra(AdhanPlaybackService.EXTRA_CUSTOM_TITLE) ?: "",
+            )
+            putExtra(
+                AdhanPlaybackService.EXTRA_CUSTOM_BODY,
+                intent.getStringExtra(AdhanPlaybackService.EXTRA_CUSTOM_BODY) ?: "",
+            )
+            putExtra(
+                AdhanPlaybackService.EXTRA_OPEN_TARGET,
+                intent.getStringExtra(AdhanPlaybackService.EXTRA_OPEN_TARGET) ?: "home",
+            )
         }
         try {
             ContextCompat.startForegroundService(context, serviceIntent)
