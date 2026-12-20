@@ -9,6 +9,7 @@ import englishMessages from "../../../messages/en.json";
 import type { InstallPrompt } from "../lib/install-prompt";
 import { ANDROID_APK_URL } from "../lib/native-bridge";
 import { useThemeMode } from "../lib/use-theme-mode";
+import { CardRosetteOrnament } from "../prayer-art";
 import { ThemeToggleButton } from "../theme-toggle";
 
 type Locale = "ar" | "en";
@@ -113,7 +114,9 @@ export default function DownloadPage() {
 
   return (
     <main className={`download-shell ${dark ? "dark" : "light"}`} dir={isArabic ? "rtl" : "ltr"}>
-      <article className="install-showcase-card">
+      <article className="install-showcase-card ornament-surface">
+        <CardRosetteOrnament position="corner-start" size={172} />
+        <CardRosetteOrnament position="corner-end" size={172} />
         <div className="download-header-bar">
           <Link href="/" className="secondary-button">
             {isArabic ? `→ ${t.backToApp}` : `← ${t.backToApp}`}
@@ -150,8 +153,8 @@ export default function DownloadPage() {
                     </a>
                     <small className="muted">
                       {isArabic
-                        ? "ملف أندرويد رسمي خفيف (~3 ميجا) — ألوان ثابتة 100% على جميع هواتف شاومي وسامسونج دون تأثر بالوضع الداكن."
-                        : "Lightweight native Android APK (~3 MB) — 100% locked colors on all Xiaomi & Samsung devices."}
+                        ? "بعد التحميل خلال ثانية، اضغط «فتح» ثم «تثبيت» ليظهر يقين على شاشتك الرئيسية (0.8 ميجا • ألوان ثابتة 100%)."
+                        : "After the 1-second download, tap “Open” then “Install” (0.8 MB • 100% locked colors)."}
                     </small>
                   </>
                 )}

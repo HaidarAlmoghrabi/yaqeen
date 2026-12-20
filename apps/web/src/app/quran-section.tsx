@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchSurah, QURAN_AJZA, QURAN_SURAHS, type QuranSurah } from "./lib/quran";
 import { formatAudioDuration, QURAN_RECITERS, quranAudioUrl } from "./lib/quran-audio";
+import { CardRosetteOrnament } from "./prayer-art";
 
 export type QuranBookmark = { surah: number; ayah: number };
 
@@ -273,7 +274,8 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookm
   return (
     <section className="quran-hub section-enter">
       {/* Global Reciter + Audio Player Bar */}
-      <div className="quran-audio-dock">
+      <div className="quran-audio-dock ornament-surface">
+        <CardRosetteOrnament position="corner-end" size={138} />
         <div className="quran-audio-top">
           <button
             type="button"

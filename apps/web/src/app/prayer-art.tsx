@@ -117,11 +117,56 @@ export function CelestialPrayerArt({ prayer }: { prayer: PrayerKey }) {
 }
 
 /**
- * Decorative Islamic mosque arch & swaying hanging lanterns backdrop for the Roznama hero.
+ * Reusable sacred Islamic geometric rosette ornament (zero stars) for inside cards & pages.
+ */
+export function CardRosetteOrnament({
+  position = "corner-end",
+  size = 156,
+  className = "",
+}: {
+  position?: "corner-start" | "corner-end" | "center";
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      className={`card-ornament card-ornament-${position} ${className}`}
+      viewBox="0 0 240 240"
+      width={size}
+      height={size}
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle cx="120" cy="120" r="108" stroke="var(--gold)" strokeWidth="1" strokeDasharray="4 6" />
+      <circle cx="120" cy="120" r="88" stroke="var(--gold)" strokeWidth="0.9" />
+      <circle cx="120" cy="120" r="62" stroke="var(--gold)" strokeWidth="0.8" strokeDasharray="2 5" />
+      {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
+        <path
+          key={deg}
+          d="M120 32 C136 58, 136 88, 120 112 C104 88, 104 58, 120 32 Z"
+          stroke="var(--gold)"
+          strokeWidth="0.85"
+          transform={`rotate(${deg} 120 120)`}
+        />
+      ))}
+    </svg>
+  );
+}
+
+/**
+ * Decorative Islamic mosque arch, swaying hanging lanterns, and signature geometric
+ * rosettes woven gracefully inside the Roznama & Prayer Times hero card.
  */
 export function IslamicHeroAtmosphere() {
   return (
     <div className="roznama-atmosphere" aria-hidden="true">
+      {/* Central rotating sacred geometric rosette watermark behind the day & date */}
+      <CardRosetteOrnament position="center" size={236} className="roznama-center-rosette" />
+
+      {/* Mirrored corner geometric rosettes framing the 3x2 prayer grid */}
+      <CardRosetteOrnament position="corner-start" size={168} className="roznama-grid-rosette-start" />
+      <CardRosetteOrnament position="corner-end" size={168} className="roznama-grid-rosette-end" />
+
       {/* Subtle Left & Right Hanging Islamic Lanterns */}
       <svg className="hero-lantern hero-lantern-start" viewBox="0 0 44 96" width="38" height="82" fill="none">
         <line x1="22" y1="0" x2="22" y2="26" stroke="var(--gold)" strokeWidth="1.3" opacity="0.55" />

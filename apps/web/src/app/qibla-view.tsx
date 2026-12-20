@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PrayerCity } from "./lib/prayer";
 import { angleDifference, calculateDistanceToKaabaKm, calculateQiblaDirection } from "./lib/qibla";
+import { CardRosetteOrnament } from "./prayer-art";
 
 type Props = {
   city: PrayerCity;
@@ -297,7 +298,9 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
         )}
       </div>
 
-      <div className={`qibla-compass-stage ${isAligned ? "aligned" : ""}`}>
+      <div className={`qibla-compass-stage ornament-surface ${isAligned ? "aligned" : ""}`}>
+        <CardRosetteOrnament position="corner-start" size={150} />
+        <CardRosetteOrnament position="corner-end" size={150} />
         <div className="qibla-top-pointer" aria-hidden="true">
           <svg viewBox="0 0 28 24" width="26" height="22">
             <path d="M14 2L25 22L14 17.5L3 22Z" fill="var(--gold)" stroke="var(--surface)" strokeWidth="1.4" />

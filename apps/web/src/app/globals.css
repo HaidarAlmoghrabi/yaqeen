@@ -3960,6 +3960,72 @@ body[data-theme="light"],
   animation: slowSpin 115s linear infinite reverse;
 }
 
+/* Signature Sacred Geometric Rosette Ornaments Woven Inside Cards */
+.ornament-surface {
+  position: relative;
+  overflow: hidden;
+}
+
+.ornament-surface > *:not(.card-ornament) {
+  position: relative;
+  z-index: 1;
+}
+
+.card-ornament {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.085;
+  will-change: transform;
+}
+
+.shell.light .card-ornament,
+.download-shell.light .card-ornament {
+  opacity: 0.11;
+}
+
+.card-ornament-corner-start {
+  top: -46px;
+  inset-inline-start: -46px;
+  animation: slowSpin 92s linear infinite;
+}
+
+.card-ornament-corner-end {
+  bottom: -46px;
+  inset-inline-end: -46px;
+  animation: slowSpin 108s linear infinite reverse;
+}
+
+.card-ornament-center {
+  top: 2px;
+  left: 50%;
+  margin-left: -118px;
+  opacity: 0.085;
+  animation: slowSpin 110s linear infinite;
+}
+
+.shell.light .card-ornament-center {
+  opacity: 0.105;
+}
+
+.roznama-grid-rosette-start {
+  top: auto;
+  bottom: -52px;
+  inset-inline-start: -52px;
+  opacity: 0.075;
+}
+
+.roznama-grid-rosette-end {
+  bottom: -52px;
+  inset-inline-end: -52px;
+  opacity: 0.075;
+}
+
+.shell.light .roznama-grid-rosette-start,
+.shell.light .roznama-grid-rosette-end {
+  opacity: 0.095;
+}
+
 .ambient-motes {
   position: absolute;
   inset: 0;
@@ -4048,7 +4114,8 @@ body[data-theme="light"],
 @media (prefers-reduced-motion: reduce) {
   .ambient-aurora,
   .ambient-rosette,
-  .ambient-mote {
+  .ambient-mote,
+  .card-ornament {
     animation: none !important;
   }
 }

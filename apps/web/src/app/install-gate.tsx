@@ -6,6 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import type { InstallPrompt } from "./lib/install-prompt";
 import { ANDROID_APK_URL } from "./lib/native-bridge";
 import { AmbientBackdrop } from "./ambient-backdrop";
+import { CardRosetteOrnament } from "./prayer-art";
 import { ThemeToggleButton } from "./theme-toggle";
 
 type Props = {
@@ -115,7 +116,9 @@ export function InstallGate({
   return (
     <main className={`download-shell install-gate-shell ${dark ? "dark" : "light"}`} dir={isArabic ? "rtl" : "ltr"}>
       <AmbientBackdrop />
-      <article className="install-showcase-card install-gate-card">
+      <article className="install-showcase-card install-gate-card ornament-surface">
+        <CardRosetteOrnament position="corner-start" size={172} />
+        <CardRosetteOrnament position="corner-end" size={172} />
         <div className="download-header-bar">
           <span className="install-gate-lock-pill">🔒 {L.badge}</span>
           <div className="download-controls">
@@ -148,8 +151,8 @@ export function InstallGate({
                 </a>
                 <small className="muted">
                   {isArabic
-                    ? "تطبيق أندرويد رسمي خفيف (~3 ميجا) بألوان ثابتة 100% دون تأثر بالوضع الداكن للجهاز."
-                    : "Lightweight native Android APK (~3 MB) with 100% locked colors on all Android phones."}
+                    ? "بعد التحميل خلال ثانية، اضغط «فتح» ثم «تثبيت» ليظهر يقين على شاشتك الرئيسية (0.8 ميجا • ألوان ثابتة 100%)."
+                    : "After the 1-second download, tap “Open” then “Install” (0.8 MB • 100% locked colors)."}
                 </small>
                 {installPrompt && (
                   <button

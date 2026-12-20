@@ -28,7 +28,7 @@ import { ShareCardModal } from "./share-card-modal";
 import { PermissionsModal } from "./permissions-modal";
 import { AmbientBackdrop } from "./ambient-backdrop";
 import { InstallGate } from "./install-gate";
-import { CelestialPrayerArt, IslamicHeroAtmosphere, PrayerTimeIcon, SpiritualIcon } from "./prayer-art";
+import { CardRosetteOrnament, CelestialPrayerArt, IslamicHeroAtmosphere, PrayerTimeIcon, SpiritualIcon } from "./prayer-art";
 import { ThemeSegmentedControl, ThemeToggleButton } from "./theme-toggle";
 
 type Locale = "ar" | "en";
@@ -1357,7 +1357,8 @@ export default function YaqeenHome() {
             </div>
 
             {/* Daily Wisdom Card */}
-            <section className="wisdom-card">
+            <section className="wisdom-card ornament-surface">
+              <CardRosetteOrnament position="corner-end" size={146} />
               <div>
                 <p className="eyebrow">{t.dailyWisdom}</p>
                 <blockquote>{isArabic ? wisdom.ar : wisdom.en}</blockquote>

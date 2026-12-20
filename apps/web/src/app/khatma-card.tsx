@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CardRosetteOrnament } from "./prayer-art";
 
 type KhatmaState = {
   targetDays: 15 | 30 | 60;
@@ -118,7 +119,8 @@ export function KhatmaCard({ isArabic, onOpenQuran }: Props) {
   const finished = state.completedPages >= TOTAL_PAGES;
 
   return (
-    <section className="khatma-card">
+    <section className="khatma-card ornament-surface">
+      <CardRosetteOrnament position="corner-end" size={148} />
       <div className="khatma-head">
         <div>
           <h2>{L.title}</h2>
