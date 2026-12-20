@@ -9,7 +9,7 @@ html[data-theme="dark"],
 body[data-theme="dark"],
 .shell.dark,
 .download-shell.dark {
-  color-scheme: dark light;
+  color-scheme: only dark;
   forced-color-adjust: none;
   --bg: #061A15;
   --bg-glow: rgba(226, 194, 117, 0.1);
@@ -60,7 +60,7 @@ html[data-theme="light"],
 body[data-theme="light"],
 .shell.light,
 .download-shell.light {
-  color-scheme: dark light;
+  color-scheme: only light;
   forced-color-adjust: none;
   --bg: #F4F1E8;
   --bg-glow: rgba(182, 140, 44, 0.13);
@@ -558,11 +558,57 @@ a {
 }
 
 .roznama-card {
+  position: relative;
   overflow: hidden;
   border: 1.5px solid var(--border-strong);
-  border-radius: 26px;
+  border-radius: 28px;
   background-color: var(--surface-card);
+  background-image: var(--hero-bg);
   box-shadow: var(--shadow-md);
+}
+
+.roznama-card > *:not(.roznama-atmosphere) {
+  position: relative;
+  z-index: 1;
+}
+
+.roznama-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.hero-lantern {
+  position: absolute;
+  top: -2px;
+  transform-origin: top center;
+  opacity: 0.78;
+}
+
+.hero-lantern-start {
+  inset-inline-start: 14px;
+  animation: lanternSway 5.6s ease-in-out infinite;
+}
+
+.hero-lantern-end {
+  inset-inline-end: 16px;
+  animation: lanternSway 6.4s ease-in-out infinite reverse;
+}
+
+.lantern-flame {
+  opacity: 0.45;
+  animation: lanternGlow 3.2s ease-in-out infinite;
+}
+
+.hero-mosque-silhouette {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  width: 100%;
+  height: 76px;
+  opacity: 0.065;
 }
 
 .roznama-header-row {
@@ -683,87 +729,312 @@ a {
   width: 36px;
 }
 
-.roznama-countdown {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Flagship Animated Next-Prayer Spotlight */
+.roznama-spotlight {
+  position: relative;
+  display: grid;
   gap: 12px;
-  padding: 11px 16px;
+  padding: 15px 18px 14px;
   background-color: var(--surface2);
   border-bottom: 1px solid var(--border);
+  overflow: hidden;
 }
 
-.roznama-countdown span {
-  font-size: 15.5px;
-  font-weight: 800;
-  color: var(--heading);
+.roznama-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(226, 194, 117, 0.11) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: spotlightShimmer 7.5s ease-in-out infinite;
+  pointer-events: none;
 }
 
-.roznama-countdown b {
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--gold);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-}
-
-.roznama-prayers-row {
+.spotlight-main {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 4px;
-  padding: 10px 8px 12px;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
 }
 
-.roznama-prayer {
+.celestial-orb {
   display: grid;
-  justify-items: center;
-  gap: 5px;
-  padding: 8px 2px;
-  border: 1.5px solid transparent;
-  border-radius: 14px;
-  text-align: center;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--gold-bg);
+  flex-shrink: 0;
 }
 
-.roznama-prayer-label {
-  font-size: 12.5px;
+.celestial-ring-spin {
+  transform-origin: 32px 32px;
+  animation: slowSpin 26s linear infinite;
+}
+
+.celestial-float {
+  animation: celestialFloat 4.2s ease-in-out infinite;
+}
+
+.spotlight-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.spotlight-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--muted);
 }
 
-.roznama-prayer-time {
-  font-size: 14px;
+.live-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--green);
+  box-shadow: 0 0 0 0 rgba(60, 216, 156, 0.65);
+  animation: liveDotPulse 2s ease-out infinite;
+}
+
+.spotlight-title-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spotlight-title-row strong {
+  font-family: var(--font-quran), "Amiri", serif;
+  font-size: clamp(24px, 5vw, 30px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--heading);
+}
+
+.spotlight-at-time {
+  font-size: 14.5px;
   font-weight: 800;
-  color: var(--text);
+  color: var(--gold);
   font-variant-numeric: tabular-nums;
 }
 
-.roznama-prayer.active {
-  border-color: var(--gold);
+.spotlight-timer-box {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  padding: 8px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.spotlight-timer-box small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.spotlight-timer-box b {
+  font-size: clamp(18px, 4.4vw, 22px);
+  font-weight: 800;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+}
+
+.spotlight-progress-track {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background-color: var(--surface3);
+  overflow: hidden;
+}
+
+.spotlight-progress-fill {
+  height: 100%;
+  min-width: 8px;
+  border-radius: 999px;
+  background: var(--btn-primary-bg);
+  box-shadow: 0 0 12px var(--gold-soft);
+  transition: width 0.8s ease;
+}
+
+/* Large Flagship 3x2 Prayer Times Grid */
+.roznama-prayers-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+  padding: 16px 15px 18px;
+}
+
+.prayer-tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  padding: 16px 10px 15px;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  background-color: var(--tile-bg);
+  color: var(--text);
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.prayer-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+.prayer-tile:active {
+  transform: scale(0.98);
+}
+
+.prayer-tile-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
   background-color: var(--gold-bg);
+  color: var(--gold);
+  border: 1px solid var(--border);
+}
+
+.prayer-tile-name {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--heading);
+  line-height: 1.2;
+}
+
+.prayer-tile-time {
+  font-size: clamp(17.5px, 4.2vw, 21px);
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+}
+
+.prayer-next-tag {
+  position: absolute;
+  top: -9px;
+  inset-inline-end: 10px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-size: 10.5px;
+  font-weight: 800;
   box-shadow: var(--shadow-gold);
 }
 
-.roznama-prayer.active .roznama-prayer-label,
-.roznama-prayer.active .roznama-prayer-time {
+.prayer-tile.active {
+  border-color: var(--gold);
+  background: var(--tile-active-bg);
+  box-shadow: var(--shadow-gold);
+  animation: activePrayerGlow 3.2s ease-in-out infinite;
+}
+
+.prayer-tile.active .prayer-tile-icon {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border-color: var(--gold);
+  box-shadow: 0 4px 14px var(--gold-soft);
+}
+
+.prayer-tile.active .prayer-tile-name,
+.prayer-tile.active .prayer-tile-time {
   color: var(--gold);
 }
 
+@keyframes lanternSway {
+  0%, 100% { transform: rotate(-2.4deg); }
+  50% { transform: rotate(2.4deg); }
+}
+
+@keyframes lanternGlow {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.85; }
+}
+
+@keyframes slowSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes celestialFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes liveDotPulse {
+  0% { box-shadow: 0 0 0 0 rgba(60, 216, 156, 0.65); }
+  70% { box-shadow: 0 0 0 7px rgba(60, 216, 156, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(60, 216, 156, 0); }
+}
+
+@keyframes spotlightShimmer {
+  0%, 72% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+@keyframes activePrayerGlow {
+  0%, 100% { box-shadow: 0 6px 20px rgba(226, 194, 117, 0.22); }
+  50% { box-shadow: 0 10px 28px rgba(226, 194, 117, 0.38); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-lantern,
+  .lantern-flame,
+  .celestial-ring-spin,
+  .celestial-float,
+  .live-pulse-dot,
+  .roznama-spotlight::after,
+  .prayer-tile.active {
+    animation: none !important;
+  }
+}
+
 /* ============================================================================
-   Xiaomi MIUI / HyperOS / Android Force-Dark Shield for Light Mode
-   OEM force-dark algorithms skip surfaces painted via linear-gradient images.
+   PERMANENT Xiaomi MIUI / HyperOS / Android Chrome Force-Dark Shield (Light Mode)
+   Combines `color-scheme: only light` + un-invertible SVG data-URI raster tiles.
+   Chromium Blink DarkModeFilter & MIUI Skia Force-Dark skip data:image/svg+xml
+   backgrounds, preserving exact warm ivory, emerald, and gold colors even when
+   the phone OS is locked in Dark Mode.
    ============================================================================ */
 
 html[data-theme="light"],
 body[data-theme="light"],
 .shell.light,
 .download-shell.light {
-  background-image: linear-gradient(180deg, #F4F1E8 0%, #EFEBE0 100%) !important;
+  isolation: isolate;
+  background-color: rgb(244, 241, 232) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F4F1E8'/%3E%3Cstop offset='100%25' stop-color='%23EFEBE0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='16' fill='url(%23g)'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
+  color: rgb(15, 41, 32) !important;
 }
 
 .shell.light .public-header,
 .shell.light .public-tabs,
 .download-shell.light .install-showcase-card {
-  background-image: linear-gradient(180deg, #FDFBF6 0%, #FAF7EE 100%) !important;
+  background-color: rgb(253, 251, 246) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='16' height='16' fill='%23FDFBF6'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
 }
 
 .shell.light .roznama-card,
@@ -780,9 +1051,12 @@ body[data-theme="light"],
 .shell.light .name-card,
 .shell.light .sheet,
 .shell.light .student-form,
+.shell.light .spotlight-timer-box,
 .download-shell.light .install-feature-tile {
-  background-image: linear-gradient(180deg, #FFFFFF 0%, #FCF9F2 100%) !important;
-  color: #0F2920;
+  background-color: rgb(255, 255, 255) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cdefs%3E%3ClinearGradient id='c' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FFFFFF'/%3E%3Cstop offset='100%25' stop-color='%23FCF9F2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='16' fill='url(%23c)'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
+  color: rgb(15, 41, 32) !important;
 }
 
 /* ============================================================================
@@ -965,7 +1239,8 @@ body[data-theme="light"],
   line-height: 1.5;
 }
 
-.shell.light .roznama-countdown,
+.shell.light .roznama-spotlight,
+.shell.light .prayer-tile,
 .shell.light .hero-adhkar-btn,
 .shell.light .city-pill,
 .shell.light .hero-icon-btn,
@@ -978,15 +1253,25 @@ body[data-theme="light"],
 .shell.light .index-segmented,
 .shell.light .theme-segmented,
 .shell.light .mushaf-ornate-frame,
+.shell.light .quran-gem-pill,
 .download-shell.light .download-qr-card,
 .download-shell.light .ios-visual-steps {
-  background-image: linear-gradient(180deg, #F3EFE3 0%, #ECE6D7 100%) !important;
+  background-color: rgb(243, 239, 227) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F5F1E6'/%3E%3Cstop offset='100%25' stop-color='%23ECE6D7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='16' fill='url(%23s)'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
 }
 
-.shell.light .roznama-prayer.active,
+.shell.light .prayer-tile.active,
 .shell.light .hero-tasbih-chip,
 .shell.light .bookmark-resume-banner {
-  background-image: linear-gradient(180deg, #F8ECCB 0%, #F2E0B0 100%) !important;
+  background-color: rgb(248, 236, 203) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FBF0D3'/%3E%3Cstop offset='100%25' stop-color='%23F3DFAB'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='16' fill='url(%23a)'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
+}
+
+.shell.light .prayer-tile.active .prayer-tile-name,
+.shell.light .prayer-tile.active .prayer-tile-time {
+  color: rgb(11, 73, 56) !important;
 }
 
 .city-pill {
@@ -1469,10 +1754,22 @@ body[data-theme="light"],
   box-shadow: var(--shadow-md);
 }
 
-.home-shortcuts span {
+.home-shortcuts .shortcut-orb {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  background-color: var(--gold-bg);
+  border: 1px solid var(--border-strong);
   color: var(--gold);
-  font-size: 24px;
-  line-height: 1;
+  margin-bottom: 4px;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.home-shortcuts button:hover .shortcut-orb {
+  transform: scale(1.07);
+  box-shadow: var(--shadow-gold);
 }
 
 .home-shortcuts strong {
@@ -1943,11 +2240,9 @@ body[data-theme="light"],
 }
 
 .shell.light .mushaf-reader-shell.focus-reading {
-  background-image: linear-gradient(180deg, #F4F1E8 0%, #EFEBE0 100%) !important;
-}
-
-.shell.light .quran-gem-pill {
-  background-image: linear-gradient(180deg, #F3EFE3 0%, #ECE6D7 100%) !important;
+  background-color: rgb(244, 241, 232) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F4F1E8'/%3E%3Cstop offset='100%25' stop-color='%23EFEBE0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='16' fill='url(%23g)'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
 }
 
 .index-segmented {
@@ -3372,28 +3667,44 @@ body[data-theme="light"],
     width: 30px;
     height: 30px;
   }
-  .roznama-countdown {
-    padding: 9px 12px;
+  .roznama-spotlight {
+    padding: 13px 13px 12px;
   }
-  .roznama-countdown span {
-    font-size: 14px;
+  .spotlight-main {
+    gap: 10px;
   }
-  .roznama-countdown b {
+  .celestial-orb {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+  }
+  .celestial-orb svg {
+    width: 44px;
+    height: 44px;
+  }
+  .spotlight-timer-box {
+    padding: 7px 10px;
+  }
+  .roznama-prayers-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    padding: 13px 11px 15px;
+  }
+  .prayer-tile {
+    padding: 13px 6px 12px;
+    border-radius: 17px;
+    gap: 5px;
+  }
+  .prayer-tile-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+  }
+  .prayer-tile-name {
+    font-size: 13px;
+  }
+  .prayer-tile-time {
     font-size: 16px;
-  }
-  .roznama-prayers-row {
-    padding: 8px 4px 10px;
-    gap: 2px;
-  }
-  .roznama-prayer {
-    padding: 7px 1px;
-    border-radius: 11px;
-  }
-  .roznama-prayer-label {
-    font-size: 11px;
-  }
-  .roznama-prayer-time {
-    font-size: 12.5px;
   }
   .hero-adhkar-strip {
     flex-direction: column;

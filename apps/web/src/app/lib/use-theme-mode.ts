@@ -7,9 +7,9 @@ export type ThemeMode = "dark" | "light";
 export const THEME_STORAGE_KEY = "yaqeen:theme:v2";
 const THEME_EVENT = "yaqeen-theme-change";
 
-const THEME_META: Record<ThemeMode, { themeColor: string; bg: string }> = {
-  dark: { themeColor: "#061A15", bg: "#061A15" },
-  light: { themeColor: "#F4F1E8", bg: "#F4F1E8" },
+const THEME_META: Record<ThemeMode, { themeColor: string; bg: string; colorScheme: string }> = {
+  dark: { themeColor: "#061A15", bg: "#061A15", colorScheme: "only dark" },
+  light: { themeColor: "#F4F1E8", bg: "#F4F1E8", colorScheme: "only light" },
 };
 
 export function normalizeThemeMode(value: string | null | undefined): ThemeMode {
@@ -24,15 +24,14 @@ export function applyThemeToDocument(mode: ThemeMode): void {
   root.dataset.theme = mode;
   root.classList.toggle("dark", mode === "dark");
   root.classList.toggle("light", mode === "light");
-  // Declaring `dark light` universally signals Android WebView, Chrome, Samsung Internet,
-  // and Xiaomi HyperOS/MIUI that this app natively manages dark mode so OS Force Dark stays OFF.
-  // Actual colors are driven strictly by `data-theme` and never by OS appearance.
-  root.style.colorScheme = "dark light";
+  // Strictly declare `only light` / `only dark` (never `dark light`) so Chromium Auto-Dark,
+  // Android Chrome, Samsung Internet, and WebViews explicitly disable algorithmic color inversion.
+  root.style.colorScheme = meta.colorScheme;
   root.style.backgroundColor = meta.bg;
 
   if (document.body) {
     document.body.dataset.theme = mode;
-    document.body.style.colorScheme = "dark light";
+    document.body.style.colorScheme = meta.colorScheme;
     document.body.style.backgroundColor = meta.bg;
   }
 
@@ -46,8 +45,8 @@ export function applyThemeToDocument(mode: ThemeMode): void {
     tag.content = content;
   };
 
-  updateMeta("color-scheme", "dark light");
-  updateMeta("supported-color-schemes", "dark light");
+  updateMeta("color-scheme", meta.colorScheme);
+  updateMeta("supported-color-schemes", meta.colorScheme);
   updateMeta("theme-color", meta.themeColor);
 }
 

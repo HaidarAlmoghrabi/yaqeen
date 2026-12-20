@@ -25,6 +25,7 @@ import { AdhkarModal } from "./adhkar-modal";
 import { KhatmaCard } from "./khatma-card";
 import { ShareCardModal } from "./share-card-modal";
 import { PermissionsModal } from "./permissions-modal";
+import { CelestialPrayerArt, IslamicHeroAtmosphere, PrayerTimeIcon, SpiritualIcon } from "./prayer-art";
 import { ThemeSegmentedControl, ThemeToggleButton } from "./theme-toggle";
 
 type Locale = "ar" | "en";
@@ -100,17 +101,6 @@ async function dispatchSystemNotification(title: string, body: string, withVibra
 function dayOfYear(date: Date) {
   const start = Date.UTC(date.getUTCFullYear(), 0, 0);
   return Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - start) / 86_400_000);
-}
-
-function formatPrayerCompact(date: Date, timeZone: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZone,
-  })
-    .format(date)
-    .replace(/\s?[AP]M$/i, "");
 }
 
 function formatPrayerTime24Or12(date: Date, locale: Locale, timeZone: string) {
@@ -698,6 +688,23 @@ export default function YaqeenHome() {
   const remainingSeconds = Math.max(0, Math.floor((nextPrayer.time.getTime() - now.getTime()) / 1000));
   const countdown = `${String(Math.floor(remainingSeconds / 3600)).padStart(2, "0")}:${String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, "0")}:${String(remainingSeconds % 60).padStart(2, "0")}`;
 
+  const nextIdx = ALL_PRAYERS.indexOf(nextPrayer.key);
+  let prevPrayerMs: number;
+  if (nextIdx > 0) {
+    prevPrayerMs = prayerToday[ALL_PRAYERS[nextIdx - 1]].getTime();
+    if (prevPrayerMs > now.getTime()) {
+      const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
+      prevPrayerMs = getPrayerDay(yesterday, city).isha.getTime();
+    }
+  } else {
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
+    prevPrayerMs = getPrayerDay(yesterday, city).isha.getTime();
+  }
+  const prayerProgressPct = Math.min(
+    100,
+    Math.max(4, Math.round(((now.getTime() - prevPrayerMs) / Math.max(1, nextPrayer.time.getTime() - prevPrayerMs)) * 100)),
+  );
+
   const selectedWeekday = new Intl.DateTimeFormat(isArabic ? "ar-SY" : "en-US", {
     weekday: "long",
     timeZone: city.timeZone,
@@ -877,8 +884,10 @@ export default function YaqeenHome() {
               </div>
             </div>
 
-            {/* Classic Roznama Card (Clear Scannable Divisions) */}
+            {/* Flagship Animated Roznama & Prayer Hero Card */}
             <section className="roznama-card" aria-label={`${selectedWeekday} ${selectedHijriDate}`}>
+              <IslamicHeroAtmosphere />
+
               {/* Row 1: Hijri Year | Big Calligraphic Weekday | Gregorian Year */}
               <div className="roznama-header-row">
                 <div className="roznama-year-cell" aria-label={isArabic ? "السنة الهجرية" : "Hijri year"}>
@@ -931,23 +940,73 @@ export default function YaqeenHome() {
                 </div>
               </div>
 
-              {/* Row 4: Countdown Ribbon */}
-              <div className="roznama-countdown">
-                <span>
-                  {isArabic ? `باقي لأذان ${labels[nextPrayer.key]}` : `${labels[nextPrayer.key]} in`}
-                </span>
-                <b>{countdown}</b>
+              {/* Row 4: Animated Next-Prayer Spotlight + Live Solar Progress Bar */}
+              <div className="roznama-spotlight">
+                <div className="spotlight-main">
+                  <CelestialPrayerArt prayer={nextPrayer.key} />
+                  <div className="spotlight-copy">
+                    <span className="spotlight-eyebrow">
+                      <span className="live-pulse-dot" aria-hidden="true" />
+                      {isArabic ? "الصلاة القادمة" : "Next Prayer"}
+                    </span>
+                    <div className="spotlight-title-row">
+                      <strong>{labels[nextPrayer.key]}</strong>
+                      <span className="spotlight-at-time">
+                        {formatPrayerTime24Or12(nextPrayer.time, locale, city.timeZone)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="spotlight-timer-box">
+                    <small>{isArabic ? "المتبقي للأذان" : "Time left"}</small>
+                    <b>{countdown}</b>
+                  </div>
+                </div>
+                <div className="spotlight-progress-track" aria-hidden="true">
+                  <div className="spotlight-progress-fill" style={{ width: `${prayerProgressPct}%` }} />
+                </div>
               </div>
 
-              {/* Row 5: Refined 6-Column Prayer Times Row */}
-              <div className="roznama-prayers-row">
+              {/* Row 5: Large Flagship 3x2 Prayer Times Grid with Custom Icons */}
+              <div className="roznama-prayers-grid">
                 {ALL_PRAYERS.map((prayer) => {
                   const isNext = selectedIsToday && nextPrayer.key === prayer;
+                  const alertMode = prayer === "sunrise" ? null : alerts.modes[prayer];
                   return (
-                    <div className={`roznama-prayer ${isNext ? "active" : ""}`} key={prayer}>
-                      <span className="roznama-prayer-label">{labels[prayer]}</span>
-                      <b className="roznama-prayer-time">{formatPrayerCompact(selectedPrayers[prayer], city.timeZone)}</b>
-                    </div>
+                    <button
+                      type="button"
+                      className={`prayer-tile ${isNext ? "active" : ""}`}
+                      key={prayer}
+                      onClick={() => {
+                        if (prayer === "sunrise") {
+                          setMessage(
+                            isArabic
+                              ? `وقت الشروق: ${formatPrayerTime24Or12(selectedPrayers[prayer], locale, city.timeZone)}`
+                              : `Sunrise: ${formatPrayerTime24Or12(selectedPrayers[prayer], locale, city.timeZone)}`,
+                          );
+                          return;
+                        }
+                        const modeText =
+                          alertMode === "sound"
+                            ? isArabic ? "تنبيه بالصوت" : "Adhan sound"
+                            : alertMode === "vibrate"
+                              ? isArabic ? "تنبيه بالاهتزاز" : "Vibration"
+                              : isArabic ? "صامت" : "Silent";
+                        setMessage(
+                          `${labels[prayer]} • ${formatPrayerTime24Or12(selectedPrayers[prayer], locale, city.timeZone)} (${modeText})`,
+                        );
+                      }}
+                    >
+                      {isNext && (
+                        <span className="prayer-next-tag">{isArabic ? "القادمة" : "Next"}</span>
+                      )}
+                      <span className="prayer-tile-icon">
+                        <PrayerTimeIcon prayer={prayer} size={22} />
+                      </span>
+                      <span className="prayer-tile-name">{labels[prayer]}</span>
+                      <b className="prayer-tile-time">
+                        {formatPrayerTime24Or12(selectedPrayers[prayer], locale, city.timeZone)}
+                      </b>
+                    </button>
                   );
                 })}
               </div>
@@ -979,7 +1038,7 @@ export default function YaqeenHome() {
                   setAdhkarOpen(true);
                 }}
               >
-                <span aria-hidden="true">📿</span>
+                <SpiritualIcon kind="tasbih" size={18} />
                 <span>{isArabic ? "المسبحة" : "Tasbih"}</span>
               </button>
               <button
@@ -990,7 +1049,7 @@ export default function YaqeenHome() {
                   setAdhkarOpen(true);
                 }}
               >
-                <span aria-hidden="true">☪</span>
+                <SpiritualIcon kind="names" size={18} />
                 <span>{isArabic ? "الأسماء الحسنى" : "99 Names"}</span>
               </button>
             </div>
@@ -1040,7 +1099,9 @@ export default function YaqeenHome() {
             {/* Quick Feature Shortcuts */}
             <div className="home-shortcuts three-col">
               <button type="button" onClick={() => { setOpenSurahDirect(null); setSection("quran"); }}>
-                <span aria-hidden="true">۞</span>
+                <span className="shortcut-orb" aria-hidden="true">
+                  <SpiritualIcon kind="quran" size={24} />
+                </span>
                 <strong>{t.quran}</strong>
                 <small>{isArabic ? "فهرس السور والأجزاء والمصحف المزخرف" : "Surahs, Ajza & ornate Mushaf"}</small>
               </button>
@@ -1051,7 +1112,9 @@ export default function YaqeenHome() {
                   setSection("quran");
                 }}
               >
-                <span aria-hidden="true">🔖</span>
+                <span className="shortcut-orb" aria-hidden="true">
+                  <SpiritualIcon kind="bookmark" size={24} />
+                </span>
                 <strong>{t.resumeReading}</strong>
                 <small>
                   {bookmarkedSurah
@@ -1060,7 +1123,9 @@ export default function YaqeenHome() {
                 </small>
               </button>
               <button type="button" onClick={() => setSection("qibla")}>
-                <span aria-hidden="true">🧭</span>
+                <span className="shortcut-orb" aria-hidden="true">
+                  <SpiritualIcon kind="qibla" size={24} />
+                </span>
                 <strong>{isArabic ? "اتجاه القبلة" : "Qibla Compass"}</strong>
                 <small>{isArabic ? "بوصلة دقيقة عبر الموقع الجغرافي" : "Live GPS Qibla direction"}</small>
               </button>
