@@ -25,6 +25,8 @@ import { AdhkarModal } from "./adhkar-modal";
 import { KhatmaCard } from "./khatma-card";
 import { ShareCardModal } from "./share-card-modal";
 import { PermissionsModal } from "./permissions-modal";
+import { AmbientBackdrop } from "./ambient-backdrop";
+import { InstallGate } from "./install-gate";
 import { CelestialPrayerArt, IslamicHeroAtmosphere, PrayerTimeIcon, SpiritualIcon } from "./prayer-art";
 import { ThemeSegmentedControl, ThemeToggleButton } from "./theme-toggle";
 
@@ -291,6 +293,7 @@ export default function YaqeenHome() {
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>(DEFAULT_ANNOUNCEMENTS);
   const [showAllAds, setShowAllAds] = useState(false);
   const [activeAd, setActiveAd] = useState<AnnouncementItem | null>(null);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
 
   const isArabic = locale === "ar";
   const t = useMemo(() => translations[locale], [locale]);
@@ -299,10 +302,11 @@ export default function YaqeenHome() {
     tRef.current = t;
   }, [t]);
 
-  const backDepthKey = `${section}:${Boolean(shareCard)}:${showPermissionsModal}:${Boolean(activeAd)}:${showAllAds}:${adhkarOpen}:${showDatePicker}`;
+  const backDepthKey = `${section}:${showExitConfirm}:${Boolean(shareCard)}:${showPermissionsModal}:${Boolean(activeAd)}:${showAllAds}:${adhkarOpen}:${showDatePicker}`;
 
-  useBackNavigation(
+  const { confirmExit } = useBackNavigation(
     () => {
+      if (showExitConfirm) { setShowExitConfirm(false); return true; }
       if (shareCard) { setShareCard(null); return true; }
       if (showPermissionsModal) { dismissPermissionsModal(); return true; }
       if (activeAd) { setActiveAd(null); return true; }
@@ -312,7 +316,7 @@ export default function YaqeenHome() {
       if (section !== "home") { setSection("home"); return true; }
       return false;
     },
-    () => setMessage(isArabic ? "اضغط رجوع مرة أخرى للخروج من التطبيق" : "Press back again to exit"),
+    () => setShowExitConfirm(true),
     backDepthKey,
   );
 
@@ -335,11 +339,14 @@ export default function YaqeenHome() {
     setHasHydrated(true);
 
     const checkStandalone = () => {
+      const params = new URLSearchParams(window.location.search);
       const standalone =
         window.matchMedia("(display-mode: standalone)").matches ||
         window.matchMedia("(display-mode: fullscreen)").matches ||
         window.matchMedia("(display-mode: minimal-ui)").matches ||
-        Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+        Boolean((navigator as Navigator & { standalone?: boolean }).standalone) ||
+        params.get("source") === "pwa" ||
+        params.get("preview") === "1";
       setIsInstalled(standalone);
     };
     checkStandalone();
@@ -891,6 +898,20 @@ export default function YaqeenHome() {
     );
   }
 
+  // Exclusively require installed PWA mode when opened in a regular browser
+  if (!isInstalled) {
+    return (
+      <InstallGate
+        dark={dark}
+        isArabic={isArabic}
+        installPrompt={installPrompt}
+        onInstall={installPwa}
+        onToggleTheme={toggleTheme}
+        onToggleLocale={() => setLocale(isArabic ? "en" : "ar")}
+      />
+    );
+  }
+
   const navItems: { id: Section; label: string }[] = [
     { id: "home", label: isArabic ? "الرئيسية" : "Home" },
     { id: "quran", label: isArabic ? "القرآن" : "Quran" },
@@ -902,6 +923,7 @@ export default function YaqeenHome() {
 
   return (
     <main className={dark ? "shell dark public-shell" : "shell light public-shell"} dir={isArabic ? "rtl" : "ltr"}>
+      <AmbientBackdrop />
       {/* Floating Luxury Top Pre-Prayer Reminder Notification (15 min before Adhan) */}
       {prePrayerNotice && (
         <aside className="pre-prayer-toast" role="status" aria-live="polite">
@@ -1658,6 +1680,51 @@ export default function YaqeenHome() {
         onActivateAll={activatePermissionsFromModal}
         onDismiss={dismissPermissionsModal}
       />
+
+      {/* Soft Exit Confirmation Modal */}
+      {showExitConfirm && (
+        <div
+          className="modal-backdrop"
+          role="presentation"
+          onClick={() => setShowExitConfirm(false)}
+        >
+          <section
+            className="student-form exit-confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="exit-confirm-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="exit-confirm-hero">
+              <Image src="/yaqeen-emblem-512.png" width={64} height={64} alt="يقين" className="app-icon-rounded" />
+              <h2 id="exit-confirm-title">
+                {isArabic ? "هل أنت متأكد من الخروج؟" : "Exit Yaqeen?"}
+              </h2>
+              <p className="muted">
+                {isArabic
+                  ? "هل تريد إغلاق تطبيق يقين الآن أم البقاء لمتابعة القراءة والأذكار؟"
+                  : "Are you sure you want to leave Yaqeen now?"}
+              </p>
+            </div>
+            <div className="exit-confirm-actions">
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => setShowExitConfirm(false)}
+              >
+                {isArabic ? "البقاء في التطبيق" : "Stay in App"}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={confirmExit}
+              >
+                {isArabic ? "نعم، خروج" : "Yes, Exit"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       <ShareCardModal
         open={Boolean(shareCard)}

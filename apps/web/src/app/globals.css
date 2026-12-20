@@ -70,8 +70,8 @@ body[data-theme="light"],
   --surface-glass: rgba(253, 251, 246, 0.94);
   --surface2: #EFEBE0;
   --surface3: #E6E0D0;
-  --text: #0F2920;
-  --heading: #0B4938;
+  --text: #1B5644;
+  --heading: #145340;
   --muted: #53685F;
   --gold: #9C7516;
   --gold-soft: rgba(168, 128, 34, 0.42);
@@ -1089,6 +1089,29 @@ body[data-theme="dark"],
   background-size: 100% 100% !important;
 }
 
+/* Lock Dark Mode gold accents against Xiaomi Force-Dark brown inversion */
+.shell.dark .prayer-next-tag,
+.shell.dark .prayer-tile.active .prayer-tile-icon,
+.shell.dark .spotlight-progress-fill,
+.shell.dark .khatma-progress-fill,
+.shell.dark .primary-button,
+.shell.dark .pre-prayer-toast-orb,
+.shell.dark .pre-prayer-toast-bar,
+.shell.dark .pre-prayer-switch.on,
+.download-shell.dark .primary-button {
+  background-color: rgb(225, 189, 102) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cdefs%3E%3ClinearGradient id='dgld' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23E7C97E'/%3E%3Cstop offset='100%25' stop-color='%23C69E3B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='16' fill='url(%23dgld)'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
+  color: rgb(20, 18, 10) !important;
+}
+
+.shell.dark .spotlight-progress-track,
+.shell.dark .khatma-progress-track {
+  background-color: rgb(24, 62, 52) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='16' height='16' fill='%231B463B'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
+}
+
 html[data-theme="light"],
 body[data-theme="light"],
 .shell.light,
@@ -1097,15 +1120,71 @@ body[data-theme="light"],
   background-color: rgb(244, 241, 232) !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F4F1E8'/%3E%3Cstop offset='100%25' stop-color='%23EFEBE0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='16' fill='url(%23g)'/%3E%3C/svg%3E") !important;
   background-size: 100% 100% !important;
-  color: rgb(15, 41, 32) !important;
+  color: rgb(27, 86, 68) !important;
 }
 
 .shell.light .public-header,
 .shell.light .public-tabs,
 .download-shell.light .install-showcase-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   background-color: rgb(253, 251, 246) !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='16' height='16' fill='%23FDFBF6'/%3E%3C/svg%3E") !important;
   background-size: 100% 100% !important;
+}
+
+/* Lock Light Mode emerald accents against Xiaomi Force-Dark black inversion */
+.shell.light .prayer-next-tag,
+.shell.light .prayer-tile.active .prayer-tile-icon,
+.shell.light .spotlight-progress-fill,
+.shell.light .khatma-progress-fill,
+.shell.light .primary-button,
+.shell.light .pre-prayer-toast-orb,
+.shell.light .pre-prayer-toast-bar,
+.shell.light .pre-prayer-switch.on,
+.download-shell.light .primary-button {
+  background-color: rgb(16, 108, 82) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cdefs%3E%3ClinearGradient id='lem' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230D5B46'/%3E%3Cstop offset='100%25' stop-color='%23167E61'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='16' fill='url(%23lem)'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
+  color: rgb(255, 255, 255) !important;
+}
+
+.shell.light .spotlight-progress-track,
+.shell.light .khatma-progress-track {
+  background-color: rgb(228, 222, 201) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='16' height='16' fill='%23E4DEC9'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
+}
+
+/* Un-invertible SVG text-paint shield for Light Mode primary labels & prayer times */
+.shell.light .prayer-tile-time,
+.shell.light .prayer-tile-name,
+.shell.light .roznama-month-cell,
+.shell.light .spotlight-title-row strong,
+.shell.light .brand strong,
+.shell.light .public-tabs button span,
+.shell.light .home-shortcuts strong,
+.shell.light .khatma-head h2,
+.shell.light .ads-header h2,
+.shell.light .wisdom-card blockquote,
+.shell.light .pre-prayer-toast-copy strong,
+.download-shell.light .install-hero-arch h1 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%230B4938'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: rgb(11, 73, 56) !important;
+}
+
+.shell.light .public-tabs button.active span {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%239C7516'/%3E%3C/svg%3E") !important;
+}
+
+.shell.light .city-pill select,
+.shell.light .hero-adhkar-text,
+.shell.light .hero-tasbih-chip span {
+  color: rgb(27, 86, 68) !important;
 }
 
 .shell.light .roznama-card,
@@ -3800,6 +3879,178 @@ body[data-theme="light"],
 @keyframes toastBarDrain {
   from { width: 100%; }
   to { width: 0%; }
+}
+
+/* ============================================================================
+   Ambient Animated Islamic Background Stage + Exit Modal + Install-Only Gate
+   ============================================================================ */
+
+.public-shell,
+.install-gate-shell {
+  position: relative;
+}
+
+.public-header,
+.public-content,
+.public-footer,
+.install-gate-card {
+  position: relative;
+  z-index: 2;
+}
+
+.ambient-stage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.ambient-aurora {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(64px);
+  opacity: 0.24;
+  will-change: transform;
+}
+
+.shell.light .ambient-aurora,
+.download-shell.light .ambient-aurora {
+  opacity: 0.22;
+}
+
+.ambient-aurora-1 {
+  width: 340px;
+  height: 340px;
+  top: -80px;
+  inset-inline-start: -90px;
+  background: radial-gradient(circle, var(--gold) 0%, transparent 70%);
+  animation: ambientDriftA 18s ease-in-out infinite;
+}
+
+.ambient-aurora-2 {
+  width: 380px;
+  height: 380px;
+  bottom: -110px;
+  inset-inline-end: -100px;
+  background: radial-gradient(circle, var(--green) 0%, transparent 72%);
+  animation: ambientDriftB 22s ease-in-out infinite;
+}
+
+.ambient-rosette {
+  position: absolute;
+  opacity: 0.085;
+  will-change: transform;
+}
+
+.shell.light .ambient-rosette,
+.download-shell.light .ambient-rosette {
+  opacity: 0.11;
+}
+
+.ambient-rosette-top {
+  top: 46px;
+  inset-inline-start: -86px;
+  animation: slowSpin 95s linear infinite;
+}
+
+.ambient-rosette-bottom {
+  bottom: 64px;
+  inset-inline-end: -84px;
+  animation: slowSpin 115s linear infinite reverse;
+}
+
+.ambient-motes {
+  position: absolute;
+  inset: 0;
+}
+
+.ambient-mote {
+  position: absolute;
+  bottom: -16px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 10px var(--gold);
+  opacity: 0;
+  animation: moteRise 16s linear infinite;
+  will-change: transform, opacity;
+}
+
+.exit-confirm-modal {
+  width: min(100%, 380px);
+  text-align: center;
+  display: grid;
+  gap: 18px;
+  padding: 24px 22px 20px;
+  animation: toastSlideDown 0.28s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.exit-confirm-hero {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+}
+
+.exit-confirm-hero h2 {
+  margin: 4px 0 0;
+  font-size: 19px;
+  color: var(--heading);
+}
+
+.exit-confirm-hero p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.exit-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.install-gate-lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--gold-bg);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.install-gate-footer {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+@keyframes ambientDriftA {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(42px, 34px) scale(1.12); }
+}
+
+@keyframes ambientDriftB {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-44px, -36px) scale(1.1); }
+}
+
+@keyframes moteRise {
+  0% { transform: translateY(0) translateX(0); opacity: 0; }
+  15% { opacity: 0.48; }
+  80% { opacity: 0.28; }
+  100% { transform: translateY(-95vh) translateX(18px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-aurora,
+  .ambient-rosette,
+  .ambient-mote {
+    animation: none !important;
+  }
 }
 
 @keyframes sheetUp {

@@ -1,36 +1,45 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 const GUARD_STATE = { yaqeenGuard: true } as const;
 
 /**
- * Reliable Android Chrome / PWA back-button handler:
- * - Defeats Chromium's History Manipulation Intervention by pushing the guard entry
- *   inside real user gestures (pointerdown / touchstart / click / keydown) AND on
- *   in-app navigation changes (`depthKey`).
- * - First press outside Home (or inside any modal) returns cleanly to the previous
- *   view / Home without exiting.
- * - On Home, the first back press shows `hint()`; only a second consecutive press
- *   within 2.5 seconds exits the app.
+ * Reliable Android Chrome / PWA back-button handler with exit confirmation modal support:
+ * - Arms history inside real user gestures to defeat Chromium History Manipulation Intervention.
+ * - First press outside Home (or inside any modal) returns cleanly to the previous layer / Home.
+ * - On Home, calls `onRequestExit()` so the app can display a smooth confirmation dialog.
+ * - Returns `confirmExit()` which cleanly leaves the app when the user confirms.
  */
 export function useBackNavigation(
   handle: () => boolean,
-  hint: () => void,
+  onRequestExit: () => void,
   depthKey = "home",
 ) {
   const handleRef = useRef(handle);
-  const hintRef = useRef(hint);
+  const onRequestExitRef = useRef(onRequestExit);
   const exitingRef = useRef(false);
+  const popListenerRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     handleRef.current = handle;
-    hintRef.current = hint;
+    onRequestExitRef.current = onRequestExit;
   });
 
-  useEffect(() => {
-    let armedUntil = 0;
+  const confirmExit = useCallback(() => {
+    exitingRef.current = true;
+    if (popListenerRef.current) {
+      window.removeEventListener("popstate", popListenerRef.current);
+      popListenerRef.current = null;
+    }
+    try {
+      window.close();
+    } catch {}
+    // Step back past our guard entry to leave the PWA / browser session cleanly
+    window.history.go(window.history.state?.yaqeenGuard ? -2 : -1);
+  }, []);
 
+  useEffect(() => {
     const ensureGuard = () => {
       if (exitingRef.current) return;
       try {
@@ -38,11 +47,10 @@ export function useBackNavigation(
           window.history.pushState(GUARD_STATE, "", window.location.href);
         }
       } catch {
-        // Ignore SecurityError in restricted frames.
+        // Ignore restricted frames.
       }
     };
 
-    // Initial best-effort guard + guaranteed user-gesture arming for Android Chrome
     ensureGuard();
     const onUserGesture = () => {
       ensureGuard();
@@ -51,30 +59,21 @@ export function useBackNavigation(
     const onPopState = () => {
       if (exitingRef.current) return;
 
-      // 1. If a modal is open or user is not on Home, go back inside the app first
       if (handleRef.current()) {
-        armedUntil = 0;
         try {
           window.history.pushState(GUARD_STATE, "", window.location.href);
         } catch {}
         return;
       }
 
-      // 2. Already on Home: require two consecutive back presses within 2.5s to exit
-      if (Date.now() < armedUntil) {
-        exitingRef.current = true;
-        window.removeEventListener("popstate", onPopState);
-        window.history.back();
-        return;
-      }
-
-      armedUntil = Date.now() + 2500;
-      hintRef.current();
+      // Already on Home: open smooth "Are you sure you want to exit?" modal
+      onRequestExitRef.current();
       try {
         window.history.pushState(GUARD_STATE, "", window.location.href);
       } catch {}
     };
 
+    popListenerRef.current = onPopState;
     window.addEventListener("popstate", onPopState);
     window.addEventListener("pointerdown", onUserGesture, { passive: true, capture: true });
     window.addEventListener("touchstart", onUserGesture, { passive: true, capture: true });
@@ -82,6 +81,7 @@ export function useBackNavigation(
     window.addEventListener("keydown", onUserGesture, { passive: true, capture: true });
 
     return () => {
+      popListenerRef.current = null;
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("pointerdown", onUserGesture, true);
       window.removeEventListener("touchstart", onUserGesture, true);
@@ -90,7 +90,6 @@ export function useBackNavigation(
     };
   }, []);
 
-  // Whenever the user switches tabs or opens a modal, make sure a guard entry sits on top
   useEffect(() => {
     if (exitingRef.current) return;
     try {
@@ -99,4 +98,6 @@ export function useBackNavigation(
       }
     } catch {}
   }, [depthKey]);
+
+  return { confirmExit };
 }
