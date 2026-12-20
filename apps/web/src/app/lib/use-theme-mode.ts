@@ -7,9 +7,9 @@ export type ThemeMode = "dark" | "light";
 export const THEME_STORAGE_KEY = "yaqeen:theme:v2";
 const THEME_EVENT = "yaqeen-theme-change";
 
-const THEME_META: Record<ThemeMode, { colorScheme: string; themeColor: string; bg: string }> = {
-  dark: { colorScheme: "only dark", themeColor: "#061A15", bg: "#061A15" },
-  light: { colorScheme: "only light", themeColor: "#F4F1E8", bg: "#F4F1E8" },
+const THEME_META: Record<ThemeMode, { themeColor: string; bg: string }> = {
+  dark: { themeColor: "#061A15", bg: "#061A15" },
+  light: { themeColor: "#F4F1E8", bg: "#F4F1E8" },
 };
 
 export function normalizeThemeMode(value: string | null | undefined): ThemeMode {
@@ -24,12 +24,14 @@ export function applyThemeToDocument(mode: ThemeMode): void {
   root.dataset.theme = mode;
   root.classList.toggle("dark", mode === "dark");
   root.classList.toggle("light", mode === "light");
-  root.style.colorScheme = meta.colorScheme;
+  // Keeping `only light` permanently opts out of Chromium/Android Blink Auto-Darkening (ForceDark)
+  // while our explicit CSS palettes control both Dark Emerald and Warm Light themes accurately.
+  root.style.colorScheme = "only light";
   root.style.backgroundColor = meta.bg;
 
   if (document.body) {
     document.body.dataset.theme = mode;
-    document.body.style.colorScheme = meta.colorScheme;
+    document.body.style.colorScheme = "only light";
     document.body.style.backgroundColor = meta.bg;
   }
 
@@ -43,13 +45,13 @@ export function applyThemeToDocument(mode: ThemeMode): void {
     tag.content = content;
   };
 
-  updateMeta("color-scheme", meta.colorScheme);
-  updateMeta("supported-color-schemes", meta.colorScheme);
+  updateMeta("color-scheme", "only light");
+  updateMeta("supported-color-schemes", "only light");
   updateMeta("theme-color", meta.themeColor);
 }
 
 /**
- * Explicit Light / Dark theme controller locked against OS auto-dark / forced darkening.
+ * Explicit Light / Dark theme controller locked against OS auto-dark / MIUI forced darkening.
  * Defaults to Yaqeen's signature Royal Emerald Dark theme and never queries OS appearance.
  */
 export function useThemeMode() {

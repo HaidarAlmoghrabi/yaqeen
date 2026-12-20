@@ -1,4 +1,4 @@
-const CACHE_NAME = "yaqeen-shell-v2";
+const CACHE_NAME = "yaqeen-shell-v4";
 const SHELL_URLS = [
   "/", "/download", "/manifest.json", "/logo.png", "/icon-192.png", "/icon-512.png",
   "/audio/adhan.mp3", "/audio/adhan_haram.mp3", "/audio/adhan_nabawi.mp3",

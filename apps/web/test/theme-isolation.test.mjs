@@ -12,7 +12,7 @@ function stripComments(source) {
     .replace(/\/\/.*$/gm, "");
 }
 
-test("Theme system never reads OS prefers-color-scheme and locks color-scheme + forced-color-adjust", async () => {
+test("Theme system never reads OS prefers-color-scheme and locks against OEM force-dark", async () => {
   const [hookSource, cssSource, layoutSource] = await Promise.all([
     readFile(resolve(appDir, "lib", "use-theme-mode.ts"), "utf8"),
     readFile(resolve(appDir, "globals.css"), "utf8"),
@@ -29,9 +29,10 @@ test("Theme system never reads OS prefers-color-scheme and locks color-scheme + 
     false,
     "CSS must not contain @media (prefers-color-scheme) rules",
   );
-  assert.ok(cssSource.includes("color-scheme: only light"), "Light theme must enforce `only light`");
-  assert.ok(cssSource.includes("color-scheme: only dark"), "Dark theme must enforce `only dark`");
-  assert.ok(cssSource.includes("forced-color-adjust: none"), "CSS must prevent OS forced color inversion");
+  assert.ok(cssSource.includes("color-scheme: only light"), "CSS must permanently opt out of Blink ForceDark via `only light`");
+  assert.ok(cssSource.includes("forced-color-adjust: none"), "CSS must disable OS forced color adjustment");
+  assert.ok(cssSource.includes(".shell.light .roznama-card"), "Light surfaces must use gradient shield against MIUI Force Dark");
   assert.ok(layoutSource.includes("yaqeen:theme:v2"), "Layout must initialize persisted Yaqeen theme before hydration");
   assert.ok(layoutSource.includes("darkreader-lock"), "Layout must declare darkreader-lock meta tag");
+  assert.ok(layoutSource.includes("mobile-web-app-capable"), "Layout must declare mobile-web-app-capable for standalone PWA");
 });

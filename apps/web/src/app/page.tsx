@@ -57,6 +57,17 @@ function dayOfYear(date: Date) {
   return Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - start) / 86_400_000);
 }
 
+function formatPrayerCompact(date: Date, timeZone: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone,
+  })
+    .format(date)
+    .replace(/\s?[AP]M$/i, "");
+}
+
 function formatPrayerTime24Or12(date: Date, locale: Locale, timeZone: string) {
   return new Intl.DateTimeFormat(locale === "ar" ? "ar-SY" : "en-US", {
     hour: "2-digit",
@@ -446,22 +457,28 @@ export default function YaqeenHome() {
   const remainingSeconds = Math.max(0, Math.floor((nextPrayer.time.getTime() - now.getTime()) / 1000));
   const countdown = `${String(Math.floor(remainingSeconds / 3600)).padStart(2, "0")}:${String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, "0")}:${String(remainingSeconds % 60).padStart(2, "0")}`;
 
-  const selectedDateLabel = new Intl.DateTimeFormat(isArabic ? "ar-SY" : "en-US", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: city.timeZone,
-  }).format(selectedDate);
-
   const selectedWeekday = new Intl.DateTimeFormat(isArabic ? "ar-SY" : "en-US", {
     weekday: "long",
     timeZone: city.timeZone,
   }).format(selectedDate);
 
-  const selectedHijriDate = new Intl.DateTimeFormat(
+  const hijriParts = new Intl.DateTimeFormat(
     isArabic ? "ar-SY-u-ca-islamic" : "en-US-u-ca-islamic",
-    { day: "numeric", month: "long", year: "numeric", timeZone: city.timeZone },
-  ).format(selectedDate);
+    { day: "numeric", month: "long", year: "numeric", numberingSystem: "latn", timeZone: city.timeZone },
+  ).formatToParts(selectedDate);
+  const hijriDayNum = hijriParts.find((p) => p.type === "day")?.value ?? "";
+  const hijriMonthName = hijriParts.find((p) => p.type === "month")?.value ?? "";
+  const hijriYearNum = hijriParts.find((p) => p.type === "year")?.value ?? "";
+
+  const gregorianParts = new Intl.DateTimeFormat(
+    isArabic ? "ar-SY" : "en-US",
+    { day: "numeric", month: "long", year: "numeric", numberingSystem: "latn", timeZone: city.timeZone },
+  ).formatToParts(selectedDate);
+  const gregDayNum = gregorianParts.find((p) => p.type === "day")?.value ?? "";
+  const gregMonthName = gregorianParts.find((p) => p.type === "month")?.value ?? "";
+  const gregYearNum = gregorianParts.find((p) => p.type === "year")?.value ?? "";
+
+  const selectedHijriDate = `${hijriDayNum} ${hijriMonthName} ${hijriYearNum}`;
 
   const currentHour = now.getHours();
   const adhkarPromptText =
@@ -553,123 +570,166 @@ export default function YaqeenHome() {
 
         {section === "home" && (
           <div className="section-enter home-stack">
-            {/* Hero Prayer Card (Inspired by luxury Islamic mobile UI) */}
-            <section className="hero-prayer-card">
-              <div className="hero-top-row">
-                <label className="city-pill">
-                  <span aria-hidden="true">◉</span>
-                  <select
-                    id="home-city-select"
-                    name="homeCity"
-                    aria-label={t.cityLabel}
-                    value={city.id}
-                    onChange={(event) => changeCity(event.target.value)}
-                  >
-                    {PRAYER_CITIES.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {isArabic ? `${option.nameAr}، ${option.countryAr}` : `${option.nameEn}, ${option.countryEn}`}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+            {/* Compact Top Utility Row (City + Today + Share) */}
+            <div className="roznama-utility-bar">
+              <label className="city-pill">
+                <span aria-hidden="true">◉</span>
+                <select
+                  id="home-city-select"
+                  name="homeCity"
+                  aria-label={t.cityLabel}
+                  value={city.id}
+                  onChange={(event) => changeCity(event.target.value)}
+                >
+                  {PRAYER_CITIES.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {isArabic ? `${option.nameAr}، ${option.countryAr}` : `${option.nameEn}, ${option.countryEn}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-                <div className="hero-top-actions">
-                  <button
-                    type="button"
-                    className="hero-icon-btn"
-                    aria-label={isArabic ? "مشاركة المواقيت" : "Share prayer times"}
-                    title={isArabic ? "مشاركة المواقيت" : "Share prayer times"}
-                    onClick={() => void sharePrayerTimes()}
-                  >
-                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9">
-                      <circle cx="18" cy="5" r="3" />
-                      <circle cx="6" cy="12" r="3" />
-                      <circle cx="18" cy="19" r="3" />
-                      <path d="M8.6 13.5 15.4 17.5M15.4 6.5 8.6 10.5" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-
-              <div className="hero-next-row">
-                <div>
-                  <span className="hero-next-eyebrow">{t.nextPrayer}</span>
-                  <h1 className="hero-next-name">{labels[nextPrayer.key]}</h1>
-                </div>
-                <div className="hero-next-time">
-                  {formatPrayerTime24Or12(nextPrayer.time, locale, city.timeZone)}
-                </div>
-              </div>
-
-              <div className="hero-countdown-bar">
-                <span>{isArabic ? "الوقت المتبقي" : "Time remaining"}</span>
-                <b>{countdown}</b>
-              </div>
-
-              {/* 3x2 Prayer Times Grid with crisp SVG icons */}
-              <div className="hero-prayer-grid">
-                {ALL_PRAYERS.map((prayer) => {
-                  const isNext = selectedIsToday && nextPrayer.key === prayer;
-                  return (
-                    <div className={`hero-prayer-tile ${isNext ? "active" : ""}`} key={prayer}>
-                      <span className="hero-prayer-icon">
-                        <PrayerIcon prayer={prayer} />
-                      </span>
-                      <div className="hero-prayer-meta">
-                        <span>{labels[prayer]}</span>
-                        <b>{formatPrayerTime24Or12(selectedPrayers[prayer], locale, city.timeZone)}</b>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Inline Roznama Date Flipper */}
-              <div className="hero-date-bar">
-                <button type="button" className="date-mini-btn" aria-label={t.previousDay} onClick={() => moveSelectedDate(-1)}>‹</button>
-                <button type="button" className="hero-date-center" onClick={openDatePicker}>
-                  <span>{selectedWeekday} {selectedHijriDate}</span>
-                  <small>• {selectedDateLabel}</small>
-                </button>
-                <button type="button" className="date-mini-btn" aria-label={t.nextDay} onClick={() => moveSelectedDate(1)}>›</button>
+              <div className="hero-top-actions">
                 {!selectedIsToday && (
                   <button type="button" className="today-button" onClick={() => setSelectedDate(new Date())}>
                     {t.today}
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="hero-icon-btn"
+                  aria-label={t.chooseDate}
+                  title={t.chooseDate}
+                  onClick={openDatePicker}
+                >
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9">
+                    <rect x="3" y="4" width="18" height="18" rx="3" />
+                    <path d="M16 2v4M8 2v4M3 10h18" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="hero-icon-btn"
+                  aria-label={isArabic ? "مشاركة المواقيت" : "Share prayer times"}
+                  title={isArabic ? "مشاركة المواقيت" : "Share prayer times"}
+                  onClick={() => void sharePrayerTimes()}
+                >
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9">
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <path d="M8.6 13.5 15.4 17.5M15.4 6.5 8.6 10.5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {/* Classic Roznama Card (Clear Scannable Divisions) */}
+            <section className="roznama-card" aria-label={`${selectedWeekday} ${selectedHijriDate}`}>
+              {/* Row 1: Hijri Year | Big Calligraphic Weekday | Gregorian Year */}
+              <div className="roznama-header-row">
+                <div className="roznama-year-cell" aria-label={isArabic ? "السنة الهجرية" : "Hijri year"}>
+                  <span>{hijriYearNum}</span>
+                </div>
+                <button type="button" className="roznama-weekday-cell" onClick={openDatePicker}>
+                  <h1>{selectedWeekday}</h1>
+                </button>
+                <div className="roznama-year-cell" aria-label={isArabic ? "السنة الميلادية" : "Gregorian year"}>
+                  <span>{gregYearNum}</span>
+                </div>
               </div>
 
-              {/* Adhkar & Tasbih Banner right inside Hero Card */}
-              <div className="hero-adhkar-strip">
-                <button
-                  type="button"
-                  className="hero-adhkar-btn"
-                  onClick={() => {
-                    setAdhkarMode("adhkar");
-                    setAdhkarOpen(true);
-                  }}
-                >
-                  <span className="hero-adhkar-shield" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9">
-                      <path d="M12 3 4 6.5v5.5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6.5L12 3Z" />
-                    </svg>
-                  </span>
-                  <span className="hero-adhkar-text">{adhkarPromptText}</span>
-                  <span className="hero-adhkar-arrow" aria-hidden="true">{isArabic ? "←" : "→"}</span>
-                </button>
-                <button
-                  type="button"
-                  className="hero-tasbih-chip"
-                  onClick={() => {
-                    setAdhkarMode("tasbih");
-                    setAdhkarOpen(true);
-                  }}
-                >
-                  <span aria-hidden="true">📿</span>
-                  <span>{isArabic ? "المسبحة" : "Tasbih"}</span>
-                </button>
+              {/* Row 2: Hijri Month | Gregorian Month */}
+              <div className="roznama-months-row">
+                <div className="roznama-month-cell">{hijriMonthName}</div>
+                <div className="roznama-month-cell">{gregMonthName}</div>
+              </div>
+
+              {/* Row 3: Big Hijri Day with Next Arrow | Big Gregorian Day with Prev Arrow */}
+              <div className="roznama-days-row">
+                <div className="roznama-day-cell">
+                  <button
+                    type="button"
+                    className="roznama-arrow-btn"
+                    aria-label={t.nextDay}
+                    onClick={() => moveSelectedDate(1)}
+                  >
+                    {isArabic ? "›" : "‹"}
+                  </button>
+                  <button type="button" className="roznama-day-number" onClick={openDatePicker}>
+                    {hijriDayNum}
+                  </button>
+                  <span className="roznama-arrow-spacer" aria-hidden="true" />
+                </div>
+
+                <div className="roznama-day-cell">
+                  <span className="roznama-arrow-spacer" aria-hidden="true" />
+                  <button type="button" className="roznama-day-number" onClick={openDatePicker}>
+                    {gregDayNum}
+                  </button>
+                  <button
+                    type="button"
+                    className="roznama-arrow-btn"
+                    aria-label={t.previousDay}
+                    onClick={() => moveSelectedDate(-1)}
+                  >
+                    {isArabic ? "‹" : "›"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 4: Countdown Ribbon */}
+              <div className="roznama-countdown">
+                <span>
+                  {isArabic ? `باقي لأذان ${labels[nextPrayer.key]}` : `${labels[nextPrayer.key]} in`}
+                </span>
+                <b>{countdown}</b>
+              </div>
+
+              {/* Row 5: Refined 6-Column Prayer Times Row */}
+              <div className="roznama-prayers-row">
+                {ALL_PRAYERS.map((prayer) => {
+                  const isNext = selectedIsToday && nextPrayer.key === prayer;
+                  return (
+                    <div className={`roznama-prayer ${isNext ? "active" : ""}`} key={prayer}>
+                      <span className="roznama-prayer-label">{labels[prayer]}</span>
+                      <b className="roznama-prayer-time">{formatPrayerCompact(selectedPrayers[prayer], city.timeZone)}</b>
+                    </div>
+                  );
+                })}
               </div>
             </section>
+
+            {/* Compact Adhkar & Tasbih Strip */}
+            <div className="hero-adhkar-strip">
+              <button
+                type="button"
+                className="hero-adhkar-btn"
+                onClick={() => {
+                  setAdhkarMode("adhkar");
+                  setAdhkarOpen(true);
+                }}
+              >
+                <span className="hero-adhkar-shield" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9">
+                    <path d="M12 3 4 6.5v5.5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6.5L12 3Z" />
+                  </svg>
+                </span>
+                <span className="hero-adhkar-text">{adhkarPromptText}</span>
+                <span className="hero-adhkar-arrow" aria-hidden="true">{isArabic ? "←" : "→"}</span>
+              </button>
+              <button
+                type="button"
+                className="hero-tasbih-chip"
+                onClick={() => {
+                  setAdhkarMode("tasbih");
+                  setAdhkarOpen(true);
+                }}
+              >
+                <span aria-hidden="true">📿</span>
+                <span>{isArabic ? "المسبحة" : "Tasbih"}</span>
+              </button>
+            </div>
 
             {/* Announcements Section (إعلانات يقين) */}
             <section className="ads-section">

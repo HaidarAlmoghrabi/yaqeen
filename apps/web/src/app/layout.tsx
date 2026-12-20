@@ -32,18 +32,19 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  colorScheme: "only light",
   viewportFit: "cover",
   themeColor: "#061A15",
 };
 
-const initScript = `(function(){try{var saved=window.localStorage.getItem("yaqeen:theme:v2");var mode=saved==="light"?"light":"dark";var root=document.documentElement;root.dataset.theme=mode;root.classList.toggle("dark",mode==="dark");root.classList.toggle("light",mode==="light");var cs=mode==="light"?"only light":"only dark";var tc=mode==="light"?"#F4F1E8":"#061A15";root.style.colorScheme=cs;root.style.backgroundColor=tc;var mcs=document.querySelector('meta[name="color-scheme"]');if(mcs)mcs.setAttribute("content",cs);var mscs=document.querySelector('meta[name="supported-color-schemes"]');if(mscs)mscs.setAttribute("content",cs);var mtc=document.querySelector('meta[name="theme-color"]');if(mtc)mtc.setAttribute("content",tc);}catch(e){}window.addEventListener("beforeinstallprompt",function(event){event.preventDefault();window.__deferredPrompt=event;window.dispatchEvent(new Event("yaqeen-install-prompt"));},{capture:true});})();`;
+const initScript = `(function(){try{var saved=window.localStorage.getItem("yaqeen:theme:v2");var mode=saved==="light"?"light":"dark";var root=document.documentElement;root.dataset.theme=mode;root.classList.toggle("dark",mode==="dark");root.classList.toggle("light",mode==="light");var tc=mode==="light"?"#F4F1E8":"#061A15";root.style.colorScheme="only light";root.style.backgroundColor=tc;var mtc=document.querySelector('meta[name="theme-color"]');if(mtc)mtc.setAttribute("content",tc);}catch(e){}window.addEventListener("beforeinstallprompt",function(event){event.preventDefault();window.__deferredPrompt=event;window.dispatchEvent(new Event("yaqeen-install-prompt"));},{capture:true});})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ar" dir="rtl" data-theme="dark" className={`${cairo.variable} ${amiri.variable} dark`} suppressHydrationWarning>
       <head>
-        <meta name="color-scheme" content="only dark" />
-        <meta name="supported-color-schemes" content="only dark" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="supported-color-schemes" content="only light" />
         <meta name="darkreader-lock" />
         <script dangerouslySetInnerHTML={{ __html: initScript }} />
       </head>

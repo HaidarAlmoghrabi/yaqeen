@@ -16,6 +16,7 @@ type Props = {
 
 const BASMALAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ";
 const AUDIO_CACHE = "yaqeen-quran-audio-v1";
+const FONT_SIZE_KEY = "yaqeen:quran:fontSize";
 const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
 function cleanAyahText(surahNumber: number, ayah: number, text: string) {
@@ -35,7 +36,7 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookm
   const [surah, setSurah] = useState<QuranSurah | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
-  const [fontSize, setFontSize] = useState(28);
+  const [fontSize, setFontSize] = useState(19);
   const [selectedAyah, setSelectedAyah] = useState<number | null>(null);
   const [actionDone, setActionDone] = useState("");
 
@@ -53,6 +54,27 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookm
   const activeAudioUrl = useMemo(() => quranAudioUrl(reciter, activeAudioSurah), [reciter, activeAudioSurah]);
   const activeSurahMeta = QURAN_SURAHS[surahNumber - 1];
   const audioSurahMeta = QURAN_SURAHS[activeAudioSurah - 1];
+
+  useEffect(() => {
+    try {
+      const saved = Number(localStorage.getItem(FONT_SIZE_KEY));
+      if (Number.isFinite(saved) && saved >= 15 && saved <= 34) {
+        setFontSize(saved);
+      }
+    } catch {
+      // Ignore storage errors.
+    }
+  }, []);
+
+  function updateFontSize(next: number) {
+    const clamped = Math.max(15, Math.min(34, next));
+    setFontSize(clamped);
+    try {
+      localStorage.setItem(FONT_SIZE_KEY, String(clamped));
+    } catch {
+      // Ignore storage errors.
+    }
+  }
 
   useEffect(() => {
     if (initialOpenSurah) {
@@ -460,9 +482,9 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, onSaveBookm
               {isArabic ? `→ ${L.backIndex}` : `← ${L.backIndex}`}
             </button>
             <div className="mushaf-font-pills">
-              <button type="button" aria-label="تصغير الخط" onClick={() => setFontSize((s) => Math.max(22, s - 2))}>A−</button>
+              <button type="button" aria-label="تصغير الخط" onClick={() => updateFontSize(fontSize - 2)}>A−</button>
               <span>{fontSize}</span>
-              <button type="button" aria-label="تكبير الخط" onClick={() => setFontSize((s) => Math.min(44, s + 2))}>A+</button>
+              <button type="button" aria-label="تكبير الخط" onClick={() => updateFontSize(fontSize + 2)}>A+</button>
             </div>
             <button
               type="button"

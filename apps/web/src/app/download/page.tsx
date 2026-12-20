@@ -146,16 +146,23 @@ export default function DownloadPage() {
                   <a className="primary-button install-main-cta" href={apkUrl} download>{t.downloadApk}</a>
                 )}
                 {platform !== "ios" && (
-                  <button
-                    type="button"
-                    className="primary-button install-main-cta"
-                    onClick={() => void installPwa()}
-                    disabled={!installPrompt}
-                  >
-                    {installPrompt
-                      ? `⬇ ${t.installPwa}`
-                      : isArabic ? "ثبّت من قائمة المتصفح (⋮ ← إضافة للشاشة الرئيسية)" : t.installHint}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="primary-button install-main-cta"
+                      onClick={() => void installPwa()}
+                      disabled={!installPrompt}
+                    >
+                      {installPrompt
+                        ? `⬇ ${t.installPwa}`
+                        : isArabic ? "من قائمة Chrome (⋮) اختر «تثبيت التطبيق / Install app»" : t.installHint}
+                    </button>
+                    <small className="muted">
+                      {isArabic
+                        ? "ملاحظة: اختر «تثبيت التطبيق» (وليس إضافة اختصار) ليفتح يقين بملء الشاشة دون شريط المتصفح."
+                        : "Tip: Choose “Install app” (not “Create shortcut”) so Yaqeen opens full-screen without a browser bar."}
+                    </small>
+                  </>
                 )}
                 {platform === "ios" && (
                   <div className="ios-visual-steps">

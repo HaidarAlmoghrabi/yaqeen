@@ -12,11 +12,43 @@ type Props = {
 
 type DeviceOrientationWithWebkit = DeviceOrientationEvent & {
   webkitCompassHeading?: number;
+  webkitCompassAccuracy?: number;
 };
 
 type DeviceOrientationEventCtor = typeof DeviceOrientationEvent & {
   requestPermission?: () => Promise<"granted" | "denied">;
 };
+
+/**
+ * Standard W3C tilt-compensated compass heading (0..360 clockwise from North)
+ * using Z-X'-Y'' Euler angles (alpha, beta, gamma) plus screen orientation angle.
+ */
+function computeTiltCompensatedHeading(alpha: number, beta: number, gamma: number): number {
+  const rad = Math.PI / 180;
+  const a = alpha * rad;
+  const b = beta * rad;
+  const g = gamma * rad;
+
+  const cA = Math.cos(a);
+  const sA = Math.sin(a);
+  const sB = Math.sin(b);
+  const cG = Math.cos(g);
+  const sG = Math.sin(g);
+
+  // World-frame East & North components of the device's -Z / +Y vector
+  const rA = -cA * sG - sA * sB * cG;
+  const rB = -sA * sG + cA * sB * cG;
+
+  let heading = Math.atan2(rA, rB) * (180 / Math.PI);
+  if (heading < 0) heading += 360;
+
+  const screenAngle =
+    typeof window !== "undefined" && typeof window.screen?.orientation?.angle === "number"
+      ? window.screen.orientation.angle
+      : 0;
+
+  return (heading + screenAngle + 360) % 360;
+}
 
 export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
   const [coords, setCoords] = useState<{ latitude: number; longitude: number }>({
@@ -30,12 +62,17 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState("");
   const [heading, setHeading] = useState<number | null>(null);
+  const [smoothDialRotation, setSmoothDialRotation] = useState(0);
+  const [sensorSource, setSensorSource] = useState<"none" | "absolute" | "relative">("none");
   const [compassNeedsPermission, setCompassNeedsPermission] = useState(false);
+
   const alignedRef = useRef(false);
+  const hasAbsoluteRef = useRef(false);
+  const smoothedHeadingRef = useRef<number | null>(null);
+  const unwrappedRotationRef = useRef(0);
 
   const qiblaAngle = calculateQiblaDirection(coords.latitude, coords.longitude);
   const distanceKm = calculateDistanceToKaabaKm(coords.latitude, coords.longitude);
-  const dialRotation = heading !== null ? -heading : 0;
   const diff = heading !== null ? Math.abs(angleDifference(qiblaAngle, heading)) : null;
   const isAligned = diff !== null && diff <= 6;
 
@@ -81,37 +118,77 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
         setLocationError(
           error.code === error.PERMISSION_DENIED
             ? isArabic
-              ? "لم يتم منح إذن الموقع؛ يتم حساب القبلة حسب المدينة المختارة. يمكنك منح الإذن ثم الضغط على تحديث."
+              ? "لم يتم منح إذن الموقع؛ يتم حساب القبلة حسب المدينة المختارة. امنح الإذن ثم اضغط «تحديث»."
               : "Location permission denied; using selected city coordinates."
             : isArabic
-              ? "تعذر تحديد موقعك بدقة الآن؛ يتم الحساب حسب المدينة المختارة."
+              ? "تعذر تحديد موقعك الآن؛ يتم الحساب حسب المدينة المختارة."
               : "Could not read GPS now; using selected city coordinates.",
         );
       },
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
     );
   }, [isArabic, onLocationResolved]);
 
+  const applyNewRawHeading = useCallback((rawHeading: number, isAbsolute: boolean) => {
+    const normalized = ((rawHeading % 360) + 360) % 360;
+    const prev = smoothedHeadingRef.current;
+
+    let smoothed: number;
+    if (prev === null) {
+      smoothed = normalized;
+      unwrappedRotationRef.current = -normalized;
+    } else {
+      const shortestDelta = ((normalized - prev + 540) % 360) - 180;
+      smoothed = ((prev + shortestDelta * 0.25) % 360 + 360) % 360;
+      unwrappedRotationRef.current -= shortestDelta * 0.25;
+    }
+
+    smoothedHeadingRef.current = smoothed;
+    setHeading(Math.round(smoothed));
+    setSmoothDialRotation(unwrappedRotationRef.current);
+    setSensorSource(isAbsolute ? "absolute" : "relative");
+  }, []);
+
   const attachOrientationListeners = useCallback(() => {
-    const handleOrientation = (event: Event) => {
+    const onAbsoluteOrientation = (event: Event) => {
       const e = event as DeviceOrientationWithWebkit;
-      if (typeof e.webkitCompassHeading === "number" && !Number.isNaN(e.webkitCompassHeading)) {
-        setHeading(Math.round(e.webkitCompassHeading));
-        return;
-      }
-      if (typeof e.alpha === "number" && !Number.isNaN(e.alpha)) {
-        const compass = (360 - e.alpha) % 360;
-        setHeading(Math.round(compass));
-      }
+      if (typeof e.alpha !== "number" || Number.isNaN(e.alpha)) return;
+      hasAbsoluteRef.current = true;
+      const raw =
+        typeof e.beta === "number" && typeof e.gamma === "number" && !Number.isNaN(e.beta) && !Number.isNaN(e.gamma)
+          ? computeTiltCompensatedHeading(e.alpha, e.beta, e.gamma)
+          : (360 - e.alpha) % 360;
+      applyNewRawHeading(raw, true);
     };
 
-    window.addEventListener("deviceorientationabsolute", handleOrientation, true);
-    window.addEventListener("deviceorientation", handleOrientation, true);
-    return () => {
-      window.removeEventListener("deviceorientationabsolute", handleOrientation, true);
-      window.removeEventListener("deviceorientation", handleOrientation, true);
+    const onStandardOrientation = (event: Event) => {
+      const e = event as DeviceOrientationWithWebkit;
+      // iOS Safari provides accurate magnetic heading via webkitCompassHeading
+      if (typeof e.webkitCompassHeading === "number" && !Number.isNaN(e.webkitCompassHeading)) {
+        hasAbsoluteRef.current = true;
+        applyNewRawHeading(e.webkitCompassHeading, true);
+        return;
+      }
+      // On Android, ignore non-absolute events once deviceorientationabsolute is active
+      if (hasAbsoluteRef.current && !e.absolute) return;
+      if (typeof e.alpha !== "number" || Number.isNaN(e.alpha)) return;
+
+      const isAbs = Boolean(e.absolute);
+      if (isAbs) hasAbsoluteRef.current = true;
+      const raw =
+        typeof e.beta === "number" && typeof e.gamma === "number" && !Number.isNaN(e.beta) && !Number.isNaN(e.gamma)
+          ? computeTiltCompensatedHeading(e.alpha, e.beta, e.gamma)
+          : (360 - e.alpha) % 360;
+      applyNewRawHeading(raw, isAbs);
     };
-  }, []);
+
+    window.addEventListener("deviceorientationabsolute", onAbsoluteOrientation, true);
+    window.addEventListener("deviceorientation", onStandardOrientation, true);
+    return () => {
+      window.removeEventListener("deviceorientationabsolute", onAbsoluteOrientation, true);
+      window.removeEventListener("deviceorientation", onStandardOrientation, true);
+    };
+  }, [applyNewRawHeading]);
 
   useEffect(() => {
     requestLocation();
@@ -134,7 +211,7 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
         attachOrientationListeners();
       }
     } catch {
-      // Ignore permission rejection.
+      // Ignore rejection.
     }
   }
 
@@ -157,34 +234,44 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
   const L = isArabic
     ? {
         title: "القبلة",
-        subtitle: "اتجاه الكعبة المشرفة بدقة عبر موقعك وبوصلة الجهاز",
+        subtitle: "اتجاه الكعبة المشرفة بدقة عبر موقعك وبوصلة الهاتف",
         qibla: "القبلة",
         aligned: "أنت باتجاه القبلة تماماً ✓",
         turnHint: "أدر هاتفك حتى تصبح الكعبة أسفل المؤشر الذهبي في الأعلى",
+        calibrateHint: "حرّك هاتفك بشكل رقم 8 لمعايرة البوصلة بدقة أعلى",
         location: "الموقع",
-        refresh: "تحديث",
+        refresh: "تحديث الموقع",
         locating: "جارٍ التحديد…",
         compassHeading: "اتجاه البوصلة",
         distance: "المسافة إلى الكعبة",
         km: "كم",
         enableCompass: "تفعيل بوصلة الهاتف",
-        staticCompass: "حرّك الهاتف أفقياً لمعايرة البوصلة (أو اتّبع زاوية القبلة من الشمال)",
+        staticCompass: "زاوية القبلة محسوبة بدقة من الشمال (افتح الصفحة من الهاتف لتدوير البوصلة تلقائياً)",
       }
     : {
         title: "Qibla",
-        subtitle: "Exact Kaaba direction using GPS and device compass",
+        subtitle: "Exact Kaaba direction using GPS and live compass",
         qibla: "Qibla",
         aligned: "Aligned with Qibla ✓",
-        turnHint: "Rotate your phone until the Kaaba aligns with the golden top marker",
+        turnHint: "Rotate your phone until the Kaaba aligns with the top golden marker",
+        calibrateHint: "Move your phone in a figure-8 motion to calibrate the magnetic sensor",
         location: "Location",
-        refresh: "Refresh",
+        refresh: "Update GPS",
         locating: "Locating…",
         compassHeading: "Compass heading",
         distance: "Distance to Kaaba",
         km: "km",
         enableCompass: "Enable compass sensor",
-        staticCompass: "Hold your phone flat to activate live compass (or follow angle from North)",
+        staticCompass: "Qibla angle from true North (open on mobile for live compass rotation)",
       };
+
+  const statusText = isAligned
+    ? L.aligned
+    : sensorSource === "absolute"
+      ? L.turnHint
+      : sensorSource === "relative"
+        ? L.calibrateHint
+        : L.staticCompass;
 
   return (
     <section className="qibla-panel section-enter">
@@ -213,7 +300,13 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
           role="img"
           aria-label={`${L.qibla} ${Math.round(qiblaAngle)}°`}
         >
-          <g transform={`rotate(${dialRotation} 160 160)`} className="qibla-rotating-group">
+          <g
+            style={{
+              transform: `rotate(${smoothDialRotation}deg)`,
+              transformOrigin: "160px 160px",
+              transition: "transform 120ms linear",
+            }}
+          >
             <circle cx="160" cy="160" r="144" className="dial-outer-ring" />
             <circle cx="160" cy="160" r="126" className="dial-inner-ring" />
 
@@ -264,9 +357,7 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
           <text x="160" y="179" textAnchor="middle" className="dial-center-value">{Math.round(qiblaAngle)}°</text>
         </svg>
 
-        <p className={`qibla-status-pill ${isAligned ? "aligned" : ""}`}>
-          {isAligned ? L.aligned : heading !== null ? L.turnHint : L.staticCompass}
-        </p>
+        <p className={`qibla-status-pill ${isAligned ? "aligned" : ""}`}>{statusText}</p>
       </div>
 
       {locationError && <p className="qibla-warning">{locationError}</p>}
