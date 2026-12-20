@@ -30,7 +30,7 @@ export default function DownloadPage() {
 
   useEffect(() => {
     const userAgent = navigator.userAgent;
-    setDownloadUrl(`${window.location.origin}/download`);
+    setDownloadUrl(`${window.location.origin}/download?v=5`);
     setPlatform(
       /android/i.test(userAgent)
         ? "android"

@@ -18,6 +18,7 @@ const amiri = Amiri({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://yaqeen-44xu.onrender.com"),
   title: "يقين | القرآن الكريم والقبلة ومواقيت الصلاة",
   description: "تطبيق يقين — القرآن الكريم المزخرف، اتجاه القبلة، مواقيت الصلاة، والأذكار",
   manifest: "/manifest.json?v=5",
@@ -28,6 +29,28 @@ export const metadata: Metadata = {
       { url: "/yaqeen-emblem-512.png", sizes: "512x512", type: "image/png" },
     ],
     apple: [{ url: "/yaqeen-apple-180.png", sizes: "180x180", type: "image/png" }],
+  },
+  openGraph: {
+    title: "يقين | القرآن الكريم والقبلة ومواقيت الصلاة",
+    description: "القرآن الكريم المزخرف، بوصلة القبلة الدقيقة، مواقيت الصلاة، الأذكار والختمة اليومية — مجاني ويعمل دون إنترنت",
+    url: "https://yaqeen-44xu.onrender.com",
+    siteName: "يقين",
+    locale: "ar_SY",
+    type: "website",
+    images: [
+      {
+        url: "/yaqeen-emblem-512.png",
+        width: 512,
+        height: 512,
+        alt: "أيقونة تطبيق يقين",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "يقين | القرآن الكريم والقبلة ومواقيت الصلاة",
+    description: "القرآن الكريم المزخرف، بوصلة القبلة الدقيقة، مواقيت الصلاة، والأذكار",
+    images: ["/yaqeen-emblem-512.png"],
   },
 };
 

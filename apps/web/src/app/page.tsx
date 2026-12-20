@@ -234,9 +234,12 @@ export default function YaqeenHome() {
     tRef.current = t;
   }, [t]);
 
+  const backDepthKey = `${section}:${Boolean(shareCard)}:${showPermissionsModal}:${Boolean(activeAd)}:${showAllAds}:${adhkarOpen}:${showDatePicker}`;
+
   useBackNavigation(
     () => {
       if (shareCard) { setShareCard(null); return true; }
+      if (showPermissionsModal) { dismissPermissionsModal(); return true; }
       if (activeAd) { setActiveAd(null); return true; }
       if (showAllAds) { setShowAllAds(false); return true; }
       if (adhkarOpen) { setAdhkarOpen(false); return true; }
@@ -244,7 +247,8 @@ export default function YaqeenHome() {
       if (section !== "home") { setSection("home"); return true; }
       return false;
     },
-    () => setMessage(isArabic ? "اضغط رجوع مرة أخرى للخروج" : "Press back again to exit"),
+    () => setMessage(isArabic ? "اضغط رجوع مرة أخرى للخروج من التطبيق" : "Press back again to exit"),
+    backDepthKey,
   );
 
   const city = useMemo(() => getCityById(cityId), [cityId]);
@@ -1459,7 +1463,7 @@ export default function YaqeenHome() {
           type="button"
           className="secondary-button footer-share-btn"
           onClick={() => {
-            const url = `${window.location.origin}/download`;
+            const url = `${window.location.origin}/download?v=5`;
             const shareText = isArabic
               ? `تطبيق «يقين» — القرآن الكريم المزخرف، بوصلة القبلة، مواقيت الصلاة، والأذكار. جربه وشارك الأجر:\n${url}`
               : `Try Yaqeen — Noble Quran, Qibla Compass, Prayer Times & Adhkar:\n${url}`;
