@@ -4,17 +4,16 @@ import { useCallback, useEffect, useState } from "react";
 
 export type ThemeMode = "dark" | "light";
 
-export const THEME_STORAGE_KEY = "yaqeen:theme";
-const LEGACY_THEME_KEY = "al-maher:theme";
+export const THEME_STORAGE_KEY = "yaqeen:theme:v2";
 const THEME_EVENT = "yaqeen-theme-change";
 
-const THEME_META: Record<ThemeMode, { colorScheme: string; themeColor: string }> = {
-  light: { colorScheme: "only light", themeColor: "#F6F3EB" },
-  dark: { colorScheme: "only dark", themeColor: "#081C17" },
+const THEME_META: Record<ThemeMode, { colorScheme: string; themeColor: string; bg: string }> = {
+  dark: { colorScheme: "only dark", themeColor: "#061A15", bg: "#061A15" },
+  light: { colorScheme: "only light", themeColor: "#F4F1E8", bg: "#F4F1E8" },
 };
 
 export function normalizeThemeMode(value: string | null | undefined): ThemeMode {
-  return value === "dark" ? "dark" : "light";
+  return value === "light" ? "light" : "dark";
 }
 
 export function applyThemeToDocument(mode: ThemeMode): void {
@@ -26,6 +25,13 @@ export function applyThemeToDocument(mode: ThemeMode): void {
   root.classList.toggle("dark", mode === "dark");
   root.classList.toggle("light", mode === "light");
   root.style.colorScheme = meta.colorScheme;
+  root.style.backgroundColor = meta.bg;
+
+  if (document.body) {
+    document.body.dataset.theme = mode;
+    document.body.style.colorScheme = meta.colorScheme;
+    document.body.style.backgroundColor = meta.bg;
+  }
 
   const updateMeta = (name: string, content: string) => {
     let tag = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
@@ -38,32 +44,25 @@ export function applyThemeToDocument(mode: ThemeMode): void {
   };
 
   updateMeta("color-scheme", meta.colorScheme);
+  updateMeta("supported-color-schemes", meta.colorScheme);
   updateMeta("theme-color", meta.themeColor);
 }
 
 /**
- * Explicit Light / Dark theme controller.
- * Completely independent of the device OS light/dark appearance.
+ * Explicit Light / Dark theme controller locked against OS auto-dark / forced darkening.
+ * Defaults to Yaqeen's signature Royal Emerald Dark theme and never queries OS appearance.
  */
 export function useThemeMode() {
-  const [themeMode, setThemeModeState] = useState<ThemeMode>(() => {
-    if (typeof document !== "undefined") {
-      const fromDom = document.documentElement.dataset.theme;
-      if (fromDom === "dark" || fromDom === "light") return fromDom;
-    }
-    return "light";
-  });
+  const [themeMode, setThemeModeState] = useState<ThemeMode>("dark");
 
   useEffect(() => {
     try {
-      const saved =
-        window.localStorage.getItem(THEME_STORAGE_KEY) ??
-        window.localStorage.getItem(LEGACY_THEME_KEY);
+      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
       const normalized = normalizeThemeMode(saved);
       setThemeModeState(normalized);
       applyThemeToDocument(normalized);
     } catch {
-      applyThemeToDocument("light");
+      applyThemeToDocument("dark");
     }
 
     const onCustomEvent = (event: Event) => {

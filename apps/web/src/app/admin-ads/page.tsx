@@ -1,0 +1,300 @@
+"use client";
+
+import { ChangeEvent, FormEvent, useCallback, useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import type { AnnouncementItem } from "../lib/announcements";
+import { useThemeMode } from "../lib/use-theme-mode";
+import { ThemeToggleButton } from "../theme-toggle";
+
+const PASS_STORAGE_KEY = "yaqeen:ads-admin-pass";
+
+async function compressImageToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("تعذر قراءة الصورة"));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error("صيغة الصورة غير مدعومة"));
+      img.onload = () => {
+        const maxWidth = 1080;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("تعذر معالجة الصورة"));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function AdminAdsPage() {
+  const { dark, toggleTheme } = useThemeMode();
+  const [password, setPassword] = useState("");
+  const [unlocked, setUnlocked] = useState(false);
+  const [items, setItems] = useState<AnnouncementItem[]>([]);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [badge, setBadge] = useState("إعلان");
+  const [imageUrl, setImageUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+
+  const loadAnnouncements = useCallback(async () => {
+    try {
+      const res = await fetch("/api/announcements", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { items?: AnnouncementItem[] };
+      setItems(data.items ?? []);
+    } catch {
+      // Ignore network errors on load.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadAnnouncements();
+    try {
+      const saved = sessionStorage.getItem(PASS_STORAGE_KEY);
+      if (saved) {
+        setPassword(saved);
+        setUnlocked(true);
+      }
+    } catch {
+      // Ignore sessionStorage errors.
+    }
+  }, [loadAnnouncements]);
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setError("");
+    try {
+      const compressed = await compressImageToDataUrl(file);
+      setImageUrl(compressed);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر تحميل الصورة");
+    }
+  }
+
+  async function publishAnnouncement(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      const res = await fetch("/api/announcements", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": password,
+        },
+        body: JSON.stringify({ title, body, badge, imageUrl }),
+      });
+      const data = (await res.json()) as { items?: AnnouncementItem[]; error?: string };
+      if (!res.ok) {
+        if (res.status === 401) {
+          setUnlocked(false);
+          sessionStorage.removeItem(PASS_STORAGE_KEY);
+        }
+        throw new Error(data.error ?? "تعذر نشر الإعلان");
+      }
+      sessionStorage.setItem(PASS_STORAGE_KEY, password);
+      setUnlocked(true);
+      setItems(data.items ?? []);
+      setTitle("");
+      setBody("");
+      setImageUrl("");
+      setStatus("تم نشر الإعلان بنجاح وسيظهر فوراً في الصفحة الرئيسية ✓");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "حدث خطأ غير متوقع");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteAnnouncement(id: string) {
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      const res = await fetch(`/api/announcements?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: { "x-admin-password": password },
+      });
+      const data = (await res.json()) as { items?: AnnouncementItem[]; error?: string };
+      if (!res.ok) {
+        if (res.status === 401) {
+          setUnlocked(false);
+          sessionStorage.removeItem(PASS_STORAGE_KEY);
+        }
+        throw new Error(data.error ?? "تعذر حذف الإعلان");
+      }
+      setItems(data.items ?? []);
+      setStatus("تم حذف الإعلان بنجاح");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر حذف الإعلان");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className={dark ? "shell dark public-shell" : "shell light public-shell"} dir="rtl">
+      <header className="public-header">
+        <Link href="/" className="brand brand-button">
+          <Image src="/logo.png" width={40} height={40} alt="يقين" className="logo app-icon-rounded" />
+          <div>
+            <strong>لوحة إعلانات يقين</strong>
+            <span>إضافة إعلان نصي أو صورة بسهولة</span>
+          </div>
+        </Link>
+        <div className="public-actions">
+          <ThemeToggleButton dark={dark} label={dark ? "الوضع النهاري" : "الوضع الليلي"} compact onToggle={toggleTheme} />
+          <Link href="/" className="secondary-button">العودة للتطبيق</Link>
+        </div>
+      </header>
+
+      <section className="public-content admin-ads-layout">
+        {!unlocked ? (
+          <form
+            className="admin-ads-card"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!password.trim()) return;
+              sessionStorage.setItem(PASS_STORAGE_KEY, password.trim());
+              setUnlocked(true);
+              setError("");
+            }}
+          >
+            <h1>دخول إدارة الإعلانات</h1>
+            <p className="muted">أدخل كلمة مرور إدارة الإعلانات لنشر أو حذف الإعلانات الظاهرة في الرئيسية.</p>
+            <label>
+              كلمة المرور
+              <input
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="أدخل كلمة المرور"
+                required
+              />
+            </label>
+            {error && <p className="error-message">{error}</p>}
+            <button type="submit" className="primary-button">متابعة</button>
+          </form>
+        ) : (
+          <>
+            <form className="admin-ads-card" onSubmit={publishAnnouncement}>
+              <h1>نشر إعلان جديد</h1>
+              <p className="muted">يمكنك نشر إعلان نصي أو رفع صورة إعلانية (أو كليهما معاً) ليظهر في الصفحة الرئيسية لتطبيق يقين.</p>
+
+              <div className="admin-ads-grid">
+                <label>
+                  عنوان الإعلان
+                  <input
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    placeholder="مثال: مسابقة رمضانية لحفظ القرآن"
+                    maxLength={140}
+                  />
+                </label>
+                <label>
+                  وسم صغير (اختياري)
+                  <input
+                    value={badge}
+                    onChange={(event) => setBadge(event.target.value)}
+                    placeholder="إعلان / هام / جديد"
+                    maxLength={40}
+                  />
+                </label>
+              </div>
+
+              <label>
+                نص الإعلان (اختياري)
+                <textarea
+                  rows={3}
+                  value={body}
+                  onChange={(event) => setBody(event.target.value)}
+                  placeholder="اكتب تفاصيل الإعلان هنا…"
+                  maxLength={2000}
+                />
+              </label>
+
+              <div className="admin-ads-grid">
+                <label>
+                  رفع صورة من جهازك
+                  <input type="file" accept="image/*" onChange={(event) => void handleFileChange(event)} />
+                </label>
+                <label>
+                  أو لصق رابط صورة مباشر (اختياري)
+                  <input
+                    type="url"
+                    value={imageUrl.startsWith("data:") ? "" : imageUrl}
+                    onChange={(event) => setImageUrl(event.target.value)}
+                    placeholder="https://..."
+                  />
+                </label>
+              </div>
+
+              {imageUrl && (
+                <div className="admin-image-preview">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={imageUrl} alt="معاينة الصورة" />
+                  <button type="button" className="secondary-button" onClick={() => setImageUrl("")}>
+                    إزالة الصورة
+                  </button>
+                </div>
+              )}
+
+              {error && <p className="error-message">{error}</p>}
+              {status && <p className="notice">{status}</p>}
+
+              <button type="submit" className="primary-button" disabled={busy || (!title.trim() && !imageUrl.trim())}>
+                {busy ? "جارٍ النشر…" : "نشر الإعلان الآن"}
+              </button>
+            </form>
+
+            <section className="admin-ads-card">
+              <h2>الإعلانات المنشورة حالياً ({items.length})</h2>
+              {items.length === 0 ? (
+                <p className="muted">لا توجد إعلانات حالياً.</p>
+              ) : (
+                <div className="admin-ads-list">
+                  {items.map((item) => (
+                    <article key={item.id} className="admin-ad-row">
+                      {item.imageUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={item.imageUrl} alt={item.title} />
+                      )}
+                      <div className="admin-ad-info">
+                        {item.badge && <span className="ad-badge">{item.badge}</span>}
+                        <strong>{item.title}</strong>
+                        {item.body && <small>{item.body}</small>}
+                      </div>
+                      <button
+                        type="button"
+                        className="secondary-button danger-btn"
+                        disabled={busy}
+                        onClick={() => void deleteAnnouncement(item.id)}
+                      >
+                        حذف
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </section>
+    </main>
+  );
+}

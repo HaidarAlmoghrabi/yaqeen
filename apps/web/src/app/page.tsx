@@ -8,33 +8,31 @@ import englishMessages from "../../messages/en.json";
 import {
   DEFAULT_CITY,
   getCityById,
-  getMonthCalendarCells,
   getNextPrayer,
   getPrayerDay,
   PRAYER_CITIES,
   type PrayerKey,
 } from "./lib/prayer";
-import { fetchSurah, QURAN_SURAHS, type QuranSurah } from "./lib/quran";
-import { QURAN_RECITERS, quranAudioUrl } from "./lib/quran-audio";
+import { DEFAULT_ANNOUNCEMENTS, type AnnouncementItem } from "./lib/announcements";
+import { QURAN_SURAHS } from "./lib/quran";
 import { useBackNavigation } from "./lib/use-back-navigation";
 import { OFFLINE_WISDOM } from "./lib/wisdom-fallback";
 import { useThemeMode } from "./lib/use-theme-mode";
 import type { InstallPrompt } from "./lib/install-prompt";
-import { QuranToolsSheet } from "./quran-tools-sheet";
-import { QuranReaderView } from "./quran-reader-view";
+import { QiblaView } from "./qibla-view";
+import { QuranSection, type QuranBookmark } from "./quran-section";
+import { AdhkarModal } from "./adhkar-modal";
 import { ThemeSegmentedControl, ThemeToggleButton } from "./theme-toggle";
 
 type Locale = "ar" | "en";
-type Section = "today" | "calendar" | "quran" | "settings";
+type Section = "home" | "quran" | "qibla" | "settings";
+type PrayerAlertMode = "sound" | "vibrate" | "none";
 
 type AlertPreferences = {
-  enabled: boolean;
   notifications: boolean;
   voice: string;
-  prayers: Record<string, boolean>;
+  modes: Record<string, PrayerAlertMode>;
 };
-
-type QuranBookmark = { surah: number; ayah: number };
 
 const translations = {
   ar: arabicMessages,
@@ -44,15 +42,13 @@ const translations = {
 const ALERT_PRAYERS: PrayerKey[] = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
 const ALL_PRAYERS: PrayerKey[] = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
 const DEFAULT_ALERTS: AlertPreferences = {
-  enabled: false,
   notifications: false,
   voice: "haram",
-  prayers: Object.fromEntries(ALERT_PRAYERS.map((prayer) => [prayer, true])),
+  modes: { fajr: "sound", dhuhr: "vibrate", asr: "vibrate", maghrib: "sound", isha: "vibrate" },
 };
 
-const AUDIO_CACHE = "yaqeen-quran-audio-v1";
 const CITY_STORAGE_KEY = "yaqeen:city";
-const ALERTS_STORAGE_KEY = "yaqeen:prayer-alerts";
+const ALERTS_STORAGE_KEY = "yaqeen:prayer-alerts:v2";
 const BOOKMARK_STORAGE_KEY = "yaqeen:quran:bookmark";
 const LEGACY_BOOKMARK_KEY = "al-maher:quran:bookmark";
 
@@ -61,9 +57,9 @@ function dayOfYear(date: Date) {
   return Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - start) / 86_400_000);
 }
 
-function formatPrayerTime(date: Date, locale: Locale, timeZone: string) {
+function formatPrayerTime24Or12(date: Date, locale: Locale, timeZone: string) {
   return new Intl.DateTimeFormat(locale === "ar" ? "ar-SY" : "en-US", {
-    hour: "numeric",
+    hour: "2-digit",
     minute: "2-digit",
     hour12: true,
     numberingSystem: "latn",
@@ -71,32 +67,79 @@ function formatPrayerTime(date: Date, locale: Locale, timeZone: string) {
   }).format(date);
 }
 
-function NavIcon({ id }: { id: Section }) {
-  if (id === "today") {
+function PrayerIcon({ prayer }: { prayer: PrayerKey }) {
+  if (prayer === "fajr") {
     return (
-      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 10V6M5.2 12.2l1.4 1.4M18.8 12.2l-1.4 1.4M4 18h16M8 18a4 4 0 0 1 8 0" />
       </svg>
     );
   }
-  if (id === "calendar") {
+  if (prayer === "sunrise") {
     return (
-      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="3" y="4" width="18" height="18" rx="3" />
-        <path d="M16 2v4M8 2v4M3 10h18" />
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 4v4M12 4l-2 2M12 4l2 2M4 18h16M7 18a5 5 0 0 1 10 0" />
+      </svg>
+    );
+  }
+  if (prayer === "dhuhr") {
+    return (
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
+      </svg>
+    );
+  }
+  if (prayer === "asr") {
+    return (
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3.6" fill="currentColor" />
+        <path d="M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4L7 17M17 7l1.4-1.4" />
+      </svg>
+    );
+  }
+  if (prayer === "maghrib") {
+    return (
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 11V7M12 11l-2-2M12 11l2-2M4 18h16M7 18a5 5 0 0 1 10 0" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 14.5A7.5 7.5 0 1 1 9.5 4a6 6 0 0 0 10.5 10.5Z" />
+      <path d="M18 5v2M17 6h2" />
+    </svg>
+  );
+}
+
+function NavIcon({ id }: { id: Section }) {
+  if (id === "home") {
+    return (
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5" />
       </svg>
     );
   }
   if (id === "quran") {
     return (
-      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4.5A2.5 2.5 0 0 1 2 15.5v-10Z" />
         <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H13a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h7.5a2.5 2.5 0 0 0 2.5-2.5v-10Z" />
       </svg>
     );
   }
+  if (id === "qibla") {
+    return (
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <polygon points="15.8 8.2 13.6 13.6 8.2 15.8 10.4 10.4" fill="currentColor" />
+      </svg>
+    );
+  }
   return (
-    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
     </svg>
@@ -105,32 +148,29 @@ function NavIcon({ id }: { id: Section }) {
 
 export default function YaqeenHome() {
   const [hasHydrated, setHasHydrated] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(false);
   const [locale, setLocale] = useState<Locale>("ar");
   const { themeMode, dark, setThemeMode, toggleTheme } = useThemeMode();
-  const [section, setSection] = useState<Section>("today");
+  const [section, setSection] = useState<Section>("home");
   const [cityId, setCityId] = useState(DEFAULT_CITY.id);
   const [now, setNow] = useState(() => new Date());
   const [selectedDate, setSelectedDate] = useState(() => new Date());
-  const [calendarMonth, setCalendarMonth] = useState(() => {
-    const d = new Date();
-    return { year: d.getFullYear(), month: d.getMonth() };
-  });
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [dateInput, setDateInput] = useState("");
-  const [surahNumber, setSurahNumber] = useState(1);
-  const [surah, setSurah] = useState<QuranSurah | null>(null);
-  const [loadingSurah, setLoadingSurah] = useState(false);
-  const [quranError, setQuranError] = useState("");
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const [fontSize, setFontSize] = useState(30);
-  const [reciterId, setReciterId] = useState("afs");
   const [bookmark, setBookmark] = useState<QuranBookmark | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [downloaded, setDownloaded] = useState(false);
+  const [openSurahDirect, setOpenSurahDirect] = useState<number | null>(null);
   const [alerts, setAlerts] = useState<AlertPreferences>(DEFAULT_ALERTS);
   const [installPrompt, setInstallPrompt] = useState<InstallPrompt | null>(null);
   const [message, setMessage] = useState("");
-  const audioRef = useRef<HTMLAudioElement>(null);
+
+  // Adhkar & Tasbih modal
+  const [adhkarOpen, setAdhkarOpen] = useState(false);
+  const [adhkarMode, setAdhkarMode] = useState<"adhkar" | "tasbih">("adhkar");
+
+  // Announcements state
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>(DEFAULT_ANNOUNCEMENTS);
+  const [showAllAds, setShowAllAds] = useState(false);
+  const [activeAd, setActiveAd] = useState<AnnouncementItem | null>(null);
 
   const isArabic = locale === "ar";
   const t = useMemo(() => translations[locale], [locale]);
@@ -141,18 +181,11 @@ export default function YaqeenHome() {
 
   useBackNavigation(
     () => {
-      if (toolsOpen) {
-        setToolsOpen(false);
-        return true;
-      }
-      if (showDatePicker) {
-        setShowDatePicker(false);
-        return true;
-      }
-      if (section !== "today") {
-        setSection("today");
-        return true;
-      }
+      if (activeAd) { setActiveAd(null); return true; }
+      if (showAllAds) { setShowAllAds(false); return true; }
+      if (adhkarOpen) { setAdhkarOpen(false); return true; }
+      if (showDatePicker) { setShowDatePicker(false); return true; }
+      if (section !== "home") { setSection("home"); return true; }
       return false;
     },
     () => setMessage(isArabic ? "اضغط رجوع مرة أخرى للخروج" : "Press back again to exit"),
@@ -160,8 +193,6 @@ export default function YaqeenHome() {
 
   const city = useMemo(() => getCityById(cityId), [cityId]);
   const themeToggleLabel = dark ? t.switchToLight : t.switchToDark;
-  const reciter = QURAN_RECITERS.find((item) => item.id === reciterId) ?? QURAN_RECITERS[0];
-  const currentAudioUrl = useMemo(() => quranAudioUrl(reciter, surahNumber), [reciter, surahNumber]);
 
   const labels = useMemo<Record<PrayerKey, string>>(
     () => ({
@@ -175,14 +206,21 @@ export default function YaqeenHome() {
     [t],
   );
 
-  const weekdays = useMemo(
-    () => [t.weekdaySat, t.weekdaySun, t.weekdayMon, t.weekdayTue, t.weekdayWed, t.weekdayThu, t.weekdayFri],
-    [t],
-  );
-
   useEffect(() => {
     setHasHydrated(true);
+
+    const checkStandalone = () => {
+      const standalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.matchMedia("(display-mode: minimal-ui)").matches ||
+        Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+      setIsInstalled(standalone);
+    };
+    checkStandalone();
+
     const timer = window.setInterval(() => setNow(new Date()), 1000);
+
     try {
       const savedCity = localStorage.getItem(CITY_STORAGE_KEY);
       if (savedCity) setCityId(getCityById(savedCity).id);
@@ -190,17 +228,11 @@ export default function YaqeenHome() {
       const savedAlerts = localStorage.getItem(ALERTS_STORAGE_KEY);
       if (savedAlerts) {
         const parsed = JSON.parse(savedAlerts) as Partial<AlertPreferences>;
-        if (
-          typeof parsed.enabled === "boolean" &&
-          typeof parsed.notifications === "boolean" &&
-          typeof parsed.voice === "string" &&
-          parsed.prayers &&
-          typeof parsed.prayers === "object"
-        ) {
+        if (parsed.modes && typeof parsed.modes === "object") {
           setAlerts({
-            ...DEFAULT_ALERTS,
-            ...parsed,
-            prayers: { ...DEFAULT_ALERTS.prayers, ...parsed.prayers },
+            notifications: Boolean(parsed.notifications),
+            voice: typeof parsed.voice === "string" ? parsed.voice : "haram",
+            modes: { ...DEFAULT_ALERTS.modes, ...parsed.modes },
           });
         }
       }
@@ -210,22 +242,26 @@ export default function YaqeenHome() {
         localStorage.getItem(LEGACY_BOOKMARK_KEY);
       if (savedBookmark) {
         const parsed = JSON.parse(savedBookmark) as { surah?: number; ayah?: number };
-        if (
-          Number.isInteger(parsed.surah) &&
-          parsed.surah! >= 1 &&
-          parsed.surah! <= 114
-        ) {
-          const restored: QuranBookmark = {
+        if (Number.isInteger(parsed.surah) && parsed.surah! >= 1 && parsed.surah! <= 114) {
+          setBookmark({
             surah: parsed.surah!,
             ayah: Number.isInteger(parsed.ayah) && parsed.ayah! >= 1 ? parsed.ayah! : 1,
-          };
-          setBookmark(restored);
-          setSurahNumber(restored.surah);
+          });
         }
       }
     } catch {
-      // Ignore corrupted local storage values.
+      // Ignore storage errors.
     }
+
+    // Fetch live announcements
+    void fetch("/api/announcements", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { items?: AnnouncementItem[] } | null) => {
+        if (data?.items && Array.isArray(data.items) && data.items.length > 0) {
+          setAnnouncements(data.items);
+        }
+      })
+      .catch(() => {});
 
     const onBeforeInstallPrompt = (event: Event) => {
       event.preventDefault();
@@ -236,54 +272,23 @@ export default function YaqeenHome() {
     const onPromptAvailable = () => {
       if (window.__deferredPrompt) setInstallPrompt(window.__deferredPrompt);
     };
+    const onAppInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+    };
+
     window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
     window.addEventListener("yaqeen-install-prompt", onPromptAvailable);
+    window.addEventListener("appinstalled", onAppInstalled);
     if (window.__deferredPrompt) setInstallPrompt(window.__deferredPrompt);
 
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
       window.removeEventListener("yaqeen-install-prompt", onPromptAvailable);
+      window.removeEventListener("appinstalled", onAppInstalled);
     };
   }, []);
-
-  useEffect(() => {
-    if (section !== "quran") return;
-    let active = true;
-    setLoadingSurah(true);
-    setQuranError("");
-    void fetchSurah(surahNumber)
-      .then((data) => {
-        if (active) setSurah(data);
-      })
-      .catch((error: unknown) => {
-        if (active) setQuranError(error instanceof Error ? error.message : t.error);
-      })
-      .finally(() => {
-        if (active) setLoadingSurah(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [section, surahNumber, t.error]);
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (audio) {
-      audio.src = currentAudioUrl;
-      audio.load();
-    }
-    setPlaying(false);
-    if (typeof caches === "undefined") {
-      setDownloaded(false);
-      return;
-    }
-    void caches
-      .open(AUDIO_CACHE)
-      .then((cache) => cache.match(currentAudioUrl))
-      .then((response) => setDownloaded(Boolean(response)))
-      .catch(() => setDownloaded(false));
-  }, [currentAudioUrl]);
 
   const persistAlerts = useCallback((value: AlertPreferences) => {
     setAlerts(value);
@@ -315,12 +320,12 @@ export default function YaqeenHome() {
   }, []);
 
   useEffect(() => {
-    if (!alerts.enabled) return;
     const checkPrayerTime = () => {
       const date = new Date();
       const day = getPrayerDay(date, city);
       for (const prayer of ALERT_PRAYERS) {
-        if (!alerts.prayers[prayer]) continue;
+        const mode = alerts.modes[prayer] ?? "none";
+        if (mode === "none") continue;
         const time = day[prayer];
         if (time.getHours() !== date.getHours() || time.getMinutes() !== date.getMinutes()) continue;
         const marker = `${date.toLocaleDateString("en-CA", { timeZone: city.timeZone })}:${city.id}:${prayer}`;
@@ -329,8 +334,12 @@ export default function YaqeenHome() {
         if (alerts.notifications && "Notification" in window && Notification.permission === "granted") {
           new Notification(`${tRef.current.prayerAlertNotice}: ${labels[prayer]}`);
         }
-        const sound = new Audio(`/audio/adhan_${alerts.voice}.mp3`);
-        void sound.play().catch(() => {});
+        if (mode === "vibrate" && "vibrate" in navigator) {
+          navigator.vibrate([220, 120, 220]);
+        } else if (mode === "sound") {
+          const sound = new Audio(`/audio/adhan_${alerts.voice}.mp3`);
+          void sound.play().catch(() => {});
+        }
       }
     };
     const timer = window.setInterval(checkPrayerTime, 15_000);
@@ -342,9 +351,10 @@ export default function YaqeenHome() {
     if (!installPrompt) return;
     try {
       await installPrompt.prompt();
-      await installPrompt.userChoice;
+      const choice = await installPrompt.userChoice;
       window.__deferredPrompt = undefined;
       setInstallPrompt(null);
+      if (choice.outcome === "accepted") setIsInstalled(true);
     } catch {
       setMessage(t.installError);
     }
@@ -367,29 +377,6 @@ export default function YaqeenHome() {
       await preview.play();
     } catch {
       setMessage(t.prayerSoundUnavailable);
-    }
-  }
-
-  async function downloadSurahAudio() {
-    setMessage("");
-    try {
-      const response = await fetch(currentAudioUrl, { mode: "cors" });
-      if (!response.ok) throw new Error(`Audio request failed (${response.status})`);
-      await (await caches.open(AUDIO_CACHE)).put(currentAudioUrl, response.clone());
-      setDownloaded(true);
-    } catch {
-      setMessage(t.offlineDownloadFailed);
-    }
-  }
-
-  async function playSurah() {
-    const audio = audioRef.current;
-    if (!audio) return;
-    try {
-      await audio.play();
-      setPlaying(true);
-    } catch {
-      setMessage(t.error);
     }
   }
 
@@ -418,21 +405,25 @@ export default function YaqeenHome() {
     await copyWisdom();
   }
 
-  function selectSurah(number: number) {
-    setSurahNumber(number);
-    saveBookmark(number, 1);
-  }
-
-  function resumeFromBookmark() {
-    const target = bookmark ?? { surah: surahNumber, ayah: 1 };
-    if (target.surah !== surahNumber) setSurahNumber(target.surah);
-    setSection("quran");
-    window.setTimeout(() => {
-      document.getElementById(`yaqeen-ayah-${target.ayah}`)?.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-      });
-    }, 320);
+  async function sharePrayerTimes() {
+    const summary = ALL_PRAYERS.map(
+      (p) => `${labels[p]}: ${formatPrayerTime24Or12(selectedPrayers[p], locale, city.timeZone)}`,
+    ).join(" • ");
+    const text = `${t.title} — ${isArabic ? city.nameAr : city.nameEn} (${selectedHijriDate})\n${summary}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t.title, text });
+        return;
+      } catch {
+        // Fallback to copy.
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setMessage(t.copied);
+    } catch {
+      setMessage(t.error);
+    }
   }
 
   function moveSelectedDate(days: number) {
@@ -447,16 +438,9 @@ export default function YaqeenHome() {
     setShowDatePicker(true);
   }
 
-  function moveCalendarMonth(delta: number) {
-    setCalendarMonth(({ year, month }) => {
-      const next = new Date(year, month + delta, 1, 12);
-      return { year: next.getFullYear(), month: next.getMonth() };
-    });
-  }
-
-  const prayerToday = useMemo(() => getPrayerDay(now, city), [now, city]);
-  const nextPrayer = useMemo(() => getNextPrayer(now, prayerToday, city), [now, prayerToday, city]);
-  const selectedPrayers = useMemo(() => getPrayerDay(selectedDate, city), [selectedDate, city]);
+  const prayerToday = getPrayerDay(now, city);
+  const nextPrayer = getNextPrayer(now, prayerToday, city);
+  const selectedPrayers = getPrayerDay(selectedDate, city);
   const selectedIsToday = selectedDate.toDateString() === now.toDateString();
 
   const remainingSeconds = Math.max(0, Math.floor((nextPrayer.time.getTime() - now.getTime()) / 1000));
@@ -476,40 +460,34 @@ export default function YaqeenHome() {
 
   const selectedHijriDate = new Intl.DateTimeFormat(
     isArabic ? "ar-SY-u-ca-islamic" : "en-US-u-ca-islamic",
-    { dateStyle: "full", timeZone: city.timeZone },
+    { day: "numeric", month: "long", year: "numeric", timeZone: city.timeZone },
   ).format(selectedDate);
 
-  const monthHeadingDate = new Date(calendarMonth.year, calendarMonth.month, 15, 12);
-  const monthGregorianTitle = new Intl.DateTimeFormat(isArabic ? "ar-SY" : "en-US", {
-    month: "long",
-    year: "numeric",
-    timeZone: city.timeZone,
-  }).format(monthHeadingDate);
-  const monthHijriTitle = new Intl.DateTimeFormat(
-    isArabic ? "ar-SY-u-ca-islamic" : "en-US-u-ca-islamic",
-    { month: "long", year: "numeric", timeZone: city.timeZone },
-  ).format(monthHeadingDate);
-
-  const monthCells = useMemo(
-    () => getMonthCalendarCells(calendarMonth.year, calendarMonth.month, city, now, isArabic),
-    [calendarMonth.year, calendarMonth.month, city, now, isArabic],
-  );
+  const currentHour = now.getHours();
+  const adhkarPromptText =
+    currentHour < 15
+      ? isArabic
+        ? "اقرأ أذكار الصباح للحفظ والبركة في يومك."
+        : "Read Morning Adhkar for protection and blessing."
+      : isArabic
+        ? "اقرأ أذكار المساء للسكينة والطمأنينة."
+        : "Read Evening Adhkar for peace and serenity.";
 
   if (!hasHydrated) {
     return (
       <main className="shell auth-shell splash-shell">
         <div className="splash-loader">
-          <Image src="/logo.png" width={110} height={110} alt="يقين" className="app-icon-rounded" priority />
+          <Image src="/logo.png" width={104} height={104} alt="يقين" className="app-icon-rounded" priority />
         </div>
       </main>
     );
   }
 
   const navItems: { id: Section; label: string }[] = [
-    { id: "today", label: t.navToday },
-    { id: "calendar", label: t.navCalendar },
-    { id: "quran", label: t.navQuran },
-    { id: "settings", label: t.navSettings },
+    { id: "home", label: isArabic ? "الرئيسية" : "Home" },
+    { id: "quran", label: isArabic ? "القرآن" : "Quran" },
+    { id: "qibla", label: isArabic ? "القبلة" : "Qibla" },
+    { id: "settings", label: isArabic ? "الإعدادات" : "Settings" },
   ];
 
   const bookmarkedSurah = bookmark ? QURAN_SURAHS[bookmark.surah - 1] : null;
@@ -517,47 +495,48 @@ export default function YaqeenHome() {
   return (
     <main className={dark ? "shell dark public-shell" : "shell light public-shell"} dir={isArabic ? "rtl" : "ltr"}>
       <header className="public-header">
-        <div className="brand">
-          <Image src="/logo.png" width={46} height={46} alt={t.title} className="logo app-icon-rounded" priority />
+        <button
+          type="button"
+          className="brand brand-button"
+          onClick={() => setSection("home")}
+        >
+          <Image src="/logo.png" width={42} height={42} alt={t.title} className="logo app-icon-rounded" priority />
           <div>
             <strong>{t.title}</strong>
-            <span>{t.subtitle}</span>
+            <span>{isArabic ? "القرآن والقبلة والصلاة" : "Quran · Qibla · Prayer"}</span>
           </div>
-        </div>
+        </button>
+
         <div className="public-actions">
           <ThemeToggleButton dark={dark} label={themeToggleLabel} compact onToggle={toggleTheme} />
           <button type="button" className="language-button" onClick={() => setLocale(isArabic ? "en" : "ar")}>
             {isArabic ? t.englishShort : t.arabicShort}
           </button>
-          {installPrompt ? (
-            <button type="button" className="primary-button public-install-button" onClick={() => void installPwa()}>
-              {t.installPwa}
-            </button>
-          ) : (
-            <Link className="secondary-button public-download-link" href="/download">
-              {t.downloadApp}
-            </Link>
+          {!isInstalled && (
+            installPrompt ? (
+              <button type="button" className="primary-button public-install-button" onClick={() => void installPwa()}>
+                {t.installPwa}
+              </button>
+            ) : (
+              <Link className="secondary-button public-download-link" href="/download">
+                {t.downloadApp}
+              </Link>
+            )
           )}
         </div>
       </header>
 
       <section className="public-content">
-        {section === "today" && (
-          <div className="welcome">
-            <div>
-              <h1>{t.welcomeHeading}</h1>
-              <p>{t.tagline}</p>
-            </div>
-          </div>
-        )}
-
         <nav className="public-tabs" aria-label={t.mainNavigation}>
           {navItems.map((item) => (
             <button
               type="button"
               key={item.id}
               className={section === item.id ? "active" : ""}
-              onClick={() => setSection(item.id)}
+              onClick={() => {
+                if (item.id === "quran") setOpenSurahDirect(null);
+                setSection(item.id);
+              }}
             >
               <NavIcon id={item.id} />
               <span>{item.label}</span>
@@ -572,13 +551,16 @@ export default function YaqeenHome() {
           </div>
         )}
 
-        {section === "today" && (
-          <div className="section-enter">
-            <section className="calendar-card">
-              <div className="calendar-top">
+        {section === "home" && (
+          <div className="section-enter home-stack">
+            {/* Hero Prayer Card (Inspired by luxury Islamic mobile UI) */}
+            <section className="hero-prayer-card">
+              <div className="hero-top-row">
                 <label className="city-pill">
                   <span aria-hidden="true">◉</span>
                   <select
+                    id="home-city-select"
+                    name="homeCity"
                     aria-label={t.cityLabel}
                     value={city.id}
                     onChange={(event) => changeCity(event.target.value)}
@@ -590,17 +572,66 @@ export default function YaqeenHome() {
                     ))}
                   </select>
                 </label>
-                <span className="hijri">{selectedHijriDate}</span>
+
+                <div className="hero-top-actions">
+                  <button
+                    type="button"
+                    className="hero-icon-btn"
+                    aria-label={isArabic ? "مشاركة المواقيت" : "Share prayer times"}
+                    title={isArabic ? "مشاركة المواقيت" : "Share prayer times"}
+                    onClick={() => void sharePrayerTimes()}
+                  >
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9">
+                      <circle cx="18" cy="5" r="3" />
+                      <circle cx="6" cy="12" r="3" />
+                      <circle cx="18" cy="19" r="3" />
+                      <path d="M8.6 13.5 15.4 17.5M15.4 6.5 8.6 10.5" />
+                    </svg>
+                  </button>
+                </div>
               </div>
 
-              <div className="date-picker-row">
-                <button type="button" className="date-step-button" aria-label={t.previousDay} onClick={() => moveSelectedDate(-1)}>‹</button>
-                <button type="button" className="selected-date-button" onClick={openDatePicker}>
-                  <span>{selectedWeekday}</span>
-                  <strong>{selectedDateLabel}</strong>
-                  <small>{t.chooseDate}</small>
+              <div className="hero-next-row">
+                <div>
+                  <span className="hero-next-eyebrow">{t.nextPrayer}</span>
+                  <h1 className="hero-next-name">{labels[nextPrayer.key]}</h1>
+                </div>
+                <div className="hero-next-time">
+                  {formatPrayerTime24Or12(nextPrayer.time, locale, city.timeZone)}
+                </div>
+              </div>
+
+              <div className="hero-countdown-bar">
+                <span>{isArabic ? "الوقت المتبقي" : "Time remaining"}</span>
+                <b>{countdown}</b>
+              </div>
+
+              {/* 3x2 Prayer Times Grid with crisp SVG icons */}
+              <div className="hero-prayer-grid">
+                {ALL_PRAYERS.map((prayer) => {
+                  const isNext = selectedIsToday && nextPrayer.key === prayer;
+                  return (
+                    <div className={`hero-prayer-tile ${isNext ? "active" : ""}`} key={prayer}>
+                      <span className="hero-prayer-icon">
+                        <PrayerIcon prayer={prayer} />
+                      </span>
+                      <div className="hero-prayer-meta">
+                        <span>{labels[prayer]}</span>
+                        <b>{formatPrayerTime24Or12(selectedPrayers[prayer], locale, city.timeZone)}</b>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Inline Roznama Date Flipper */}
+              <div className="hero-date-bar">
+                <button type="button" className="date-mini-btn" aria-label={t.previousDay} onClick={() => moveSelectedDate(-1)}>‹</button>
+                <button type="button" className="hero-date-center" onClick={openDatePicker}>
+                  <span>{selectedWeekday} {selectedHijriDate}</span>
+                  <small>• {selectedDateLabel}</small>
                 </button>
-                <button type="button" className="date-step-button" aria-label={t.nextDay} onClick={() => moveSelectedDate(1)}>›</button>
+                <button type="button" className="date-mini-btn" aria-label={t.nextDay} onClick={() => moveSelectedDate(1)}>›</button>
                 {!selectedIsToday && (
                   <button type="button" className="today-button" onClick={() => setSelectedDate(new Date())}>
                     {t.today}
@@ -608,32 +639,86 @@ export default function YaqeenHome() {
                 )}
               </div>
 
-              <div className="calendar-main">
-                <span className="next-prayer">
-                  <span>{t.nextPrayer}: <strong>{labels[nextPrayer.key]}</strong></span>
-                  <small className="next-prayer-clock">{formatPrayerTime(nextPrayer.time, locale, city.timeZone)}</small>
-                  <b>{countdown}</b>
-                </span>
+              {/* Adhkar & Tasbih Banner right inside Hero Card */}
+              <div className="hero-adhkar-strip">
+                <button
+                  type="button"
+                  className="hero-adhkar-btn"
+                  onClick={() => {
+                    setAdhkarMode("adhkar");
+                    setAdhkarOpen(true);
+                  }}
+                >
+                  <span className="hero-adhkar-shield" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9">
+                      <path d="M12 3 4 6.5v5.5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6.5L12 3Z" />
+                    </svg>
+                  </span>
+                  <span className="hero-adhkar-text">{adhkarPromptText}</span>
+                  <span className="hero-adhkar-arrow" aria-hidden="true">{isArabic ? "←" : "→"}</span>
+                </button>
+                <button
+                  type="button"
+                  className="hero-tasbih-chip"
+                  onClick={() => {
+                    setAdhkarMode("tasbih");
+                    setAdhkarOpen(true);
+                  }}
+                >
+                  <span aria-hidden="true">📿</span>
+                  <span>{isArabic ? "المسبحة" : "Tasbih"}</span>
+                </button>
+              </div>
+            </section>
+
+            {/* Announcements Section (إعلانات يقين) */}
+            <section className="ads-section">
+              <div className="ads-header">
+                <h2>{isArabic ? "إعلانات يقين" : "Announcements"}</h2>
+                <button type="button" className="ads-view-all" onClick={() => setShowAllAds(true)}>
+                  {isArabic ? "عرض الكل" : "View all"}
+                </button>
               </div>
 
-              <div className="prayer-strip">
-                {ALL_PRAYERS.map((prayer) => (
-                  <div className={`prayer ${selectedIsToday && nextPrayer.key === prayer ? "next" : ""}`} key={prayer}>
-                    <span>{labels[prayer]}</span>
-                    <b>{formatPrayerTime(selectedPrayers[prayer], locale, city.timeZone)}</b>
-                  </div>
+              <div className="ads-carousel">
+                {announcements.slice(0, 4).map((ad) => (
+                  <button
+                    type="button"
+                    key={ad.id}
+                    className="ad-banner-card"
+                    onClick={() => setActiveAd(ad)}
+                  >
+                    {ad.imageUrl && (
+                      <div className="ad-banner-media">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={ad.imageUrl} alt={ad.title} />
+                      </div>
+                    )}
+                    <div className="ad-banner-body">
+                      {ad.badge && <span className="ad-badge">{ad.badge}</span>}
+                      <strong>{ad.title}</strong>
+                      {ad.body && <p>{ad.body}</p>}
+                    </div>
+                  </button>
                 ))}
               </div>
             </section>
 
+            {/* Quick Feature Shortcuts */}
             <div className="home-shortcuts three-col">
-              <button type="button" onClick={() => setSection("quran")}>
+              <button type="button" onClick={() => { setOpenSurahDirect(null); setSection("quran"); }}>
                 <span aria-hidden="true">۞</span>
                 <strong>{t.quran}</strong>
-                <small>{t.quranSubtitle}</small>
+                <small>{isArabic ? "فهرس السور والأجزاء والمصحف المزخرف" : "Surahs, Ajza & ornate Mushaf"}</small>
               </button>
-              <button type="button" onClick={resumeFromBookmark}>
-                <span aria-hidden="true">❖</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenSurahDirect(bookmark?.surah ?? 1);
+                  setSection("quran");
+                }}
+              >
+                <span aria-hidden="true">🔖</span>
                 <strong>{t.resumeReading}</strong>
                 <small>
                   {bookmarkedSurah
@@ -641,13 +726,14 @@ export default function YaqeenHome() {
                     : t.lastQuranBookmark}
                 </small>
               </button>
-              <button type="button" onClick={() => setSection("calendar")}>
-                <span aria-hidden="true">✦</span>
-                <strong>{t.monthlyCalendar}</strong>
-                <small>{monthHijriTitle} · {monthGregorianTitle}</small>
+              <button type="button" onClick={() => setSection("qibla")}>
+                <span aria-hidden="true">🧭</span>
+                <strong>{isArabic ? "اتجاه القبلة" : "Qibla Compass"}</strong>
+                <small>{isArabic ? "بوصلة دقيقة عبر الموقع الجغرافي" : "Live GPS Qibla direction"}</small>
               </button>
             </div>
 
+            {/* Daily Wisdom Card */}
             <section className="wisdom-card">
               <div>
                 <p className="eyebrow">{t.dailyWisdom}</p>
@@ -665,298 +751,157 @@ export default function YaqeenHome() {
           </div>
         )}
 
-        {section === "calendar" && (
-          <section className="section-enter">
-            <div className="section-heading calendar-section-head">
-              <div>
-                <h2>{t.monthlyCalendar}</h2>
-                <p className="muted">{t.monthlyCalendarSubtitle}</p>
-              </div>
-              <div className="calendar-controls">
-                <button type="button" className="secondary-button" aria-label={t.previousMonth} onClick={() => moveCalendarMonth(-1)}>‹</button>
-                <div className="calendar-month-label">
-                  <strong>{monthGregorianTitle}</strong>
-                  <small>{monthHijriTitle}</small>
-                </div>
-                <button type="button" className="secondary-button" aria-label={t.nextMonth} onClick={() => moveCalendarMonth(1)}>›</button>
-                <button
-                  type="button"
-                  className="today-button"
-                  onClick={() => {
-                    const todayDate = new Date();
-                    setCalendarMonth({ year: todayDate.getFullYear(), month: todayDate.getMonth() });
-                    setSelectedDate(todayDate);
-                  }}
-                >
-                  {t.today}
-                </button>
-              </div>
-            </div>
-
-            <div className="month-calendar-wrap">
-              <div className="month-calendar">
-                {weekdays.map((dayName) => (
-                  <div className="calendar-weekday" key={dayName}>{dayName}</div>
-                ))}
-                {monthCells.map((cell, index) => {
-                  if (!cell) {
-                    return <div className="month-day empty" key={`empty-${index}`} aria-hidden="true" />;
-                  }
-                  const isSelected = cell.date.toDateString() === selectedDate.toDateString();
-                  return (
-                    <button
-                      type="button"
-                      key={cell.dayNumber}
-                      className={`month-day ${cell.isToday ? "today" : ""} ${cell.isFriday ? "friday" : ""} ${isSelected ? "selected" : ""}`}
-                      onClick={() => setSelectedDate(cell.date)}
-                    >
-                      <span className="month-day-head">
-                        <strong className="month-day-number">{cell.dayNumber}</strong>
-                        <span className="month-day-hijri">{cell.hijriDay} {cell.hijriMonth}</span>
-                      </span>
-                      <span className="month-day-times">
-                        <small>{t.prayerFajr}: <b>{formatPrayerTime(cell.prayers.fajr, locale, city.timeZone)}</b></small>
-                        <small>{t.prayerMaghrib}: <b>{formatPrayerTime(cell.prayers.maghrib, locale, city.timeZone)}</b></small>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <section className="selected-prayers">
-              <div className="selected-prayers-head">
-                <div>
-                  <h2>{t.calendarSelectedDay}</h2>
-                  <p className="muted">{selectedWeekday} · {selectedDateLabel}</p>
-                </div>
-                <span className="hijri-pill">{selectedHijriDate}</span>
-              </div>
-              <div className="prayer-strip">
-                {ALL_PRAYERS.map((prayer) => (
-                  <div className={`prayer ${selectedIsToday && nextPrayer.key === prayer ? "next" : ""}`} key={prayer}>
-                    <span>{labels[prayer]}</span>
-                    <b>{formatPrayerTime(selectedPrayers[prayer], locale, city.timeZone)}</b>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </section>
+        {section === "quran" && (
+          <QuranSection
+            isArabic={isArabic}
+            bookmark={bookmark}
+            initialOpenSurah={openSurahDirect}
+            onSaveBookmark={saveBookmark}
+            onNotify={setMessage}
+          />
         )}
 
-        {section === "quran" && (
-          <section className="section-enter">
-            <div className="section-heading">
-              <div>
-                <h2>{t.quran}</h2>
-                <p className="muted">{t.quranSubtitle}</p>
-              </div>
-            </div>
-            <div className="quran-layout">
-              <article className="quran-reader">
-                <div className="reader-toolbar">
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    aria-label={t.previousDay}
-                    disabled={surahNumber <= 1}
-                    onClick={() => selectSurah(surahNumber - 1)}
-                  >
-                    ›
-                  </button>
-                  <button type="button" className="tools-chip" onClick={() => setToolsOpen(true)} aria-haspopup="dialog">
-                    <span>
-                      {isArabic
-                        ? QURAN_SURAHS[surahNumber - 1]?.arabicName
-                        : QURAN_SURAHS[surahNumber - 1]?.englishName}
-                    </span>
-                    <small>{reciter.name}</small>
-                    <i aria-hidden="true">
-                      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                        <path fill="currentColor" d="M4 6h10v2H4zm12 0h4v2h-4zM4 11h4v2H4zm6 0h10v2H10zM4 16h10v2H4zm12 0h4v2h-4zM14 4h2v6h-2zM8 9h2v6H8zm6 5h2v6h-2z" />
-                      </svg>
-                    </i>
-                  </button>
-                  <button type="button" className="resume-button" onClick={resumeFromBookmark}>
-                    {t.resumeReading}
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    aria-label={t.nextDay}
-                    disabled={surahNumber >= 114}
-                    onClick={() => selectSurah(surahNumber + 1)}
-                  >
-                    ‹
-                  </button>
-                </div>
-
-                {loadingSurah ? (
-                  <div className="quran-loading">{t.loadingQuran}</div>
-                ) : quranError ? (
-                  <div className="quran-loading error-message">{quranError}</div>
-                ) : (
-                  surah && (
-                    <QuranReaderView
-                      surahNumber={surahNumber}
-                      surah={surah}
-                      fontSize={fontSize}
-                      isArabic={isArabic}
-                      idPrefix="yaqeen-ayah"
-                      onBookmark={(ayah) => saveBookmark(surahNumber, ayah)}
-                      onPlay={() => void playSurah()}
-                    />
-                  )
-                )}
-              </article>
-            </div>
-
-            <QuranToolsSheet
-              open={toolsOpen}
-              onClose={() => setToolsOpen(false)}
-              isArabic={isArabic}
-              surahNumber={surahNumber}
-              onSurah={selectSurah}
-              reciterId={reciterId}
-              onReciter={setReciterId}
-              fontSize={fontSize}
-              onFontSize={setFontSize}
-              downloaded={downloaded}
-              onDownload={() => void downloadSurahAudio()}
-            />
-            <audio
-              ref={audioRef}
-              preload="metadata"
-              onEnded={() => setPlaying(false)}
-              onPlay={() => setPlaying(true)}
-              onPause={() => setPlaying(false)}
-            />
-            <button
-              type="button"
-              className={`audio-fab ${playing ? "playing" : ""}`}
-              aria-label={playing ? t.pause : t.play}
-              title={playing ? t.pause : t.play}
-              onClick={() => (playing ? audioRef.current?.pause() : void playSurah())}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d={playing ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z"} />
-              </svg>
-            </button>
-          </section>
+        {section === "qibla" && (
+          <QiblaView city={city} isArabic={isArabic} />
         )}
 
         {section === "settings" && (
-          <section className="prayer-settings-card section-enter">
-            <div className="theme-settings-box">
-              <div className="theme-settings-copy">
-                <h2>{t.themeMode}</h2>
-                <p className="muted">{t.themeIndependentNote}</p>
+          <section className="settings-stack section-enter">
+            {/* Appearance Card */}
+            <div className="settings-card">
+              <div className="theme-settings-box inline">
+                <div className="theme-settings-copy">
+                  <h2>{t.themeMode}</h2>
+                  <p className="muted">{t.themeIndependentNote}</p>
+                </div>
+                <ThemeSegmentedControl
+                  themeMode={themeMode}
+                  lightLabel={t.themeLight}
+                  darkLabel={t.themeDark}
+                  onChange={setThemeMode}
+                />
               </div>
-              <ThemeSegmentedControl
-                themeMode={themeMode}
-                lightLabel={t.themeLight}
-                darkLabel={t.themeDark}
-                onChange={setThemeMode}
-              />
             </div>
 
-            <div className="theme-settings-box">
-              <div className="theme-settings-copy">
-                <h2>{t.cityLabel}</h2>
-                <p className="muted">{t.citySubtitle}</p>
-              </div>
-              <select
-                className="settings-city-select"
-                aria-label={t.cityLabel}
-                value={city.id}
-                onChange={(event) => changeCity(event.target.value)}
-              >
-                {PRAYER_CITIES.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {isArabic ? `${option.nameAr} — ${option.countryAr}` : `${option.nameEn} — ${option.countryEn}`}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <h2>{t.prayerSettings}</h2>
-            <label className="setting-row">
-              <span>{t.enableAdhan}</span>
-              <input
-                type="checkbox"
-                checked={alerts.enabled}
-                onChange={(event) => persistAlerts({ ...alerts, enabled: event.target.checked })}
-              />
-            </label>
-            <label className="setting-row">
-              <span>{t.enableNotifications}</span>
-              <button type="button" className="secondary-button" onClick={() => void enableNotifications()}>
-                {alerts.notifications ? t.active : t.enableNotifications}
-              </button>
-            </label>
-            <label className="setting-row">
-              <span>{t.chooseMuezzin}</span>
-              <div className="setting-row-group">
+            {/* City Card */}
+            <div className="settings-card">
+              <div className="theme-settings-box inline">
+                <div className="theme-settings-copy">
+                  <h2>{t.cityLabel}</h2>
+                  <p className="muted">{t.citySubtitle}</p>
+                </div>
                 <select
-                  value={alerts.voice}
-                  onChange={(event) => persistAlerts({ ...alerts, voice: event.target.value })}
+                  id="settings-city-select"
+                  name="settingsCity"
+                  className="settings-city-select"
+                  aria-label={t.cityLabel}
+                  value={city.id}
+                  onChange={(event) => changeCity(event.target.value)}
                 >
-                  <option value="haram">{t.voiceHaram}</option>
-                  <option value="nabawi">{t.voiceNabawi}</option>
-                  <option value="aqsa">{t.voiceAqsa}</option>
-                  <option value="basit">{t.voiceBasit}</option>
+                  {PRAYER_CITIES.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {isArabic ? `${option.nameAr} — ${option.countryAr}` : `${option.nameEn} — ${option.countryEn}`}
+                    </option>
+                  ))}
                 </select>
-                <button type="button" className="secondary-button" onClick={() => void previewAlertSound()}>
-                  {t.previewSound}
+              </div>
+            </div>
+
+            {/* Prayer Alerts Card (Sound | Vibrate | None matching reference UI) */}
+            <div className="settings-card">
+              <div className="settings-card-head">
+                <h2>{isArabic ? "تنبيهات الصلاة" : "Prayer alerts"}</h2>
+                <button type="button" className="secondary-button" onClick={() => void enableNotifications()}>
+                  {alerts.notifications ? t.active : t.enableNotifications}
                 </button>
               </div>
-            </label>
-            <p className="muted">{t.browserAudioNotice}</p>
-            <div className="settings-bulk">
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() =>
-                  persistAlerts({
-                    ...alerts,
-                    prayers: Object.fromEntries(ALERT_PRAYERS.map((prayer) => [prayer, true])),
-                  })
-                }
-              >
-                {t.prayerToggleAll}
-              </button>
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() =>
-                  persistAlerts({
-                    ...alerts,
-                    prayers: Object.fromEntries(ALERT_PRAYERS.map((prayer) => [prayer, false])),
-                  })
-                }
-              >
-                {t.prayerToggleNone}
-              </button>
+
+              <div className="prayer-alert-list">
+                {ALERT_PRAYERS.map((prayer) => {
+                  const currentMode = alerts.modes[prayer] ?? "none";
+                  return (
+                    <div className="prayer-alert-row" key={prayer}>
+                      <div className="prayer-alert-name">
+                        <span className="prayer-alert-icon">
+                          <PrayerIcon prayer={prayer} />
+                        </span>
+                        <strong>{labels[prayer]}</strong>
+                      </div>
+
+                      <div className="alert-tri-toggle" role="radiogroup" aria-label={labels[prayer]}>
+                        {(["sound", "vibrate", "none"] as PrayerAlertMode[]).map((modeOption) => (
+                          <button
+                            type="button"
+                            key={modeOption}
+                            role="radio"
+                            aria-checked={currentMode === modeOption}
+                            className={currentMode === modeOption ? "active" : ""}
+                            onClick={() =>
+                              persistAlerts({
+                                ...alerts,
+                                modes: { ...alerts.modes, [prayer]: modeOption },
+                              })
+                            }
+                          >
+                            {modeOption === "sound"
+                              ? isArabic ? "صوت" : "Sound"
+                              : modeOption === "vibrate"
+                                ? isArabic ? "اهتزاز" : "Vibrate"
+                                : isArabic ? "بدون" : "Off"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="muezzin-row">
+                <span>{t.chooseMuezzin}</span>
+                <div className="setting-row-group">
+                  <select
+                    id="settings-muezzin-select"
+                    name="muezzin"
+                    value={alerts.voice}
+                    onChange={(event) => persistAlerts({ ...alerts, voice: event.target.value })}
+                  >
+                    <option value="haram">{t.voiceHaram}</option>
+                    <option value="nabawi">{t.voiceNabawi}</option>
+                    <option value="aqsa">{t.voiceAqsa}</option>
+                    <option value="basit">{t.voiceBasit}</option>
+                  </select>
+                  <button type="button" className="secondary-button" onClick={() => void previewAlertSound()}>
+                    {t.previewSound}
+                  </button>
+                </div>
+              </div>
+              <p className="muted settings-footnote">{t.browserAudioNotice}</p>
             </div>
-            {ALERT_PRAYERS.map((prayer) => (
-              <label className="setting-row" key={prayer}>
-                <span>{labels[prayer]}</span>
-                <input
-                  type="checkbox"
-                  checked={alerts.prayers[prayer] ?? true}
-                  onChange={(event) =>
-                    persistAlerts({
-                      ...alerts,
-                      prayers: { ...alerts.prayers, [prayer]: event.target.checked },
-                    })
-                  }
-                />
-              </label>
-            ))}
+
+            {/* Subtle Link to Lightweight Ads Dashboard */}
+            <div className="settings-card settings-links-card">
+              <Link href="/admin-ads" className="settings-link-row">
+                <div>
+                  <strong>{isArabic ? "إدارة الإعلانات" : "Manage announcements"}</strong>
+                  <small>{isArabic ? "لوحة خفيفة لإضافة أو حذف الإعلانات والصور" : "Lightweight dashboard to publish ads or banners"}</small>
+                </div>
+                <span aria-hidden="true">{isArabic ? "‹" : "›"}</span>
+              </Link>
+              {!isInstalled && (
+                <Link href="/download" className="settings-link-row">
+                  <div>
+                    <strong>{t.downloadApp}</strong>
+                    <small>{isArabic ? "رمز QR ودليل التثبيت على Android وiPhone" : "QR code & install guide for Android and iPhone"}</small>
+                  </div>
+                  <span aria-hidden="true">{isArabic ? "‹" : "›"}</span>
+                </Link>
+              )}
+            </div>
           </section>
         )}
       </section>
 
+      {/* Date Picker Modal */}
       {showDatePicker && (
         <div
           className="modal-backdrop"
@@ -969,7 +914,7 @@ export default function YaqeenHome() {
             <p className="muted">{selectedHijriDate}</p>
             <label>
               {t.calendarSelectedDay}
-              <input type="date" value={dateInput} onChange={(event) => setDateInput(event.target.value)} />
+              <input id="calendar-date-input" name="calendarDate" type="date" value={dateInput} onChange={(event) => setDateInput(event.target.value)} />
             </label>
             <div className="form-actions">
               <button type="button" className="secondary-button" onClick={() => setShowDatePicker(false)}>
@@ -992,8 +937,72 @@ export default function YaqeenHome() {
         </div>
       )}
 
+      {/* Single Announcement Detail Modal */}
+      {activeAd && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setActiveAd(null);
+          }}
+        >
+          <section className="student-form ad-detail-modal" role="dialog" aria-modal="true">
+            {activeAd.badge && <span className="ad-badge">{activeAd.badge}</span>}
+            <h2>{activeAd.title}</h2>
+            {activeAd.imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={activeAd.imageUrl} alt={activeAd.title} className="ad-detail-image" />
+            )}
+            {activeAd.body && <p className="ad-detail-text">{activeAd.body}</p>}
+            <div className="form-actions">
+              <button type="button" className="primary-button" onClick={() => setActiveAd(null)}>
+                {t.close}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* All Announcements Modal */}
+      {showAllAds && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowAllAds(false);
+          }}
+        >
+          <section className="student-form ads-all-modal" role="dialog" aria-modal="true">
+            <div className="sheet-head">
+              <h3>{isArabic ? "جميع الإعلانات" : "All announcements"}</h3>
+              <button type="button" className="sheet-close" onClick={() => setShowAllAds(false)}>✕</button>
+            </div>
+            <div className="ads-all-list">
+              {announcements.map((ad) => (
+                <article key={ad.id} className="ad-list-card" onClick={() => { setShowAllAds(false); setActiveAd(ad); }}>
+                  {ad.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={ad.imageUrl} alt={ad.title} />
+                  )}
+                  <div>
+                    {ad.badge && <span className="ad-badge">{ad.badge}</span>}
+                    <strong>{ad.title}</strong>
+                    {ad.body && <p>{ad.body}</p>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      <AdhkarModal
+        open={adhkarOpen}
+        initialMode={adhkarMode}
+        isArabic={isArabic}
+        onClose={() => setAdhkarOpen(false)}
+      />
+
       <footer className="public-footer">
-        <Image src="/logo.png" width={40} height={40} alt={t.title} className="app-icon-rounded" />
+        <Image src="/logo.png" width={36} height={36} alt={t.title} className="app-icon-rounded" />
         <div>
           <strong>{t.title}</strong>
           <small>{t.footerNote}</small>

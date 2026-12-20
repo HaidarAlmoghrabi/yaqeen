@@ -1,112 +1,119 @@
 /* ============================================================================
-   Yaqeen (يقين) — Device-Independent Dual Theme System (Light / Dark)
-   Uses `only light` / `only dark` so the OS light/dark setting never alters
-   or force-inverts either theme.
+   Yaqeen (يقين) — Device-Independent Luxury Dual Theme System
+   Locked against OS dark/light mode & OEM forced darkening (MIUI/Samsung/Chrome)
+   via `color-scheme: only dark / only light` + `forced-color-adjust: none`.
    ============================================================================ */
 
 :root,
-html[data-theme="light"],
-.shell.light,
-.download-shell.light {
-  color-scheme: only light;
-  --bg: #F6F3EB;
-  --bg-glow: rgba(196, 152, 46, 0.14);
-  --bg-lattice: rgba(154, 114, 9, 0.032);
-  --surface: #FFFFFF;
-  --surface-glass: rgba(255, 255, 255, 0.9);
-  --surface2: #F1EDE2;
-  --surface-hover: #F8F3E4;
-  --text: #0F2920;
-  --heading: #0A4636;
-  --muted: #566A61;
-  --gold: #9A7209;
-  --gold-soft: rgba(176, 134, 34, 0.44);
-  --gold-bg: rgba(196, 150, 30, 0.11);
-  --gold-bg-strong: rgba(196, 150, 30, 0.22);
-  --green: #0F8052;
-  --green-soft: rgba(15, 128, 82, 0.13);
-  --danger: #C23838;
-  --border: rgba(168, 132, 48, 0.22);
-  --border-strong: rgba(168, 132, 48, 0.42);
-  --shadow-sm: 0 4px 16px rgba(15, 41, 32, 0.05);
-  --shadow-md: 0 12px 34px rgba(15, 41, 32, 0.075);
-  --shadow-lg: 0 22px 60px rgba(15, 41, 32, 0.14);
-  --shadow-gold: 0 10px 28px rgba(168, 122, 18, 0.22);
-  --btn-primary-bg: linear-gradient(135deg, #0D5C47 0%, #14775B 100%);
-  --btn-primary-hover: linear-gradient(135deg, #0A4B3A 0%, #10654D 100%);
-  --btn-primary-text: #FFFFFF;
-  --btn-primary-border: #0D5C47;
-  --arch-bg: linear-gradient(180deg, rgba(196, 150, 30, 0.14) 0%, rgba(196, 150, 30, 0.03) 100%);
-  --calendar-bg:
-    radial-gradient(circle at 50% -15%, rgba(196, 150, 30, 0.19), transparent 56%),
-    repeating-linear-gradient(60deg, transparent 0 24px, rgba(168, 132, 48, 0.045) 24px 25px),
-    repeating-linear-gradient(-60deg, transparent 0 24px, rgba(168, 132, 48, 0.045) 24px 25px),
-    linear-gradient(165deg, #FFFFFF 0%, #FCF9F0 100%);
-  --prayer-bg: rgba(255, 255, 255, 0.88);
-  --prayer-next-bg: linear-gradient(160deg, rgba(196, 150, 30, 0.24), rgba(15, 128, 82, 0.09));
-  --banner-bg:
-    repeating-linear-gradient(45deg, transparent 0 10px, rgba(176, 134, 34, 0.08) 10px 11px),
-    repeating-linear-gradient(-45deg, transparent 0 10px, rgba(176, 134, 34, 0.08) 10px 11px),
-    #FBF7EA;
-  --input-bg: #FCFBF8;
-  --badge-bg: #FBF7EA;
-  --overlay: rgba(11, 28, 22, 0.56);
-}
-
 html[data-theme="dark"],
+body[data-theme="dark"],
 .shell.dark,
 .download-shell.dark {
   color-scheme: only dark;
-  --bg: #081C17;
-  --bg-glow: rgba(212, 175, 55, 0.11);
-  --bg-lattice: rgba(212, 175, 55, 0.022);
-  --surface: #102B24;
-  --surface-glass: rgba(16, 43, 36, 0.9);
-  --surface2: #173B31;
-  --surface-hover: #1C473B;
+  forced-color-adjust: none;
+  --bg: #061A15;
+  --bg-glow: rgba(226, 194, 117, 0.1);
+  --bg-lattice: rgba(226, 194, 117, 0.025);
+  --surface: #0C2922;
+  --surface-card: #0F2E26;
+  --surface-glass: rgba(10, 32, 26, 0.94);
+  --surface2: #14382F;
+  --surface3: #1B463B;
   --text: #F2F6F4;
-  --heading: #F5E5B8;
-  --muted: #9CBDB1;
-  --gold: #E4C05A;
-  --gold-soft: rgba(228, 192, 90, 0.42);
-  --gold-bg: rgba(228, 192, 90, 0.13);
-  --gold-bg-strong: rgba(228, 192, 90, 0.24);
+  --heading: #F4E6C2;
+  --muted: #93B2A7;
+  --gold: #E2C275;
+  --gold-soft: rgba(226, 194, 117, 0.36);
+  --gold-bg: rgba(226, 194, 117, 0.13);
+  --gold-bg-strong: rgba(226, 194, 117, 0.24);
   --green: #3CD89C;
-  --green-soft: rgba(60, 216, 156, 0.16);
+  --green-soft: rgba(60, 216, 156, 0.18);
   --danger: #FF8C8C;
-  --border: rgba(212, 175, 55, 0.22);
-  --border-strong: rgba(228, 192, 90, 0.45);
-  --shadow-sm: 0 4px 18px rgba(0, 10, 7, 0.28);
-  --shadow-md: 0 14px 40px rgba(0, 10, 7, 0.42);
-  --shadow-lg: 0 24px 70px rgba(0, 8, 6, 0.62);
-  --shadow-gold: 0 8px 28px rgba(212, 175, 55, 0.2);
-  --btn-primary-bg: linear-gradient(135deg, #E5C158 0%, #C59B27 100%);
-  --btn-primary-hover: linear-gradient(135deg, #F0D273 0%, #D4AF37 100%);
-  --btn-primary-text: #161207;
-  --btn-primary-border: #E5C158;
-  --arch-bg: linear-gradient(180deg, rgba(228, 192, 90, 0.14) 0%, rgba(4, 18, 14, 0.34) 100%);
-  --calendar-bg:
-    radial-gradient(circle at 50% -15%, rgba(228, 192, 90, 0.22), transparent 56%),
-    repeating-linear-gradient(60deg, transparent 0 24px, rgba(228, 192, 90, 0.04) 24px 25px),
-    repeating-linear-gradient(-60deg, transparent 0 24px, rgba(228, 192, 90, 0.04) 24px 25px),
-    linear-gradient(160deg, #163A30 0%, #0F2922 65%, #0C221C 100%);
-  --prayer-bg: rgba(7, 24, 19, 0.48);
-  --prayer-next-bg: linear-gradient(160deg, rgba(228, 192, 90, 0.28), rgba(60, 216, 156, 0.1));
+  --border: rgba(226, 194, 117, 0.18);
+  --border-strong: rgba(226, 194, 117, 0.42);
+  --shadow-sm: 0 4px 18px rgba(0, 10, 7, 0.32);
+  --shadow-md: 0 14px 40px rgba(0, 10, 7, 0.48);
+  --shadow-lg: 0 24px 68px rgba(0, 8, 6, 0.66);
+  --shadow-gold: 0 8px 26px rgba(226, 194, 117, 0.22);
+  --btn-primary-bg: linear-gradient(135deg, #E7C97E 0%, #C69E3B 100%);
+  --btn-primary-hover: linear-gradient(135deg, #F1D896 0%, #D6AE48 100%);
+  --btn-primary-text: #121008;
+  --btn-primary-border: #E7C97E;
+  --hero-bg:
+    radial-gradient(circle at 86% 10%, rgba(226, 194, 117, 0.18), transparent 44%),
+    repeating-linear-gradient(60deg, transparent 0 24px, rgba(226, 194, 117, 0.032) 24px 25px),
+    repeating-linear-gradient(-60deg, transparent 0 24px, rgba(226, 194, 117, 0.032) 24px 25px),
+    linear-gradient(165deg, #12362D 0%, #0B2620 55%, #081F1A 100%);
+  --tile-bg: #153930;
+  --tile-active-bg: linear-gradient(155deg, rgba(226, 194, 117, 0.26), rgba(60, 216, 156, 0.12));
+  --mushaf-bg: #0D2922;
   --banner-bg:
-    repeating-linear-gradient(45deg, transparent 0 10px, rgba(228, 192, 90, 0.07) 10px 11px),
-    repeating-linear-gradient(-45deg, transparent 0 10px, rgba(228, 192, 90, 0.07) 10px 11px),
-    #15372E;
-  --input-bg: #0C231D;
-  --badge-bg: #102B24;
-  --overlay: rgba(2, 10, 8, 0.72);
+    repeating-linear-gradient(45deg, transparent 0 10px, rgba(226, 194, 117, 0.07) 10px 11px),
+    repeating-linear-gradient(-45deg, transparent 0 10px, rgba(226, 194, 117, 0.07) 10px 11px),
+    #14382F;
+  --input-bg: #09201A;
+  --badge-bg: #0E2C25;
+  --overlay: rgba(2, 11, 8, 0.74);
+}
+
+html[data-theme="light"],
+body[data-theme="light"],
+.shell.light,
+.download-shell.light {
+  color-scheme: only light;
+  forced-color-adjust: none;
+  --bg: #F4F1E8;
+  --bg-glow: rgba(182, 140, 44, 0.13);
+  --bg-lattice: rgba(154, 114, 18, 0.03);
+  --surface: #FDFBF6;
+  --surface-card: #FFFFFF;
+  --surface-glass: rgba(253, 251, 246, 0.94);
+  --surface2: #EFEBE0;
+  --surface3: #E6E0D0;
+  --text: #0F2920;
+  --heading: #0B4938;
+  --muted: #53685F;
+  --gold: #9C7516;
+  --gold-soft: rgba(168, 128, 34, 0.42);
+  --gold-bg: rgba(188, 146, 42, 0.12);
+  --gold-bg-strong: rgba(188, 146, 42, 0.22);
+  --green: #0E7E50;
+  --green-soft: rgba(14, 126, 80, 0.14);
+  --danger: #C23838;
+  --border: rgba(158, 124, 42, 0.22);
+  --border-strong: rgba(158, 124, 42, 0.44);
+  --shadow-sm: 0 4px 16px rgba(15, 41, 32, 0.06);
+  --shadow-md: 0 12px 34px rgba(15, 41, 32, 0.09);
+  --shadow-lg: 0 22px 60px rgba(15, 41, 32, 0.15);
+  --shadow-gold: 0 8px 24px rgba(156, 117, 22, 0.2);
+  --btn-primary-bg: linear-gradient(135deg, #0D5B46 0%, #14785C 100%);
+  --btn-primary-hover: linear-gradient(135deg, #0A4A38 0%, #10644C 100%);
+  --btn-primary-text: #FFFFFF;
+  --btn-primary-border: #0D5B46;
+  --hero-bg:
+    radial-gradient(circle at 86% 10%, rgba(196, 154, 48, 0.18), transparent 48%),
+    repeating-linear-gradient(60deg, transparent 0 24px, rgba(168, 132, 48, 0.045) 24px 25px),
+    repeating-linear-gradient(-60deg, transparent 0 24px, rgba(168, 132, 48, 0.045) 24px 25px),
+    linear-gradient(165deg, #FFFFFF 0%, #FAF6EC 100%);
+  --tile-bg: #F3EFE3;
+  --tile-active-bg: linear-gradient(155deg, rgba(196, 154, 48, 0.24), rgba(14, 126, 80, 0.1));
+  --mushaf-bg: #FCF9F0;
+  --banner-bg:
+    repeating-linear-gradient(45deg, transparent 0 10px, rgba(168, 132, 48, 0.08) 10px 11px),
+    repeating-linear-gradient(-45deg, transparent 0 10px, rgba(168, 132, 48, 0.08) 10px 11px),
+    #F6EFDC;
+  --input-bg: #F8F5EC;
+  --badge-bg: #F6EFDC;
+  --overlay: rgba(10, 26, 20, 0.56);
 }
 
 /* ============================================================================
-   Base & Typography
+   Base
    ============================================================================ */
 
 * {
   box-sizing: border-box;
+  forced-color-adjust: none;
 }
 
 html {
@@ -147,11 +154,11 @@ a {
 .language-button,
 .theme-toggle-btn,
 .home-shortcuts button,
-.date-step-button,
-.today-button,
-.tools-chip,
 .public-tabs button,
-.month-day {
+.ad-banner-card,
+.surah-index-row,
+.dhikr-card,
+.tasbih-orb {
   transition:
     color 0.18s ease,
     background-color 0.18s ease,
@@ -162,12 +169,12 @@ a {
 
 .app-icon-rounded {
   border-radius: 22%;
-  box-shadow: 0 5px 16px rgba(8, 38, 31, 0.25), 0 0 0 1px var(--border-strong);
+  box-shadow: 0 5px 16px rgba(4, 24, 19, 0.3), 0 0 0 1px var(--border-strong);
   object-fit: cover;
 }
 
 /* ============================================================================
-   Shell & Background Texture
+   Shell & Header
    ============================================================================ */
 
 .shell,
@@ -194,34 +201,38 @@ a {
   padding-bottom: 30px;
 }
 
-/* ============================================================================
-   Header & Navigation
-   ============================================================================ */
-
 .public-header {
   position: sticky;
   top: 0;
-  z-index: 6;
+  z-index: 8;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px max(20px, calc((100vw - 1100px) / 2));
+  padding: 11px max(18px, calc((100vw - 1020px) / 2));
   border-bottom: 1px solid var(--border);
-  background: var(--surface-glass);
+  background-color: var(--surface-glass);
   backdrop-filter: blur(14px);
-  box-shadow: var(--shadow-sm);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
+}
+
+.brand-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
 }
 
 .logo {
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
 }
 
 .brand strong,
@@ -231,45 +242,27 @@ a {
 
 .brand strong {
   color: var(--heading);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 800;
   line-height: 1.2;
 }
 
 .brand span {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 11px;
   margin-top: 2px;
 }
 
 .public-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .public-content {
-  width: min(100% - 32px, 1080px);
+  width: min(100% - 28px, 980px);
   margin: 0 auto;
-  padding: 26px 0 50px;
-}
-
-.welcome {
-  margin-bottom: 14px;
-}
-
-h1 {
-  margin: 0 0 6px;
-  font-size: clamp(23px, 3.2vw, 31px);
-  font-weight: 800;
-  color: var(--heading);
-  letter-spacing: -0.01em;
-}
-
-.welcome p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14.5px;
+  padding: 20px 0 64px;
 }
 
 .eyebrow,
@@ -278,15 +271,19 @@ h1 {
   font-size: 13px;
 }
 
+/* ============================================================================
+   Navigation Dock (Desktop Pill Bar + Mobile Floating Glass Dock)
+   ============================================================================ */
+
 .public-tabs {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 6px;
   padding: 6px;
-  margin: 12px 0 24px;
+  margin: 0 0 20px;
   border: 1px solid var(--border);
-  border-radius: 17px;
-  background: var(--surface);
+  border-radius: 20px;
+  background-color: var(--surface);
   box-shadow: var(--shadow-sm);
 }
 
@@ -295,8 +292,8 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 0;
-  border-radius: 12px;
+  border: 1px solid transparent;
+  border-radius: 14px;
   padding: 10px 18px;
   color: var(--muted);
   background: transparent;
@@ -306,114 +303,51 @@ h1 {
 
 .public-tabs button:hover {
   color: var(--text);
-  background: var(--surface2);
+  background-color: var(--surface2);
 }
 
 .public-tabs button.active {
-  color: var(--btn-primary-text);
-  background: var(--btn-primary-bg);
+  color: var(--gold);
+  border-color: var(--border-strong);
+  background-color: var(--surface2);
   box-shadow: var(--shadow-sm);
 }
 
 /* ============================================================================
-   Theme Controls & Buttons
+   Buttons & Theme Controls
    ============================================================================ */
 
-.theme-toggle-btn {
+.theme-toggle-btn,
+.icon-button,
+.language-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  border: 1px solid var(--border);
+  background-color: var(--surface2);
+  color: var(--gold);
+  border-radius: 11px;
   height: 38px;
   min-width: 38px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  background: var(--surface2);
-  color: var(--gold);
-  font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .theme-toggle-btn.compact {
-  padding: 0;
   width: 38px;
+  padding: 0;
 }
 
-.theme-toggle-btn:hover {
-  border-color: var(--gold);
-  background: var(--gold-bg);
-  transform: translateY(-1px);
-}
-
-.theme-toggle-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.theme-settings-box {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 18px;
-  margin-bottom: 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: 16px;
-  background: var(--surface2);
-}
-
-.theme-settings-copy {
-  display: grid;
-  gap: 4px;
-}
-
-.theme-settings-copy h2 {
-  margin: 0 !important;
-  font-size: 16px;
-  color: var(--gold);
-}
-
-.theme-settings-copy p {
-  margin: 0;
+.language-button {
+  padding: 0 12px;
   font-size: 12.5px;
 }
 
-.theme-segmented {
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: var(--surface);
-}
-
-.theme-segmented button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.theme-segmented button:hover {
-  color: var(--text);
-}
-
-.theme-segmented button.active {
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-text);
-  box-shadow: var(--shadow-sm);
+.theme-toggle-btn:hover,
+.icon-button:hover,
+.icon-button.active,
+.language-button:hover {
+  border-color: var(--gold);
+  background-color: var(--gold-bg);
 }
 
 .primary-button,
@@ -422,7 +356,7 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  border-radius: 11px;
+  border-radius: 12px;
   padding: 10px 16px;
   font-size: 13.5px;
   font-weight: 700;
@@ -445,52 +379,30 @@ h1 {
 
 .secondary-button {
   border: 1px solid var(--border-strong);
-  background: var(--surface);
+  background-color: var(--surface2);
   color: var(--gold);
 }
 
 .secondary-button:hover:not(:disabled) {
   border-color: var(--gold);
-  background: var(--gold-bg);
-  transform: translateY(-1px);
+  background-color: var(--gold-bg);
+}
+
+.danger-btn {
+  color: var(--danger);
+  border-color: rgba(255, 140, 140, 0.35);
 }
 
 .primary-button:disabled,
 .secondary-button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-  transform: none;
-}
-
-.icon-button,
-.language-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border);
-  background: var(--surface2);
-  color: var(--gold);
-  border-radius: 11px;
-  height: 38px;
-  min-width: 38px;
-  font-weight: 700;
-}
-
-.language-button {
-  padding: 0 13px;
-  font-size: 12.5px;
-}
-
-.icon-button:hover,
-.language-button:hover {
-  border-color: var(--gold);
-  background: var(--gold-bg);
-  transform: translateY(-1px);
 }
 
 .shell button:focus-visible,
 .shell input:focus-visible,
 .shell select:focus-visible,
+.shell textarea:focus-visible,
 .download-shell button:focus-visible,
 .download-shell a:focus-visible {
   outline: 2px solid var(--gold);
@@ -499,15 +411,16 @@ h1 {
 
 .notice {
   border: 1px solid var(--gold);
-  border-radius: 13px;
-  padding: 12px 16px;
+  border-radius: 14px;
+  padding: 11px 16px;
   margin-bottom: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--gold-bg);
+  background-color: var(--gold-bg);
   color: var(--gold);
   font-weight: 600;
+  font-size: 13.5px;
 }
 
 .notice button {
@@ -525,39 +438,42 @@ h1 {
 }
 
 /* ============================================================================
-   Hero Prayer Calendar Card (Mihrab Arch)
+   HOME: Hero Prayer Card (Inspired by Reference Screenshot 3)
    ============================================================================ */
 
-.calendar-card {
-  position: relative;
-  overflow: hidden;
-  border: 1.5px solid var(--gold-soft);
-  border-radius: 28px;
-  padding: 24px 24px 20px;
-  background: var(--calendar-bg);
-  box-shadow: var(--shadow-md);
+.home-stack {
+  display: grid;
+  gap: 18px;
 }
 
-.calendar-top {
+.hero-prayer-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 28px;
+  padding: 20px;
+  background: var(--hero-bg);
+  box-shadow: var(--shadow-md);
+  display: grid;
+  gap: 16px;
+}
+
+.hero-top-row {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 600;
 }
 
 .city-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
-  border: 1px solid var(--border);
+  padding: 6px 13px;
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
-  background: var(--surface);
-  color: var(--heading);
+  background-color: var(--surface2);
+  color: var(--text);
 }
 
 .city-pill span {
@@ -568,207 +484,458 @@ h1 {
 .city-pill select {
   border: 0;
   background: transparent;
-  color: inherit;
+  color: var(--text);
   font-size: 13px;
   font-weight: 700;
   outline: none;
   cursor: pointer;
 }
 
-.calendar-top .hijri,
-.hijri-pill {
-  color: var(--gold);
-  padding: 5px 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: var(--gold-bg);
-  font-size: 12.5px;
-  font-weight: 700;
+.city-pill select option {
+  background-color: var(--surface);
+  color: var(--text);
 }
 
-.date-picker-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin: 18px auto 6px;
-}
-
-.date-step-button {
-  width: 42px;
-  height: 42px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: var(--surface);
-  color: var(--gold);
-  font-size: 23px;
+.hero-icon-btn {
+  width: 38px;
+  height: 38px;
   display: grid;
   place-items: center;
-  box-shadow: var(--shadow-sm);
-}
-
-.date-step-button:hover {
-  transform: translateY(-2px);
-  border-color: var(--gold);
-  background: var(--gold-bg);
-}
-
-.selected-date-button {
-  display: grid;
-  gap: 2px;
-  min-width: min(100%, 280px);
-  border: 1px solid transparent;
-  border-radius: 14px;
-  padding: 6px 14px;
-  background: transparent;
-  color: inherit;
-  text-align: center;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
-}
-
-.selected-date-button:hover {
-  background: var(--gold-bg);
-  border-color: var(--border);
-}
-
-.selected-date-button span {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--surface2);
   color: var(--gold);
-  font-size: 13px;
-  font-weight: 700;
 }
 
-.selected-date-button strong {
-  font-size: 17px;
+.hero-icon-btn:hover {
+  border-color: var(--gold);
+  background-color: var(--gold-bg);
+}
+
+.hero-next-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 0;
+}
+
+.hero-next-eyebrow {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hero-next-name {
+  margin: 2px 0 0;
+  font-size: clamp(32px, 6vw, 44px);
   font-weight: 800;
+  line-height: 1.1;
   color: var(--heading);
 }
 
-.selected-date-button small {
+.hero-next-time {
+  font-size: clamp(26px, 5vw, 38px);
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.hero-countdown-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background-color: var(--surface2);
+}
+
+.hero-countdown-bar span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.hero-countdown-bar b {
+  color: var(--gold);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-prayer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.hero-prayer-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 13px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background-color: var(--tile-bg);
+}
+
+.hero-prayer-tile.active {
+  border-color: var(--gold);
+  background: var(--tile-active-bg);
+  box-shadow: var(--shadow-gold);
+}
+
+.hero-prayer-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background-color: var(--surface);
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+.hero-prayer-meta {
+  display: grid;
+  gap: 1px;
+  text-align: end;
+  min-width: 0;
+}
+
+.hero-prayer-meta span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hero-prayer-meta b {
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-prayer-tile.active .hero-prayer-meta span,
+.hero-prayer-tile.active .hero-prayer-meta b {
+  color: var(--gold);
+}
+
+.hero-date-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.date-mini-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background-color: var(--surface2);
+  color: var(--gold);
+  font-size: 19px;
+  display: grid;
+  place-items: center;
+}
+
+.date-mini-btn:hover {
+  border-color: var(--gold);
+}
+
+.hero-date-center {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 10px;
+}
+
+.hero-date-center:hover {
+  background-color: var(--gold-bg);
+}
+
+.hero-date-center small {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 12.5px;
 }
 
 .today-button {
   border: 1px solid var(--border-strong);
   border-radius: 999px;
-  padding: 7px 14px;
-  background: var(--surface);
+  padding: 5px 12px;
+  background-color: var(--surface2);
   color: var(--gold);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
 }
 
-.today-button:hover {
-  background: var(--gold-bg);
-  border-color: var(--gold);
+.hero-adhkar-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
 }
 
-.calendar-main {
-  margin: 16px auto 8px;
-  padding: 26px 22px 20px;
-  width: min(100%, 340px);
-  text-align: center;
-  display: grid;
-  place-content: center;
-  gap: 6px;
-  border: 1.5px solid var(--gold-soft);
-  border-radius: 170px 170px 24px 24px;
-  background: var(--arch-bg);
-  box-shadow: inset 0 0 30px rgba(212, 175, 55, 0.12);
-}
-
-.next-prayer {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.next-prayer strong {
-  color: var(--heading);
-  font-size: 16px;
-}
-
-.next-prayer-clock {
-  color: var(--green);
-  font-size: 13.5px;
-  font-weight: 700;
-}
-
-.next-prayer b {
-  font-size: clamp(36px, 9vw, 50px);
-  font-weight: 800;
-  color: var(--gold);
-  letter-spacing: 0.06em;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-}
-
-.prayer-strip {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 9px;
-  padding: 18px 2px 2px;
-}
-
-.prayer {
-  display: grid;
-  gap: 6px;
-  text-align: center;
-  padding: 13px 8px;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 600;
+.hero-adhkar-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: var(--prayer-bg);
-}
-
-.prayer b {
+  background-color: var(--surface2);
   color: var(--text);
-  font-size: 14px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  text-align: start;
 }
 
-.prayer.next {
-  color: var(--gold);
+.hero-adhkar-btn:hover {
   border-color: var(--gold);
-  background: var(--prayer-next-bg);
-  box-shadow: var(--shadow-gold);
+  background-color: var(--surface3);
 }
 
-.prayer.next b {
+.hero-adhkar-shield {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background-color: var(--surface);
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+.hero-adhkar-text {
+  flex: 1;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.hero-adhkar-arrow {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background-color: var(--surface);
   color: var(--gold);
   font-weight: 800;
+}
+
+.hero-tasbih-chip {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  min-width: 78px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background-color: var(--gold-bg);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.hero-tasbih-chip:hover {
+  border-color: var(--gold);
+  background-color: var(--gold-bg-strong);
 }
 
 /* ============================================================================
-   Shortcuts, Monthly Calendar & Wisdom
+   HOME: Announcements Section (إعلانات يقين)
    ============================================================================ */
 
-.home-shortcuts {
+.ads-section {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
-  margin-top: 18px;
+  gap: 12px;
 }
 
+.ads-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.ads-header h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.ads-view-all {
+  border: 0;
+  background: transparent;
+  color: var(--gold);
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 4px 8px;
+}
+
+.ads-carousel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.ad-banner-card {
+  display: grid;
+  text-align: start;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background-color: var(--surface-card);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+.ad-banner-card:hover {
+  border-color: var(--gold);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.ad-banner-media {
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  overflow: hidden;
+  background-color: var(--surface2);
+}
+
+.ad-banner-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ad-banner-body {
+  padding: 15px 17px;
+  display: grid;
+  gap: 5px;
+}
+
+.ad-badge {
+  justify-self: start;
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background-color: var(--gold-bg);
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ad-banner-body strong {
+  font-size: 15.5px;
+  color: var(--heading);
+}
+
+.ad-banner-body p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ad-detail-modal,
+.ads-all-modal {
+  width: min(100%, 540px);
+  max-height: 85dvh;
+  overflow: auto;
+}
+
+.ad-detail-image {
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
+.ad-detail-text {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.ads-all-list {
+  display: grid;
+  gap: 10px;
+}
+
+.ad-list-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background-color: var(--surface2);
+  cursor: pointer;
+}
+
+.ad-list-card img {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.ad-list-card strong {
+  display: block;
+  color: var(--heading);
+  margin: 3px 0;
+}
+
+.ad-list-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* ============================================================================
+   HOME: Shortcuts & Wisdom
+   ============================================================================ */
+
 .home-shortcuts.three-col {
+  display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
 }
 
 .home-shortcuts button {
   display: grid;
   gap: 5px;
   text-align: start;
-  padding: 18px 20px;
+  padding: 16px 18px;
   border: 1px solid var(--border);
   border-radius: 20px;
-  background: var(--surface);
-  color: inherit;
+  background-color: var(--surface-card);
+  color: var(--text);
   box-shadow: var(--shadow-sm);
 }
 
@@ -780,496 +947,610 @@ h1 {
 
 .home-shortcuts span {
   color: var(--gold);
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1;
 }
 
 .home-shortcuts strong {
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 800;
   color: var(--heading);
 }
 
 .home-shortcuts small {
   color: var(--muted);
-  font-size: 12.5px;
-}
-
-.section-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin: 4px 0 16px;
-}
-
-.section-heading h2 {
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--heading);
-  margin: 0;
-}
-
-.section-heading p {
-  margin: 4px 0 0;
-}
-
-.calendar-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.calendar-controls .secondary-button {
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  font-size: 19px;
-}
-
-.calendar-month-label {
-  min-width: 165px;
-  text-align: center;
-  display: grid;
-  gap: 1px;
-}
-
-.calendar-month-label strong {
-  font-size: 14.5px;
-  color: var(--heading);
-}
-
-.calendar-month-label small {
-  font-size: 11.5px;
-  color: var(--gold);
-  font-weight: 600;
-}
-
-.month-calendar-wrap {
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
-}
-
-.month-calendar {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.calendar-weekday {
-  padding: 8px 4px;
-  color: var(--gold);
-  text-align: center;
-  font-size: 12.5px;
-  font-weight: 800;
-}
-
-.month-day {
-  min-height: 98px;
-  display: grid;
-  align-content: space-between;
-  gap: 6px;
-  text-align: start;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface2);
-  color: inherit;
-  padding: 9px 10px;
-}
-
-.month-day:hover {
-  transform: translateY(-2px);
-  border-color: var(--gold);
-  background: var(--surface-hover);
-}
-
-.month-day.empty {
-  opacity: 0;
-  pointer-events: none;
-  border: 0;
-  background: transparent;
-}
-
-.month-day.friday {
-  background: var(--gold-bg);
-}
-
-.month-day.today {
-  border-color: var(--green);
-  box-shadow: 0 0 0 2px var(--green-soft);
-}
-
-.month-day.selected {
-  border-color: var(--gold);
-  background: var(--gold-bg-strong);
-  box-shadow: var(--shadow-gold);
-}
-
-.month-day-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px;
-}
-
-.month-day-number {
-  color: var(--heading);
-  font-size: 15px;
-  font-weight: 800;
-}
-
-.month-day-hijri {
-  color: var(--gold);
-  font-size: 10.5px;
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.month-day-times {
-  display: grid;
-  gap: 2px;
-}
-
-.month-day-times small {
-  color: var(--muted);
-  font-size: 10.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.month-day-times b {
-  color: var(--green);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.selected-prayers {
-  margin-top: 18px;
-  padding: 22px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-
-.selected-prayers-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.selected-prayers h2 {
-  margin: 0 0 4px;
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--gold);
-}
-
-.selected-prayers p {
-  margin: 0;
-}
-
-.wisdom-card,
-.prayer-settings-card {
-  margin-top: 18px;
-  padding: 24px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  font-size: 12px;
 }
 
 .wisdom-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: 16px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
   border-inline-start: 4px solid var(--gold);
+  border-radius: 20px;
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-sm);
 }
 
 .wisdom-card blockquote {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   color: var(--heading);
   font-family: var(--font-quran), "Amiri", serif;
-  font-size: clamp(20px, 2.6vw, 27px);
+  font-size: clamp(19px, 2.5vw, 25px);
   font-weight: 700;
-  line-height: 1.7;
+  line-height: 1.65;
 }
 
-.wisdom-actions,
-.settings-bulk {
+.wisdom-actions {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 /* ============================================================================
-   Settings
+   QIBLA COMPASS VIEW (Inspired by Reference Screenshot 1)
    ============================================================================ */
 
-.prayer-settings-card {
+.qibla-panel {
   display: grid;
+  gap: 18px;
+}
+
+.qibla-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
 }
 
-.prayer-settings-card h2 {
-  margin: 8px 0 10px;
-  font-size: 17px;
+.qibla-head h2 {
+  margin: 0;
+  font-size: 23px;
   font-weight: 800;
-  color: var(--gold);
+  color: var(--heading);
 }
 
-.settings-city-select {
-  min-width: 220px;
-  padding: 10px 13px;
-  border: 1px solid var(--border-strong);
-  border-radius: 11px;
-  background: var(--surface);
-  color: var(--text);
+.qibla-head p {
+  margin: 4px 0 0;
+}
+
+.qibla-compass-stage {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 28px 18px 22px;
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-md);
+}
+
+.qibla-compass-stage.aligned {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px var(--green-soft), var(--shadow-md);
+}
+
+.qibla-top-pointer {
+  margin-bottom: -14px;
+  z-index: 2;
+}
+
+.qibla-dial-svg {
+  width: min(100%, 310px);
+  height: auto;
+  overflow: visible;
+}
+
+.qibla-rotating-group {
+  transition: transform 0.25s ease-out;
+}
+
+.dial-outer-ring {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+
+.dial-inner-ring {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.dial-tick {
+  stroke: var(--muted);
+  stroke-width: 1;
+  opacity: 0.45;
+}
+
+.dial-tick.major {
+  stroke: var(--gold);
+  stroke-width: 2;
+  opacity: 0.9;
+}
+
+.dial-cardinal {
+  fill: var(--text);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.dial-degree {
+  fill: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.qibla-needle {
+  stroke: var(--gold);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.dial-center {
+  fill: var(--surface2);
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+
+.dial-center.aligned {
+  stroke: var(--green);
+  fill: var(--green-soft);
+}
+
+.dial-center-label {
+  fill: var(--muted);
+  font-size: 15px;
   font-weight: 700;
 }
 
-.setting-row {
+.dial-center-value {
+  fill: var(--heading);
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.qibla-status-pill {
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background-color: var(--surface2);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.qibla-status-pill.aligned {
+  background-color: var(--green-soft);
+  color: var(--green);
+}
+
+.qibla-warning {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--gold-bg);
+  color: var(--gold);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.qibla-info-card {
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background-color: var(--surface-card);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.qibla-info-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.qibla-info-row:last-child {
+  border-bottom: 0;
+}
+
+.qibla-info-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.qibla-info-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background-color: var(--surface2);
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+.qibla-info-main strong {
+  display: block;
+  color: var(--heading);
+  font-size: 15px;
+}
+
+.qibla-info-main small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+
+.qibla-distance-badge {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.qibla-distance-badge b {
+  color: var(--gold);
+}
+
+/* ============================================================================
+   QURAN INDEX & ORNATE MUSHAF (Inspired by Reference Screenshot 4)
+   ============================================================================ */
+
+.quran-hub {
+  display: grid;
+  gap: 16px;
+}
+
+.quran-audio-dock {
+  display: grid;
+  gap: 10px;
+  padding: 13px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.quran-audio-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.quran-play-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--btn-primary-border);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.quran-play-circle.playing {
+  box-shadow: 0 0 0 5px var(--gold-bg);
+}
+
+.quran-audio-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.quran-audio-info strong {
+  font-size: 14.5px;
+  color: var(--heading);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quran-audio-info select {
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+  border: 0;
+  padding: 0;
+  padding-inline-end: 6px;
+  background: transparent;
+  color: var(--gold);
+  font-size: 12.5px;
+  font-weight: 700;
+  outline: none;
+  cursor: pointer;
+}
+
+.quran-audio-info select option {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+.quran-offline-btn {
+  padding: 7px 12px;
+  font-size: 12px;
+}
+
+.quran-audio-progress {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.quran-audio-progress input {
+  width: 100%;
+  accent-color: var(--gold);
+}
+
+.quran-index-view {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-md);
+}
+
+.quran-index-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.quran-index-header h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.quran-index-search {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 13px;
+  background-color: var(--input-bg);
+  color: var(--text);
+  padding: 11px 14px;
+  outline: none;
+}
+
+.bookmark-resume-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background-color: var(--gold-bg);
+  color: var(--text);
+  text-align: start;
+}
+
+.bookmark-resume-banner div {
+  flex: 1;
+}
+
+.bookmark-resume-banner strong {
+  display: block;
+  color: var(--gold);
+  font-size: 14px;
+}
+
+.bookmark-resume-banner small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.bookmark-ribbon-icon {
+  font-size: 22px;
+}
+
+.banner-arrow {
+  color: var(--gold);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.index-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background-color: var(--surface2);
+}
+
+.index-segmented button {
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.index-segmented button.active {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.surah-index-list {
+  display: grid;
+}
+
+.surah-index-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding: 4px 2px;
+}
+
+.surah-index-row:last-child {
+  border-bottom: 0;
+}
+
+.surah-index-row.has-bookmark {
+  background-color: var(--gold-bg);
+  border-radius: 12px;
+  padding-inline: 8px;
+}
+
+.surah-index-main {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 50px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border);
-  font-weight: 600;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  padding: 12px 4px;
 }
 
-.setting-row-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.setting-row select {
-  max-width: 100%;
-  min-width: 155px;
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--input-bg);
-  color: var(--text);
-}
-
-.setting-row input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--gold);
-}
-
-/* ============================================================================
-   Modals
-   ============================================================================ */
-
-.modal-backdrop {
-  position: fixed;
-  z-index: 15;
-  inset: 0;
+.surah-row-title-block {
   display: grid;
-  place-items: center;
-  padding: 16px;
-  background: var(--overlay);
-  backdrop-filter: blur(4px);
-  animation: fadeIn 0.16s ease both;
+  gap: 4px;
+  min-width: 0;
 }
 
-.student-form {
-  width: min(100%, 400px);
-  display: grid;
-  gap: 14px;
-  padding: 24px;
-  border: 1.5px solid var(--gold-soft);
-  border-radius: 20px;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-lg);
-}
-
-.student-form h2 {
-  margin: 0;
-  font-size: 18px;
+.surah-row-title-block strong {
+  font-size: 16px;
   font-weight: 800;
+  color: var(--heading);
+}
+
+.mini-bookmark-dot {
+  margin-inline-start: 6px;
+  font-size: 13px;
+}
+
+.surah-row-title-block small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.revelation-dot {
   color: var(--gold);
 }
 
-.student-form > p {
-  margin: 0;
-}
-
-.student-form label {
-  display: grid;
-  gap: 7px;
+.surah-row-page {
   color: var(--muted);
   font-size: 13px;
-  font-weight: 600;
-}
-
-.student-form input,
-.surah-search {
-  min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  background: var(--input-bg);
-  color: var(--text);
-  padding: 11px 13px;
-  outline: none;
-}
-
-.student-form input:focus,
-.surah-search:focus {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px var(--gold-bg);
-}
-
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 9px;
-  margin-top: 4px;
-}
-
-/* ============================================================================
-   Quran Mushaf Reader & Bottom Sheet
-   ============================================================================ */
-
-.quran-layout {
-  display: grid;
-  grid-template-columns: 1fr;
-  min-height: 0;
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  overflow: hidden;
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
-}
-
-.quran-reader {
-  min-width: 0;
-  padding: 16px 20px 120px;
-  background: var(--surface);
-}
-
-.reader-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  gap: 10px;
-  align-items: center;
-  padding: 8px 0 14px;
-  background: var(--surface);
-}
-
-.reader-toolbar > .secondary-button {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  font-size: 20px;
-}
-
-.reader-toolbar > .secondary-button:first-child {
-  order: 1;
-}
-
-.reader-toolbar > .tools-chip {
-  order: 2;
-  width: 100%;
-  min-height: 48px;
-}
-
-.reader-toolbar > .secondary-button:last-child {
-  order: 3;
-}
-
-.reader-toolbar .resume-button {
-  order: 4;
-  grid-column: 1 / -1;
-  justify-self: center;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface2);
-  color: var(--gold);
-  padding: 7px 18px;
-  font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
 }
 
-.reader-toolbar .resume-button:hover {
-  border-color: var(--gold);
-  background: var(--gold-bg);
-}
-
-.tools-chip {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: "n i" "r i";
-  align-items: center;
-  column-gap: 10px;
-  text-align: start;
-  border: 1.5px solid var(--gold-soft);
-  border-radius: 15px;
-  background: var(--surface2);
-  color: inherit;
-  padding: 7px 14px;
-  touch-action: manipulation;
-}
-
-.tools-chip span {
-  grid-area: n;
-  font-weight: 800;
+.row-listen-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background-color: var(--surface2);
   color: var(--gold);
-  font-size: 14.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tools-chip small {
-  grid-area: r;
-  color: var(--muted);
-  font-size: 11.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tools-chip i {
-  grid-area: i;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--badge-bg);
-  font-style: normal;
-  color: var(--gold);
+  flex-shrink: 0;
 }
 
-.tools-chip:hover {
+.row-listen-btn:hover,
+.row-listen-btn.playing {
   border-color: var(--gold);
+  background-color: var(--gold-bg-strong);
 }
+
+/* Ornate Mushaf Reader */
+.mushaf-reader-shell {
+  display: grid;
+  gap: 14px;
+}
+
+.mushaf-top-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mushaf-font-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--surface-card);
+}
+
+.mushaf-font-pills button {
+  border: 0;
+  background-color: var(--surface2);
+  color: var(--gold);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-weight: 800;
+}
+
+.mushaf-font-pills span {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.mushaf-ornate-frame {
+  position: relative;
+  padding: 24px 22px 30px;
+  border: 3px double var(--gold);
+  border-radius: 26px;
+  background-color: var(--mushaf-bg);
+  box-shadow:
+    inset 0 0 0 6px var(--mushaf-bg),
+    inset 0 0 0 7.5px var(--gold-soft),
+    var(--shadow-md);
+}
+
+.ornate-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--gold);
+  pointer-events: none;
+}
+
+.ornate-corner.tl { top: 10px; left: 10px; border-right: 0; border-bottom: 0; border-top-left-radius: 10px; }
+.ornate-corner.tr { top: 10px; right: 10px; border-left: 0; border-bottom: 0; border-top-right-radius: 10px; }
+.ornate-corner.bl { bottom: 10px; left: 10px; border-right: 0; border-top: 0; border-bottom-left-radius: 10px; }
+.ornate-corner.br { bottom: 10px; right: 10px; border-left: 0; border-top: 0; border-bottom-right-radius: 10px; }
 
 .quran-loading {
-  min-height: 340px;
+  min-height: 280px;
   display: grid;
   place-items: center;
   color: var(--muted);
@@ -1281,47 +1562,56 @@ h1 {
   margin: 0 auto;
 }
 
-.surah-banner {
+.surah-banner.ornate {
   display: grid;
-  grid-template-columns: 74px 1fr 74px;
+  grid-template-columns: 70px 1fr 70px;
   align-items: center;
   gap: 10px;
-  margin: 8px 0 22px;
+  margin: 4px 0 22px;
   padding: 12px 16px;
   border: 2px double var(--gold);
-  border-radius: 18px;
+  border-radius: 20px;
   background: var(--banner-bg);
-  box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 5px var(--gold-soft);
+  box-shadow: inset 0 0 0 4px var(--mushaf-bg), inset 0 0 0 5px var(--gold-soft);
 }
 
-.surah-banner h3 {
-  margin: 0;
+.surah-banner-center {
   text-align: center;
+}
+
+.surah-banner-center h3 {
+  margin: 0;
   color: var(--gold);
   font-family: var(--font-quran), "Amiri", serif;
-  font-size: clamp(24px, 5.5vw, 35px);
+  font-size: clamp(24px, 5vw, 35px);
   font-weight: 700;
+}
+
+.surah-banner-center small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .banner-badge {
   display: grid;
   place-items: center;
-  width: 68px;
-  height: 68px;
+  width: 64px;
+  height: 64px;
   border: 1.5px solid var(--gold);
   border-radius: 50%;
-  background: var(--badge-bg);
+  background-color: var(--badge-bg);
   color: var(--gold);
   line-height: 1.2;
 }
 
 .banner-badge small {
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--muted);
 }
 
 .banner-badge b {
-  font-size: 18px;
+  font-size: 17px;
 }
 
 .mushaf-view .basmallah {
@@ -1335,7 +1625,7 @@ h1 {
 .mushaf {
   text-align: center;
   text-align-last: center;
-  line-height: 2.3;
+  line-height: 2.35;
   font-family: var(--font-quran), "Amiri", serif;
   word-spacing: 0.08em;
 }
@@ -1354,36 +1644,47 @@ h1 {
 }
 
 .mushaf-ayah.selected {
-  background: var(--gold-bg-strong);
+  background-color: var(--gold-bg-strong);
   color: var(--gold);
+}
+
+.mushaf-ayah.bookmarked {
+  background-color: var(--gold-bg);
+  border-bottom: 2px solid var(--gold);
+}
+
+.inline-bookmark-tag {
+  font-size: 0.55em;
+  margin-inline-end: 4px;
+  vertical-align: middle;
 }
 
 .ayah-end {
   display: inline-grid;
   place-items: center;
-  width: 1.35em;
-  height: 1.35em;
-  margin-inline: 0.2em;
+  width: 1.38em;
+  height: 1.38em;
+  margin-inline: 0.22em;
   vertical-align: middle;
   border: 1.5px solid var(--gold);
   border-radius: 50%;
   color: var(--gold);
   font-size: 0.5em;
   line-height: 1;
-  box-shadow: 0 0 0 0.14em var(--surface), 0 0 0 0.2em var(--gold-soft);
+  box-shadow: 0 0 0 0.14em var(--mushaf-bg), 0 0 0 0.2em var(--gold-soft);
 }
 
 .ayah-actions {
   position: sticky;
-  bottom: calc(150px + env(safe-area-inset-bottom));
-  z-index: 3;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 4;
   display: grid;
   gap: 10px;
   margin-top: 18px;
   padding: 13px 15px;
   border: 1.5px solid var(--gold-soft);
   border-radius: 16px;
-  background: var(--surface2);
+  background-color: var(--surface2);
   box-shadow: var(--shadow-lg);
 }
 
@@ -1401,11 +1702,11 @@ h1 {
 .ayah-actions button {
   border: 1px solid var(--border);
   border-radius: 11px;
-  background: var(--surface);
-  color: inherit;
-  padding: 10px 4px;
-  font-size: 12.5px;
-  font-weight: 600;
+  background-color: var(--surface);
+  color: var(--text);
+  padding: 9px 4px;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .ayah-actions button:hover {
@@ -1413,39 +1714,247 @@ h1 {
   color: var(--gold);
 }
 
-.audio-fab {
-  position: fixed;
-  z-index: 7;
-  bottom: 24px;
-  inset-inline-end: 22px;
-  width: 54px;
-  height: 54px;
+.mushaf-nav-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+/* ============================================================================
+   SETTINGS (Inspired by Reference Screenshot 2: Sound | Vibrate | Off)
+   ============================================================================ */
+
+.settings-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.settings-card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  gap: 14px;
+}
+
+.settings-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.settings-card h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.theme-settings-box.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.theme-settings-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.theme-settings-copy p {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.theme-segmented {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background-color: var(--surface2);
+}
+
+.theme-segmented button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.theme-segmented button.active {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.settings-city-select {
+  min-width: 220px;
+  padding: 10px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background-color: var(--surface2);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.prayer-alert-list {
+  display: grid;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  background-color: var(--surface);
+}
+
+.prayer-alert-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.prayer-alert-row:last-child {
+  border-bottom: 0;
+}
+
+.prayer-alert-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.prayer-alert-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  padding: 0;
-  border: 1.5px solid #F0D77A;
-  border-radius: 50%;
-  color: #1F1A08;
-  background: linear-gradient(135deg, #EDD074, #C59B27);
-  box-shadow: var(--shadow-lg);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  background-color: var(--surface2);
+  color: var(--gold);
 }
 
-.audio-fab svg {
-  width: 22px;
-  height: 22px;
-  fill: currentColor;
+.prayer-alert-name strong {
+  font-size: 15px;
+  color: var(--heading);
 }
 
-.audio-fab:hover {
-  transform: translateY(-2px) scale(1.04);
+.alert-tri-toggle {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--surface2);
 }
 
-.audio-fab.playing {
-  box-shadow: 0 0 0 6px rgba(229, 193, 88, 0.28), var(--shadow-lg);
+.alert-tri-toggle button {
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
 }
 
-/* Bottom Sheet */
+.alert-tri-toggle button.active {
+  background-color: var(--surface3);
+  color: var(--gold);
+  box-shadow: var(--shadow-sm);
+}
+
+.muezzin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+  font-weight: 700;
+}
+
+.setting-row-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.muezzin-row select {
+  min-width: 150px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background-color: var(--input-bg);
+  color: var(--text);
+}
+
+.settings-footnote {
+  margin: 0;
+  font-size: 12px;
+}
+
+.settings-links-card {
+  padding: 6px 16px;
+  gap: 0;
+}
+
+.settings-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 4px;
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-link-row:last-child {
+  border-bottom: 0;
+}
+
+.settings-link-row strong {
+  display: block;
+  color: var(--heading);
+  font-size: 15px;
+}
+
+.settings-link-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.settings-link-row span {
+  color: var(--gold);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+/* ============================================================================
+   ADHKAR & TASBIH SHEET
+   ============================================================================ */
+
 .sheet-backdrop {
   position: fixed;
   z-index: 20;
@@ -1453,24 +1962,24 @@ h1 {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: var(--overlay);
+  background-color: var(--overlay);
   backdrop-filter: blur(4px);
   animation: fadeIn 0.18s ease both;
 }
 
 .sheet {
-  width: min(100%, 560px);
-  max-height: min(82dvh, 640px);
+  width: min(100%, 580px);
+  max-height: min(86dvh, 720px);
   display: flex;
   flex-direction: column;
   border: 1.5px solid var(--border-strong);
   border-bottom: 0;
   border-radius: 26px 26px 0 0;
-  background: var(--surface);
+  background-color: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow-lg);
   padding: 8px 18px calc(18px + env(safe-area-inset-bottom));
-  animation: sheetUp 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: sheetUp 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .sheet-grip {
@@ -1478,7 +1987,7 @@ h1 {
   width: 44px;
   height: 5px;
   border-radius: 99px;
-  background: var(--border-strong);
+  background-color: var(--border-strong);
   margin: 2px 0 10px;
 }
 
@@ -1491,38 +2000,38 @@ h1 {
 
 .sheet-head h3 {
   margin: 0;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 800;
   color: var(--gold);
 }
 
 .sheet-close {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border: 0;
   border-radius: 50%;
-  background: var(--surface2);
+  background-color: var(--surface2);
   color: var(--muted);
 }
 
-.sheet-tabs {
+.sheet-tabs.two-col {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: 5px;
   padding: 4px;
   border-radius: 14px;
-  background: var(--surface2);
-  margin-bottom: 14px;
+  background-color: var(--surface2);
+  margin-bottom: 12px;
 }
 
 .sheet-tabs button {
   border: 0;
   border-radius: 10px;
-  padding: 10px 4px;
+  padding: 10px;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 800;
 }
 
 .sheet-tabs button.active {
@@ -1534,12 +2043,8 @@ h1 {
   overflow: auto;
   min-height: 0;
   display: grid;
-  gap: 10px;
+  gap: 12px;
   align-content: start;
-}
-
-.surah-search {
-  width: 100%;
 }
 
 .sheet-filter-pills {
@@ -1551,218 +2056,209 @@ h1 {
   flex: 1;
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 6px 10px;
-  background: transparent;
+  padding: 7px 10px;
+  background-color: var(--surface2);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
 .sheet-filter-pills button.active {
   border-color: var(--gold);
-  background: var(--gold-bg);
+  background-color: var(--gold-bg);
   color: var(--gold);
 }
 
-.sheet-surahs {
+.adhkar-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
 
-.sheet-surah {
-  display: grid;
-  grid-template-columns: 32px 1fr;
-  align-items: center;
-  gap: 9px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: transparent;
-  color: inherit;
-  padding: 10px;
+.dhikr-card {
+  width: 100%;
   text-align: start;
-}
-
-.sheet-surah:hover {
-  background: var(--surface-hover);
-  border-color: var(--gold-soft);
-}
-
-.surah-number {
-  width: 28px;
-  height: 28px;
   display: grid;
-  place-items: center;
-  border: 1px solid var(--gold-soft);
-  border-radius: 50%;
-  color: var(--gold);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.sheet-surah strong,
-.sheet-surah small {
-  display: block;
-}
-
-.sheet-surah strong {
-  font-size: 14px;
-}
-
-.sheet-surah small {
-  color: var(--muted);
-  font-size: 11px;
-  margin-top: 2px;
-}
-
-.sheet-surah.active {
-  border-color: var(--gold);
-  background: var(--gold-bg);
-}
-
-.sheet-reciters {
-  display: grid;
-  gap: 8px;
-}
-
-.sheet-reciter {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: transparent;
-  color: inherit;
-  padding: 14px;
-  text-align: start;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.sheet-radio {
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--muted);
-  border-radius: 50%;
-  flex: none;
-}
-
-.sheet-reciter.active {
-  border-color: var(--gold);
-  background: var(--gold-bg);
-}
-
-.sheet-reciter.active .sheet-radio {
-  border-color: var(--gold);
-  background: radial-gradient(circle, var(--gold) 45%, transparent 50%);
-}
-
-.sheet-display {
-  display: grid;
-  gap: 16px;
-}
-
-.sheet-font {
-  display: grid;
-  gap: 12px;
-  padding: 14px;
+  gap: 10px;
+  padding: 16px;
   border: 1px solid var(--border);
   border-radius: 16px;
+  background-color: var(--surface-card);
+  color: var(--text);
 }
 
-.sheet-font-row {
-  display: flex;
-  justify-content: space-between;
-  color: var(--muted);
+.dhikr-card:hover {
+  border-color: var(--gold);
 }
 
-.sheet-font-controls {
+.dhikr-card.completed {
+  border-color: var(--green);
+  background-color: var(--green-soft);
+}
+
+.dhikr-text {
+  margin: 0;
+  font-family: var(--font-quran), "Amiri", serif;
+  font-size: 20px;
+  line-height: 1.9;
+  color: var(--heading);
+}
+
+.dhikr-foot {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-.sheet-font-controls input {
-  flex: 1;
-  accent-color: var(--gold);
+.dhikr-foot small {
+  color: var(--muted);
+  font-size: 11.5px;
 }
 
-.sheet-font-controls button {
-  width: 44px;
-  height: 40px;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  background: var(--surface2);
+.dhikr-counter {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: var(--gold-bg);
   color: var(--gold);
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.dhikr-card.completed .dhikr-counter {
+  background-color: var(--green);
+  color: #061A15;
+}
+
+.tasbih-stage {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 6px 0 12px;
+}
+
+.tasbih-phrases {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.tasbih-phrases button {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background-color: var(--surface2);
+  color: var(--muted);
+  font-size: 12px;
   font-weight: 700;
 }
 
-.sheet-preview {
-  margin: 0;
-  text-align: center;
+.tasbih-phrases button.active {
+  border-color: var(--gold);
+  background-color: var(--gold-bg);
   color: var(--gold);
-  font-family: var(--font-quran), "Amiri", serif;
-  line-height: 1.9;
 }
 
-.sheet-download {
+.tasbih-active-phrase {
+  margin: 0;
+  font-family: var(--font-quran), "Amiri", serif;
+  font-size: 25px;
+  font-weight: 700;
+  color: var(--gold);
+  text-align: center;
+}
+
+.tasbih-orb {
+  position: relative;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--surface2);
+  color: var(--heading);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  box-shadow: var(--shadow-md);
+}
+
+.tasbih-orb:active {
+  transform: scale(0.96);
+}
+
+.tasbih-ring-svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  padding: 14px;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.tasbih-ring-bg {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 7;
+}
+
+.tasbih-ring-fill {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 7;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.2s ease;
+}
+
+.tasbih-orb-count {
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tasbih-orb-target {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tasbih-meta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.tasbih-meta b {
+  color: var(--gold);
 }
 
 /* ============================================================================
-   Footer & Download Page
+   LUXURY INSTALL PAGE (/download)
    ============================================================================ */
-
-.public-footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: 12px auto 0;
-  padding: 26px 16px 32px;
-  border-top: 1px solid var(--border);
-  width: min(100% - 32px, 1080px);
-}
-
-.public-footer strong,
-.public-footer small {
-  display: block;
-}
-
-.public-footer strong {
-  color: var(--heading);
-  font-size: 15px;
-}
-
-.public-footer small {
-  color: var(--muted);
-  font-size: 12px;
-  margin-top: 2px;
-}
 
 .download-shell {
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: 20px 14px 40px;
 }
 
-.download-card {
-  width: min(100%, 560px);
+.install-showcase-card {
+  width: min(100%, 640px);
   display: grid;
-  justify-items: center;
-  gap: 18px;
-  padding: 30px;
-  border: 1.5px solid var(--gold-soft);
-  border-radius: 26px;
-  background: var(--surface);
-  text-align: center;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: 30px;
+  background-color: var(--surface);
   box-shadow: var(--shadow-lg);
-  animation: cardEnter 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: cardEnter 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .download-header-bar {
-  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1775,125 +2271,397 @@ h1 {
   gap: 8px;
 }
 
-.download-logo {
-  width: 112px;
-  height: 112px;
-}
-
-.download-card h1 {
-  margin: 0;
-  color: var(--gold);
-}
-
-.download-card p {
-  margin: 0;
-  color: var(--muted);
-}
-
-.download-actions {
-  width: 100%;
-  display: grid;
-  gap: 10px;
-}
-
-.download-actions a,
-.download-actions button {
-  width: 100%;
-}
-
-.download-steps {
-  width: 100%;
-  display: grid;
-  gap: 10px;
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface2);
-  text-align: start;
-}
-
-.download-steps h2 {
-  margin: 0 0 4px;
-  color: var(--gold);
-  font-size: 16px;
-}
-
-.download-steps p {
-  line-height: 1.65;
-}
-
-.download-qr-card {
-  width: 100%;
+.install-hero-arch {
   display: grid;
   justify-items: center;
   gap: 12px;
-  padding: 20px;
+  text-align: center;
+  padding: 30px 20px 26px;
+  border: 1.5px solid var(--gold-soft);
+  border-radius: 26px;
+  background: var(--hero-bg);
+}
+
+.install-icon-halo {
+  padding: 12px;
+  border-radius: 30px;
+  border: 1.5px solid var(--gold-soft);
+  background-color: var(--gold-bg);
+  box-shadow: var(--shadow-gold);
+}
+
+.install-badge-pill {
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface2);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.install-hero-arch h1 {
+  margin: 0;
+  font-size: clamp(28px, 6vw, 38px);
+  color: var(--heading);
+}
+
+.install-hero-arch > p {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+.install-cta-stack {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.install-main-cta {
+  width: 100%;
+  padding: 14px 18px;
+  font-size: 15px;
+  white-space: normal;
+  text-align: center;
+}
+
+.ios-visual-steps {
+  text-align: start;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background-color: var(--surface2);
+}
+
+.ios-visual-steps h2 {
+  margin: 0 0 10px;
+  font-size: 15.5px;
+  color: var(--gold);
+}
+
+.ios-visual-steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.ios-visual-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ios-visual-steps li span {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.ios-visual-steps li p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.install-features-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.install-feature-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 14px;
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: var(--surface2);
+  background-color: var(--surface-card);
 }
 
-.download-qr-card h2 {
-  margin: 0;
+.install-feature-tile span {
+  font-size: 22px;
   color: var(--gold);
-  font-size: 16px;
+  line-height: 1;
 }
 
-.download-qr-card p {
-  max-width: 42ch;
-  line-height: 1.6;
+.install-feature-tile strong {
+  display: block;
+  font-size: 14px;
+  color: var(--heading);
+}
+
+.install-feature-tile small {
+  display: block;
+  color: var(--muted);
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+.download-qr-card {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background-color: var(--surface2);
+  text-align: center;
+}
+
+.download-qr-copy h2 {
+  margin: 0 0 4px;
+  font-size: 16.5px;
+  color: var(--gold);
+}
+
+.download-qr-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .download-qr-frame {
   padding: 12px;
-  border-radius: 14px;
-  background: #FBF8EE;
+  border-radius: 16px;
+  background-color: #FBF8EE;
   box-shadow: var(--shadow-sm);
-}
-
-.download-url {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  color: var(--muted);
-  font-size: 11.5px;
 }
 
 .download-share-actions {
   width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-
-.download-share-actions button {
-  flex: 1 1 150px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .download-message {
-  color: var(--gold) !important;
+  margin: 0;
+  text-align: center;
+  color: var(--gold);
   font-weight: 700;
 }
 
 /* ============================================================================
-   Animations & Responsive
+   LIGHTWEIGHT ADMIN ADS DASHBOARD (/admin-ads)
    ============================================================================ */
 
-.splash-loader {
-  width: 140px;
-  height: 140px;
+.admin-ads-layout {
+  display: grid;
+  gap: 18px;
+}
+
+.admin-ads-card {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-ads-card h1,
+.admin-ads-card h2 {
+  margin: 0;
+  color: var(--heading);
+  font-size: 20px;
+}
+
+.admin-ads-card label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admin-ads-card input,
+.admin-ads-card textarea {
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background-color: var(--input-bg);
+  color: var(--text);
+  padding: 11px 13px;
+  outline: none;
+}
+
+.admin-ads-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.admin-image-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background-color: var(--surface2);
+}
+
+.admin-image-preview img {
+  max-height: 110px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.admin-ads-list {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-ad-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background-color: var(--surface2);
+}
+
+.admin-ad-row img {
+  width: 68px;
+  height: 52px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.admin-ad-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.admin-ad-info strong {
+  color: var(--heading);
+  font-size: 14.5px;
+}
+
+.admin-ad-info small {
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============================================================================
+   Modals, Footer & Animations
+   ============================================================================ */
+
+.modal-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
   display: grid;
   place-items: center;
-  margin: auto;
+  padding: 16px;
+  background-color: var(--overlay);
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.16s ease both;
+}
+
+.student-form {
+  width: min(100%, 400px);
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border: 1.5px solid var(--gold-soft);
+  border-radius: 22px;
+  background-color: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+
+.student-form h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--gold);
+}
+
+.student-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.student-form input {
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  background-color: var(--input-bg);
+  color: var(--text);
+  padding: 10px 12px;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.public-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  margin: 12px auto 0;
+  padding: 24px 16px 28px;
+  border-top: 1px solid var(--border);
+  width: min(100% - 28px, 980px);
+}
+
+.public-footer strong,
+.public-footer small {
+  display: block;
+}
+
+.public-footer strong {
+  color: var(--heading);
+  font-size: 14.5px;
+}
+
+.public-footer small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.splash-loader {
+  width: 132px;
+  height: 132px;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
   animation: pulseGold 1.8s ease-in-out infinite;
 }
 
 .section-enter {
-  animation: sectionEnter 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: sectionEnter 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes cardEnter {
-  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  from { opacity: 0; transform: translateY(16px) scale(0.985); }
   to { opacity: 1; transform: none; }
 }
 
@@ -1903,7 +2671,7 @@ h1 {
 }
 
 @keyframes pulseGold {
-  50% { box-shadow: 0 0 48px rgba(212, 175, 55, 0.36); }
+  50% { box-shadow: 0 0 42px rgba(226, 194, 117, 0.32); }
 }
 
 @keyframes sheetUp {
@@ -1914,16 +2682,6 @@ h1 {
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
 }
 
 @media (min-width: 651px) {
@@ -1937,23 +2695,21 @@ h1 {
   }
 }
 
-@media (max-width: 820px) {
-  .home-shortcuts.three-col {
+@media (max-width: 780px) {
+  .home-shortcuts.three-col,
+  .install-features-grid,
+  .admin-ads-grid {
     grid-template-columns: 1fr;
-  }
-  .month-day {
-    min-height: 82px;
-    padding: 7px 6px;
   }
 }
 
 @media (max-width: 650px) {
   .public-header {
-    padding: 10px 14px;
+    padding: 10px 13px;
   }
   .public-header .logo {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
   }
   .public-header .brand strong {
     font-size: 16px;
@@ -1961,21 +2717,21 @@ h1 {
   .public-header .brand span {
     display: none;
   }
-  .public-actions {
-    gap: 6px;
-  }
   .public-actions .secondary-button,
   .public-actions .primary-button {
-    padding: 8px 11px;
-    font-size: 12px;
+    padding: 7px 10px;
+    font-size: 11.5px;
+  }
+  .public-shell {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
   .public-content {
-    width: min(100% - 24px, 1080px);
-    padding: 18px 0 112px;
+    width: min(100% - 22px, 980px);
+    padding: 14px 0 28px;
   }
   .public-tabs {
     position: fixed;
-    z-index: 8;
+    z-index: 10;
     bottom: calc(12px + env(safe-area-inset-bottom));
     inset-inline: 12px;
     display: grid;
@@ -1983,120 +2739,85 @@ h1 {
     gap: 4px;
     padding: 5px;
     margin: 0;
-    border-color: var(--gold-soft);
-    border-radius: 20px;
-    background: var(--surface-glass);
+    border: 1px solid var(--border-strong);
+    border-radius: 24px;
+    background-color: var(--surface-glass);
     box-shadow: var(--shadow-lg);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(18px);
   }
   .public-tabs button {
     flex-direction: column;
     gap: 3px;
     padding: 8px 2px;
+    font-size: 11px;
+    border-radius: 18px;
+  }
+  .hero-prayer-card {
+    padding: 16px 14px;
+    border-radius: 24px;
+  }
+  .hero-prayer-grid {
+    gap: 7px;
+  }
+  .hero-prayer-tile {
+    padding: 10px 8px;
+    gap: 5px;
+    border-radius: 14px;
+  }
+  .hero-prayer-icon {
+    width: 26px;
+    height: 26px;
+  }
+  .hero-prayer-meta span {
     font-size: 10.5px;
   }
-  .calendar-card {
-    padding: 18px 14px 15px;
-    border-radius: 22px;
+  .hero-prayer-meta b {
+    font-size: 12px;
   }
-  .prayer-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    padding-top: 14px;
-  }
-  .prayer {
-    padding: 10px 4px;
-    font-size: 11px;
-  }
-  .prayer b {
-    font-size: 12.5px;
-  }
-  .date-picker-row {
-    gap: 6px;
-  }
-  .selected-date-button {
-    min-width: 0;
-    flex: 1;
-  }
-  .selected-date-button strong {
-    font-size: 14.5px;
-  }
-  .date-step-button {
-    width: 38px;
-    height: 38px;
-    flex: none;
-  }
-  .month-calendar-wrap {
-    padding: 10px 8px;
-  }
-  .month-calendar {
-    gap: 4px;
-  }
-  .calendar-weekday {
-    font-size: 10px;
-    padding: 4px 1px;
-  }
-  .month-day {
-    min-height: 70px;
-    padding: 5px 4px;
-    border-radius: 10px;
-  }
-  .month-day-head {
+  .hero-adhkar-strip {
     flex-direction: column;
-    gap: 0;
   }
-  .month-day-number {
-    font-size: 13px;
-  }
-  .month-day-hijri {
-    font-size: 9px;
-  }
-  .month-day-times small {
-    font-size: 8.5px;
+  .hero-tasbih-chip {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px;
   }
   .wisdom-card {
-    align-items: stretch;
     flex-direction: column;
-    padding: 18px;
+    align-items: stretch;
   }
   .wisdom-actions .secondary-button {
     flex: 1;
   }
-  .quran-reader {
-    padding: 12px 14px 110px;
+  .quran-index-view {
+    padding: 14px 12px;
   }
-  .surah-banner {
-    grid-template-columns: 60px 1fr 60px;
+  .mushaf-ornate-frame {
+    padding: 16px 12px 24px;
+  }
+  .surah-banner.ornate {
+    grid-template-columns: 56px 1fr 56px;
     padding: 9px 10px;
   }
   .banner-badge {
-    width: 56px;
-    height: 56px;
+    width: 52px;
+    height: 52px;
   }
   .banner-badge b {
-    font-size: 16px;
+    font-size: 15px;
   }
-  .audio-fab {
-    bottom: calc(92px + env(safe-area-inset-bottom));
-    inset-inline-end: 16px;
-    width: 50px;
-    height: 50px;
-  }
-  .public-footer {
-    padding-bottom: calc(114px + env(safe-area-inset-bottom));
-  }
-  .setting-row {
+  .prayer-alert-row {
     flex-wrap: wrap;
   }
-  .theme-settings-box {
-    flex-direction: column;
-    align-items: stretch;
+  .alert-tri-toggle button {
+    padding: 6px 9px;
+    font-size: 11.5px;
   }
-  .theme-segmented,
-  .settings-city-select {
-    width: 100%;
+  .public-footer {
+    padding-bottom: 24px;
   }
-  .download-card {
-    padding: 22px 16px;
+  .install-showcase-card {
+    padding: 16px;
   }
 }

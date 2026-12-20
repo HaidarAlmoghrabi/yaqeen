@@ -20,9 +20,11 @@ export default function DownloadPage() {
   const [locale, setLocale] = useState<Locale>("ar");
   const [platform, setPlatform] = useState<Platform>("other");
   const [installPrompt, setInstallPrompt] = useState<InstallPrompt | null>(null);
+  const [isInstalled, setIsInstalled] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState("");
   const [message, setMessage] = useState("");
   const { dark, toggleTheme } = useThemeMode();
+  const isArabic = locale === "ar";
   const t = translations[locale];
   const themeToggleLabel = dark ? t.switchToLight : t.switchToDark;
 
@@ -38,21 +40,35 @@ export default function DownloadPage() {
           : "other",
     );
 
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    setIsInstalled(standalone);
+
     const onPromptAvailable = () => {
       if (window.__deferredPrompt) setInstallPrompt(window.__deferredPrompt);
     };
+    const onInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+    };
     window.addEventListener("yaqeen-install-prompt", onPromptAvailable);
+    window.addEventListener("appinstalled", onInstalled);
     onPromptAvailable();
-    return () => window.removeEventListener("yaqeen-install-prompt", onPromptAvailable);
+    return () => {
+      window.removeEventListener("yaqeen-install-prompt", onPromptAvailable);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
   }, []);
 
   async function installPwa() {
     if (!installPrompt) return;
     try {
       await installPrompt.prompt();
-      await installPrompt.userChoice;
+      const choice = await installPrompt.userChoice;
       window.__deferredPrompt = undefined;
       setInstallPrompt(null);
+      if (choice.outcome === "accepted") setIsInstalled(true);
     } catch {
       setMessage(t.installError);
     }
@@ -80,62 +96,114 @@ export default function DownloadPage() {
     }
   }
 
+  const features = isArabic
+    ? [
+        { icon: "۞", title: "المصحف المزخرف", desc: "114 سورة و30 جزءاً مع 5 قرّاء وعلامة قراءة" },
+        { icon: "🧭", title: "بوصلة القبلة", desc: "تحديد دقيق لاتجاه الكعبة عبر موقعك" },
+        { icon: "🕌", title: "مواقيت الصلاة", desc: "عدّاد مباشر وتنبيهات أذان دون إنترنت" },
+        { icon: "📿", title: "الأذكار والمسبحة", desc: "أذكار الصباح والمساء ومسبحة إلكترونية" },
+      ]
+    : [
+        { icon: "۞", title: "Ornate Mushaf", desc: "114 Surahs, 30 Ajza, 5 reciters & bookmarks" },
+        { icon: "🧭", title: "Live Qibla", desc: "Accurate Kaaba compass via GPS" },
+        { icon: "🕌", title: "Prayer Times", desc: "Live countdown & offline calculation" },
+        { icon: "📿", title: "Adhkar & Tasbih", desc: "Daily remembrance & digital counter" },
+      ];
+
   return (
-    <main className={`download-shell ${dark ? "dark" : "light"}`} dir={locale === "ar" ? "rtl" : "ltr"}>
-      <article className="download-card">
+    <main className={`download-shell ${dark ? "dark" : "light"}`} dir={isArabic ? "rtl" : "ltr"}>
+      <article className="install-showcase-card">
         <div className="download-header-bar">
           <Link href="/" className="secondary-button">
-            {t.backToApp}
+            {isArabic ? `→ ${t.backToApp}` : `← ${t.backToApp}`}
           </Link>
           <div className="download-controls">
             <ThemeToggleButton dark={dark} label={themeToggleLabel} compact onToggle={toggleTheme} />
-            <button type="button" className="language-button" onClick={() => setLocale(locale === "ar" ? "en" : "ar")}>
-              {locale === "ar" ? t.englishShort : t.arabicShort}
+            <button type="button" className="language-button" onClick={() => setLocale(isArabic ? "en" : "ar")}>
+              {isArabic ? t.englishShort : t.arabicShort}
             </button>
           </div>
         </div>
-        <Image src="/logo.png" width={112} height={112} alt={t.downloadPageTitle} className="download-logo app-icon-rounded" priority />
-        <h1>{t.downloadPageTitle}</h1>
-        <p>{t.downloadPageSubtitle}</p>
-        <div className="download-actions">
-          {platform === "android" && apkUrl && (
-            <a className="primary-button" href={apkUrl} download>{t.downloadApk}</a>
-          )}
-          {platform === "ios" && (
-            <section className="download-steps">
-              <h2>{t.installIos}</h2>
-              <p>{t.iosStepOne}</p>
-              <p>{t.iosStepTwo}</p>
-              <p>{t.iosStepThree}</p>
-            </section>
-          )}
-          {platform !== "ios" && (
-            <>
-              <button type="button" className="primary-button" onClick={() => void installPwa()} disabled={!installPrompt}>
-                {t.installPwa}
-              </button>
-              <p>{installPrompt ? t.installPwaHint : t.installHint}</p>
-            </>
-          )}
+
+        <div className="install-hero-arch">
+          <div className="install-icon-halo">
+            <Image src="/logo.png" width={116} height={116} alt={t.downloadPageTitle} className="app-icon-rounded" priority />
+          </div>
+          <span className="install-badge-pill">
+            {isArabic ? "تطبيق إسلامي متكامل • مجاني • يعمل دون إنترنت" : "Complete Islamic PWA • Free • Offline-ready"}
+          </span>
+          <h1>{t.downloadPageTitle}</h1>
+          <p>{isArabic ? "القرآن الكريم المزخرف، اتجاه القبلة، مواقيت الصلاة، والأذكار" : "Ornate Quran, Live Qibla, Prayer Times & Adhkar"}</p>
+
+          <div className="install-cta-stack">
+            {isInstalled ? (
+              <Link href="/" className="primary-button install-main-cta">
+                {isArabic ? "التطبيق مثبّت بالفعل — افتح يقين ✓" : "Already installed — Open Yaqeen ✓"}
+              </Link>
+            ) : (
+              <>
+                {platform === "android" && apkUrl && (
+                  <a className="primary-button install-main-cta" href={apkUrl} download>{t.downloadApk}</a>
+                )}
+                {platform !== "ios" && (
+                  <button
+                    type="button"
+                    className="primary-button install-main-cta"
+                    onClick={() => void installPwa()}
+                    disabled={!installPrompt}
+                  >
+                    {installPrompt
+                      ? `⬇ ${t.installPwa}`
+                      : isArabic ? "ثبّت من قائمة المتصفح (⋮ ← إضافة للشاشة الرئيسية)" : t.installHint}
+                  </button>
+                )}
+                {platform === "ios" && (
+                  <div className="ios-visual-steps">
+                    <h2>{t.installIos}</h2>
+                    <ol>
+                      <li><span>1</span><p>{t.iosStepOne}</p></li>
+                      <li><span>2</span><p>{t.iosStepTwo}</p></li>
+                      <li><span>3</span><p>{t.iosStepThree}</p></li>
+                    </ol>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
+
+        <div className="install-features-grid">
+          {features.map((feat) => (
+            <div className="install-feature-tile" key={feat.title}>
+              <span aria-hidden="true">{feat.icon}</span>
+              <div>
+                <strong>{feat.title}</strong>
+                <small>{feat.desc}</small>
+              </div>
+            </div>
+          ))}
+        </div>
+
         <section className="download-qr-card" aria-labelledby="download-qr-title">
-          <h2 id="download-qr-title">{t.downloadQr}</h2>
-          <p>{t.downloadQrHint}</p>
+          <div className="download-qr-copy">
+            <h2 id="download-qr-title">{t.downloadQr}</h2>
+            <p>{t.downloadQrHint}</p>
+          </div>
           {downloadUrl && (
             <div className="download-qr-frame">
-              <QRCodeSVG value={downloadUrl} size={208} level="M" includeMargin bgColor="#FBF8EE" fgColor="#08261F" aria-label={t.downloadQr} />
+              <QRCodeSVG value={downloadUrl} size={184} level="M" includeMargin bgColor="#FBF8EE" fgColor="#061A15" aria-label={t.downloadQr} />
             </div>
           )}
-          {downloadUrl && <code className="download-url">{downloadUrl}</code>}
           <div className="download-share-actions">
             <button type="button" className="secondary-button" onClick={() => void copyDownloadLink()} disabled={!downloadUrl}>
               {t.copyDownloadLink}
             </button>
-            <button type="button" className="secondary-button" onClick={() => void shareDownloadLink()} disabled={!downloadUrl}>
+            <button type="button" className="primary-button" onClick={() => void shareDownloadLink()} disabled={!downloadUrl}>
               {t.shareDownloadLink}
             </button>
           </div>
         </section>
+
         {message && <p className="download-message" role="status">{message}</p>}
       </article>
     </main>

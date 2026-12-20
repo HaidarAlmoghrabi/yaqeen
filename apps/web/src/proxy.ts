@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const publicRoutes = new Set(["/", "/download"]);
+const publicRoutes = new Set(["/", "/download", "/admin-ads"]);
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

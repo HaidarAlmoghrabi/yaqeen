@@ -1,12 +1,12 @@
 {
-  "name": "يقين — القرآن الكريم والروزنامة",
+  "name": "يقين — القرآن الكريم والقبلة ومواقيت الصلاة",
   "short_name": "يقين",
-  "description": "تطبيق يقين للقرآن الكريم، مواقيت الصلاة، والروزنامة الهجرية والميلادية",
+  "description": "تطبيق يقين للقرآن الكريم المزخرف، اتجاه القبلة، مواقيت الصلاة، والأذكار",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#08261F",
-  "theme_color": "#F6F3EB",
+  "background_color": "#061A15",
+  "theme_color": "#061A15",
   "lang": "ar",
   "dir": "rtl",
   "icons": [

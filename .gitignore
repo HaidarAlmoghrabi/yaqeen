@@ -3,6 +3,7 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+apps/web/data/
 .env
 .env.*
 !.env.example

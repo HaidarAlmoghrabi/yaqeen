@@ -12,7 +12,7 @@ function stripComments(source) {
     .replace(/\/\/.*$/gm, "");
 }
 
-test("Theme system never reads OS prefers-color-scheme and locks color-scheme per theme", async () => {
+test("Theme system never reads OS prefers-color-scheme and locks color-scheme + forced-color-adjust", async () => {
   const [hookSource, cssSource, layoutSource] = await Promise.all([
     readFile(resolve(appDir, "lib", "use-theme-mode.ts"), "utf8"),
     readFile(resolve(appDir, "globals.css"), "utf8"),
@@ -31,5 +31,7 @@ test("Theme system never reads OS prefers-color-scheme and locks color-scheme pe
   );
   assert.ok(cssSource.includes("color-scheme: only light"), "Light theme must enforce `only light`");
   assert.ok(cssSource.includes("color-scheme: only dark"), "Dark theme must enforce `only dark`");
-  assert.ok(layoutSource.includes("yaqeen:theme"), "Layout must initialize persisted Yaqeen theme before hydration");
+  assert.ok(cssSource.includes("forced-color-adjust: none"), "CSS must prevent OS forced color inversion");
+  assert.ok(layoutSource.includes("yaqeen:theme:v2"), "Layout must initialize persisted Yaqeen theme before hydration");
+  assert.ok(layoutSource.includes("darkreader-lock"), "Layout must declare darkreader-lock meta tag");
 });

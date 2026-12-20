@@ -1,0 +1,313 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { PrayerCity } from "./lib/prayer";
+import { angleDifference, calculateDistanceToKaabaKm, calculateQiblaDirection } from "./lib/qibla";
+
+type Props = {
+  city: PrayerCity;
+  isArabic: boolean;
+  onLocationResolved?: (coords: { latitude: number; longitude: number; label: string }) => void;
+};
+
+type DeviceOrientationWithWebkit = DeviceOrientationEvent & {
+  webkitCompassHeading?: number;
+};
+
+type DeviceOrientationEventCtor = typeof DeviceOrientationEvent & {
+  requestPermission?: () => Promise<"granted" | "denied">;
+};
+
+export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
+  const [coords, setCoords] = useState<{ latitude: number; longitude: number }>({
+    latitude: city.latitude,
+    longitude: city.longitude,
+  });
+  const [locationLabel, setLocationLabel] = useState(
+    isArabic ? `${city.nameAr}، ${city.countryAr}` : `${city.nameEn}, ${city.countryEn}`,
+  );
+  const [gpsActive, setGpsActive] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState("");
+  const [heading, setHeading] = useState<number | null>(null);
+  const [compassNeedsPermission, setCompassNeedsPermission] = useState(false);
+  const alignedRef = useRef(false);
+
+  const qiblaAngle = calculateQiblaDirection(coords.latitude, coords.longitude);
+  const distanceKm = calculateDistanceToKaabaKm(coords.latitude, coords.longitude);
+  const dialRotation = heading !== null ? -heading : 0;
+  const diff = heading !== null ? Math.abs(angleDifference(qiblaAngle, heading)) : null;
+  const isAligned = diff !== null && diff <= 6;
+
+  useEffect(() => {
+    if (!gpsActive) {
+      setCoords({ latitude: city.latitude, longitude: city.longitude });
+      setLocationLabel(isArabic ? `${city.nameAr}، ${city.countryAr}` : `${city.nameEn}, ${city.countryEn}`);
+    }
+  }, [city, gpsActive, isArabic]);
+
+  useEffect(() => {
+    if (isAligned && !alignedRef.current && typeof navigator !== "undefined" && "vibrate" in navigator) {
+      navigator.vibrate(35);
+    }
+    alignedRef.current = isAligned;
+  }, [isAligned]);
+
+  const requestLocation = useCallback(() => {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setLocationError(
+        isArabic
+          ? "المتصفح لا يدعم تحديد الموقع؛ تم استخدام إحداثيات المدينة المختارة."
+          : "Geolocation is unavailable; using selected city coordinates.",
+      );
+      return;
+    }
+    setLocating(true);
+    setLocationError("");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        const label = isArabic
+          ? `موقعك الحالي (${latitude.toFixed(3)}°، ${longitude.toFixed(3)}°)`
+          : `Your GPS (${latitude.toFixed(3)}°, ${longitude.toFixed(3)}°)`;
+        setCoords({ latitude, longitude });
+        setLocationLabel(label);
+        setGpsActive(true);
+        setLocating(false);
+        onLocationResolved?.({ latitude, longitude, label });
+      },
+      (error) => {
+        setLocating(false);
+        setLocationError(
+          error.code === error.PERMISSION_DENIED
+            ? isArabic
+              ? "لم يتم منح إذن الموقع؛ يتم حساب القبلة حسب المدينة المختارة. يمكنك منح الإذن ثم الضغط على تحديث."
+              : "Location permission denied; using selected city coordinates."
+            : isArabic
+              ? "تعذر تحديد موقعك بدقة الآن؛ يتم الحساب حسب المدينة المختارة."
+              : "Could not read GPS now; using selected city coordinates.",
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+    );
+  }, [isArabic, onLocationResolved]);
+
+  const attachOrientationListeners = useCallback(() => {
+    const handleOrientation = (event: Event) => {
+      const e = event as DeviceOrientationWithWebkit;
+      if (typeof e.webkitCompassHeading === "number" && !Number.isNaN(e.webkitCompassHeading)) {
+        setHeading(Math.round(e.webkitCompassHeading));
+        return;
+      }
+      if (typeof e.alpha === "number" && !Number.isNaN(e.alpha)) {
+        const compass = (360 - e.alpha) % 360;
+        setHeading(Math.round(compass));
+      }
+    };
+
+    window.addEventListener("deviceorientationabsolute", handleOrientation, true);
+    window.addEventListener("deviceorientation", handleOrientation, true);
+    return () => {
+      window.removeEventListener("deviceorientationabsolute", handleOrientation, true);
+      window.removeEventListener("deviceorientation", handleOrientation, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    requestLocation();
+    if (typeof window === "undefined" || typeof DeviceOrientationEvent === "undefined") return;
+    const ctor = DeviceOrientationEvent as DeviceOrientationEventCtor;
+    if (typeof ctor.requestPermission === "function") {
+      setCompassNeedsPermission(true);
+      return;
+    }
+    return attachOrientationListeners();
+  }, [attachOrientationListeners, requestLocation]);
+
+  async function enableIosCompass() {
+    const ctor = DeviceOrientationEvent as DeviceOrientationEventCtor;
+    if (typeof ctor.requestPermission !== "function") return;
+    try {
+      const result = await ctor.requestPermission();
+      if (result === "granted") {
+        setCompassNeedsPermission(false);
+        attachOrientationListeners();
+      }
+    } catch {
+      // Ignore permission rejection.
+    }
+  }
+
+  const ticks = Array.from({ length: 72 }, (_, idx) => idx * 5);
+  const degreeLabels = [
+    { deg: 0, text: "N", cardinal: true },
+    { deg: 30, text: "30", cardinal: false },
+    { deg: 60, text: "60", cardinal: false },
+    { deg: 90, text: "E", cardinal: true },
+    { deg: 120, text: "120", cardinal: false },
+    { deg: 150, text: "150", cardinal: false },
+    { deg: 180, text: "S", cardinal: true },
+    { deg: 210, text: "210", cardinal: false },
+    { deg: 240, text: "240", cardinal: false },
+    { deg: 270, text: "W", cardinal: true },
+    { deg: 300, text: "300", cardinal: false },
+    { deg: 330, text: "330", cardinal: false },
+  ];
+
+  const L = isArabic
+    ? {
+        title: "القبلة",
+        subtitle: "اتجاه الكعبة المشرفة بدقة عبر موقعك وبوصلة الجهاز",
+        qibla: "القبلة",
+        aligned: "أنت باتجاه القبلة تماماً ✓",
+        turnHint: "أدر هاتفك حتى تصبح الكعبة أسفل المؤشر الذهبي في الأعلى",
+        location: "الموقع",
+        refresh: "تحديث",
+        locating: "جارٍ التحديد…",
+        compassHeading: "اتجاه البوصلة",
+        distance: "المسافة إلى الكعبة",
+        km: "كم",
+        enableCompass: "تفعيل بوصلة الهاتف",
+        staticCompass: "حرّك الهاتف أفقياً لمعايرة البوصلة (أو اتّبع زاوية القبلة من الشمال)",
+      }
+    : {
+        title: "Qibla",
+        subtitle: "Exact Kaaba direction using GPS and device compass",
+        qibla: "Qibla",
+        aligned: "Aligned with Qibla ✓",
+        turnHint: "Rotate your phone until the Kaaba aligns with the golden top marker",
+        location: "Location",
+        refresh: "Refresh",
+        locating: "Locating…",
+        compassHeading: "Compass heading",
+        distance: "Distance to Kaaba",
+        km: "km",
+        enableCompass: "Enable compass sensor",
+        staticCompass: "Hold your phone flat to activate live compass (or follow angle from North)",
+      };
+
+  return (
+    <section className="qibla-panel section-enter">
+      <div className="qibla-head">
+        <div>
+          <h2>{L.title}</h2>
+          <p className="muted">{L.subtitle}</p>
+        </div>
+        {compassNeedsPermission && (
+          <button type="button" className="primary-button" onClick={() => void enableIosCompass()}>
+            {L.enableCompass}
+          </button>
+        )}
+      </div>
+
+      <div className={`qibla-compass-stage ${isAligned ? "aligned" : ""}`}>
+        <div className="qibla-top-pointer" aria-hidden="true">
+          <svg viewBox="0 0 28 24" width="26" height="22">
+            <path d="M14 2L25 22L14 17.5L3 22Z" fill="var(--gold)" stroke="var(--surface)" strokeWidth="1.4" />
+          </svg>
+        </div>
+
+        <svg
+          viewBox="0 0 320 320"
+          className="qibla-dial-svg"
+          role="img"
+          aria-label={`${L.qibla} ${Math.round(qiblaAngle)}°`}
+        >
+          <g transform={`rotate(${dialRotation} 160 160)`} className="qibla-rotating-group">
+            <circle cx="160" cy="160" r="144" className="dial-outer-ring" />
+            <circle cx="160" cy="160" r="126" className="dial-inner-ring" />
+
+            {ticks.map((deg) => {
+              const major = deg % 30 === 0;
+              const medium = deg % 15 === 0;
+              const r1 = major ? 127 : medium ? 132 : 137;
+              return (
+                <line
+                  key={deg}
+                  x1="160"
+                  y1={160 - 143}
+                  x2="160"
+                  y2={160 - r1}
+                  transform={`rotate(${deg} 160 160)`}
+                  className={major ? "dial-tick major" : "dial-tick"}
+                />
+              );
+            })}
+
+            {degreeLabels.map((item) => (
+              <text
+                key={item.deg}
+                x="160"
+                y={item.cardinal ? "49" : "53"}
+                textAnchor="middle"
+                transform={`rotate(${item.deg} 160 160)`}
+                className={item.cardinal ? "dial-cardinal" : "dial-degree"}
+              >
+                {item.text}
+              </text>
+            ))}
+
+            {/* Qibla Bearing Needle & Kaaba Icon */}
+            <g transform={`rotate(${qiblaAngle} 160 160)`}>
+              <line x1="160" y1="104" x2="160" y2="38" className="qibla-needle" />
+              <g transform="translate(146, 12)">
+                <rect x="2" y="4" width="24" height="22" rx="3" fill="#181611" stroke="#E4C05A" strokeWidth="1.8" />
+                <rect x="2" y="9" width="24" height="4" fill="#E4C05A" />
+                <rect x="11" y="16" width="6" height="10" rx="1" fill="#C4961E" />
+              </g>
+            </g>
+          </g>
+
+          {/* Center Readout Circle */}
+          <circle cx="160" cy="160" r="56" className={`dial-center ${isAligned ? "aligned" : ""}`} />
+          <text x="160" y="148" textAnchor="middle" className="dial-center-label">{L.qibla}</text>
+          <text x="160" y="179" textAnchor="middle" className="dial-center-value">{Math.round(qiblaAngle)}°</text>
+        </svg>
+
+        <p className={`qibla-status-pill ${isAligned ? "aligned" : ""}`}>
+          {isAligned ? L.aligned : heading !== null ? L.turnHint : L.staticCompass}
+        </p>
+      </div>
+
+      {locationError && <p className="qibla-warning">{locationError}</p>}
+
+      <div className="qibla-info-card">
+        <div className="qibla-info-row">
+          <div className="qibla-info-main">
+            <span className="qibla-info-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9">
+                <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z" />
+                <circle cx="12" cy="11" r="2.2" />
+              </svg>
+            </span>
+            <div>
+              <strong>{L.location}</strong>
+              <small>{locationLabel}</small>
+            </div>
+          </div>
+          <button type="button" className="secondary-button qibla-refresh-btn" onClick={requestLocation} disabled={locating}>
+            {locating ? L.locating : L.refresh}
+          </button>
+        </div>
+
+        <div className="qibla-info-row">
+          <div className="qibla-info-main">
+            <span className="qibla-info-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9">
+                <circle cx="12" cy="12" r="9" />
+                <polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5" fill="currentColor" />
+              </svg>
+            </span>
+            <div>
+              <strong>{L.compassHeading}</strong>
+              <small>{heading !== null ? `${heading}°` : `${Math.round(qiblaAngle)}° (${L.qibla})`}</small>
+            </div>
+          </div>
+          <span className="qibla-distance-badge">
+            {L.distance}: <b>{distanceKm.toLocaleString()} {L.km}</b>
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
