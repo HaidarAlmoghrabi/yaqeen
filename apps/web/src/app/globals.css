@@ -4023,7 +4023,194 @@ body[data-theme="light"],
 
 .shell.light .roznama-grid-rosette-start,
 .shell.light .roznama-grid-rosette-end {
-  opacity: 0.095;
+  opacity: 0.12;
+}
+
+/* ============================================================================
+   Damascene Golden Mosaic (موزاييك دمشقي ذهبي) — Rich Illuminated Filigree
+   ============================================================================ */
+
+.roznama-mosaic-grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.135;
+  pointer-events: none;
+}
+
+.shell.light .roznama-mosaic-grid {
+  opacity: 0.16;
+}
+
+.roznama-mosaic-ribbon {
+  position: absolute;
+  inset-inline: 0;
+  height: 11px;
+  pointer-events: none;
+  opacity: 0.72;
+  background-repeat: repeat-x;
+  background-size: 28px 11px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='11' viewBox='0 0 28 11' fill='none'%3E%3Cpath d='M0 5.5 L7 1 L14 5.5 L7 10 Z M14 5.5 L21 1 L28 5.5 L21 10 Z' stroke='%23E2C275' stroke-width='0.95' fill='%23E2C275' fill-opacity='0.14'/%3E%3Ccircle cx='7' cy='5.5' r='1.3' fill='%23E2C275'/%3E%3Ccircle cx='21' cy='5.5' r='1.3' fill='%23E2C275'/%3E%3C/svg%3E");
+}
+
+.shell.light .roznama-mosaic-ribbon {
+  opacity: 0.78;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='11' viewBox='0 0 28 11' fill='none'%3E%3Cpath d='M0 5.5 L7 1 L14 5.5 L7 10 Z M14 5.5 L21 1 L28 5.5 L21 10 Z' stroke='%23A87C18' stroke-width='0.95' fill='%23A87C18' fill-opacity='0.16'/%3E%3Ccircle cx='7' cy='5.5' r='1.3' fill='%23A87C18'/%3E%3Ccircle cx='21' cy='5.5' r='1.3' fill='%23A87C18'/%3E%3C/svg%3E");
+}
+
+.roznama-mosaic-top {
+  top: 0;
+  border-bottom: 1px solid var(--gold-soft);
+}
+
+.roznama-mosaic-bottom {
+  bottom: 0;
+  border-top: 1px solid var(--gold-soft);
+}
+
+.hero-spandrel {
+  position: absolute;
+  top: 11px;
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.shell.light .hero-spandrel {
+  opacity: 0.5;
+}
+
+.hero-spandrel-start {
+  inset-inline-start: 0;
+}
+
+[dir="rtl"] .hero-spandrel-start {
+  transform: scaleX(-1);
+}
+
+.hero-spandrel-end {
+  inset-inline-end: 0;
+}
+
+[dir="ltr"] .hero-spandrel-end {
+  transform: scaleX(-1);
+}
+
+/* Enrich Roznama card rosettes & subtle inner golden mosaic border on prayer tiles */
+.roznama-card .card-ornament-center {
+  opacity: 0.135;
+}
+
+.shell.light .roznama-card .card-ornament-center {
+  opacity: 0.155;
+}
+
+.prayer-tile {
+  overflow: hidden;
+}
+
+.prayer-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.11;
+  background-size: 36px 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36' fill='none'%3E%3Cpath d='M18 2 L34 18 L18 34 L2 18 Z' stroke='%23E2C275' stroke-width='0.75'/%3E%3Ccircle cx='18' cy='18' r='4.5' stroke='%23E2C275' stroke-width='0.65'/%3E%3C/svg%3E");
+}
+
+.shell.light .prayer-tile::after {
+  opacity: 0.13;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36' fill='none'%3E%3Cpath d='M18 2 L34 18 L18 34 L2 18 Z' stroke='%23A87C18' stroke-width='0.75'/%3E%3Ccircle cx='18' cy='18' r='4.5' stroke='%23A87C18' stroke-width='0.65'/%3E%3C/svg%3E");
+}
+
+.prayer-tile.active::after {
+  opacity: 0.2;
+}
+
+.prayer-tile > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Unified Golden Mosaic Crown Trim Across Header, Cards, Quran, Qibla & Settings */
+.public-header::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  pointer-events: none;
+  opacity: 0.65;
+  background-repeat: repeat-x;
+  background-size: 20px 3px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='3' viewBox='0 0 20 3' fill='none'%3E%3Cpath d='M0 1.5 L5 0.3 L10 1.5 L5 2.7 Z M10 1.5 L15 0.3 L20 1.5 L15 2.7 Z' fill='%23E2C275'/%3E%3C/svg%3E");
+}
+
+.shell.light .public-header::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='3' viewBox='0 0 20 3' fill='none'%3E%3Cpath d='M0 1.5 L5 0.3 L10 1.5 L5 2.7 Z M10 1.5 L15 0.3 L20 1.5 L15 2.7 Z' fill='%23A87C18'/%3E%3C/svg%3E");
+}
+
+.khatma-card::before,
+.wisdom-card::before,
+.quran-audio-dock::before,
+.qibla-compass-stage::before,
+.settings-card::before,
+.install-showcase-card::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 7px;
+  pointer-events: none;
+  opacity: 0.58;
+  z-index: 2;
+  background-repeat: repeat-x;
+  background-size: 24px 7px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='7' viewBox='0 0 24 7' fill='none'%3E%3Cpath d='M0 3.5 L6 0.6 L12 3.5 L6 6.4 Z M12 3.5 L18 0.6 L24 3.5 L18 6.4 Z' stroke='%23E2C275' stroke-width='0.75' fill='%23E2C275' fill-opacity='0.14'/%3E%3C/svg%3E");
+}
+
+.shell.light .khatma-card::before,
+.shell.light .wisdom-card::before,
+.shell.light .quran-audio-dock::before,
+.shell.light .qibla-compass-stage::before,
+.shell.light .settings-card::before,
+.download-shell.light .install-showcase-card::before {
+  opacity: 0.66;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='7' viewBox='0 0 24 7' fill='none'%3E%3Cpath d='M0 3.5 L6 0.6 L12 3.5 L6 6.4 Z M12 3.5 L18 0.6 L24 3.5 L18 6.4 Z' stroke='%23A87C18' stroke-width='0.75' fill='%23A87C18' fill-opacity='0.16'/%3E%3C/svg%3E");
+}
+
+.settings-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.qibla-compass-stage::after,
+.mushaf-ornate-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.08;
+  z-index: 0;
+  background-size: 48px 48px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48' fill='none'%3E%3Cpath d='M0 24 Q12 12 24 0 Q36 12 48 24 Q36 36 24 48 Q12 36 0 24 Z' stroke='%23E2C275' stroke-width='0.85'/%3E%3Ccircle cx='24' cy='24' r='4' stroke='%23E2C275' stroke-width='0.7'/%3E%3C/svg%3E");
+}
+
+.shell.light .qibla-compass-stage::after,
+.shell.light .mushaf-ornate-frame::before {
+  opacity: 0.1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48' fill='none'%3E%3Cpath d='M0 24 Q12 12 24 0 Q36 12 48 24 Q36 36 24 48 Q12 36 0 24 Z' stroke='%23A87C18' stroke-width='0.85'/%3E%3Ccircle cx='24' cy='24' r='4' stroke='%23A87C18' stroke-width='0.7'/%3E%3C/svg%3E");
+}
+
+.mushaf-ornate-frame {
+  position: relative;
+  overflow: hidden;
+}
+
+.mushaf-ornate-frame > * {
+  position: relative;
+  z-index: 1;
 }
 
 .ambient-motes {

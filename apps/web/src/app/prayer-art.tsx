@@ -154,18 +154,72 @@ export function CardRosetteOrnament({
 }
 
 /**
- * Decorative Islamic mosque arch, swaying hanging lanterns, and signature geometric
- * rosettes woven gracefully inside the Roznama & Prayer Times hero card.
+ * Decorative Damascene golden mosaic lattice, illuminated corner spandrels,
+ * swaying golden lanterns, and signature geometric rosettes inside the
+ * Roznama & Prayer Times hero card (zero stars).
  */
 export function IslamicHeroAtmosphere() {
   return (
     <div className="roznama-atmosphere" aria-hidden="true">
+      {/* Full-card fine Damascene Golden Mosaic (Interlocking Arabesque Arches) */}
+      <svg className="roznama-mosaic-grid" width="100%" height="100%" preserveAspectRatio="none">
+        <defs>
+          <pattern id="yaqeen-damascene-mosaic" width="56" height="56" patternUnits="userSpaceOnUse">
+            {/* Interlocking scalloped Damascene arches & gilded diamond-petal mosaic (no stars) */}
+            <path
+              d="M0 28 Q14 14 28 0 Q42 14 56 28 Q42 42 28 56 Q14 42 0 28 Z"
+              fill="none"
+              stroke="var(--gold)"
+              strokeWidth="0.95"
+            />
+            <path
+              d="M28 8 C36 16 36 40 28 48 C20 40 20 16 28 8 Z"
+              fill="none"
+              stroke="var(--gold)"
+              strokeWidth="0.7"
+              opacity="0.75"
+            />
+            <path
+              d="M8 28 C16 20 40 20 48 28 C40 36 16 36 8 28 Z"
+              fill="none"
+              stroke="var(--gold)"
+              strokeWidth="0.7"
+              opacity="0.75"
+            />
+            <circle cx="28" cy="28" r="3.2" fill="none" stroke="var(--gold)" strokeWidth="0.8" />
+            <circle cx="0" cy="0" r="4" fill="none" stroke="var(--gold)" strokeWidth="0.7" />
+            <circle cx="56" cy="0" r="4" fill="none" stroke="var(--gold)" strokeWidth="0.7" />
+            <circle cx="0" cy="56" r="4" fill="none" stroke="var(--gold)" strokeWidth="0.7" />
+            <circle cx="56" cy="56" r="4" fill="none" stroke="var(--gold)" strokeWidth="0.7" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#yaqeen-damascene-mosaic)" />
+      </svg>
+
+      {/* Top Illuminated Golden Mosaic Cornice Strip */}
+      <div className="roznama-mosaic-ribbon roznama-mosaic-top" />
+      <div className="roznama-mosaic-ribbon roznama-mosaic-bottom" />
+
+      {/* Ornate Golden Corner Spandrels (Top-Start & Top-End) */}
+      <svg className="hero-spandrel hero-spandrel-start" viewBox="0 0 88 88" width="74" height="74" fill="none">
+        <path d="M2 2 H78 C52 10 26 30 14 78 V2 Z" stroke="var(--gold)" strokeWidth="1.2" fill="var(--gold)" fillOpacity="0.08" />
+        <path d="M10 10 H58 C38 18 22 34 14 58 V10 Z" stroke="var(--gold)" strokeWidth="0.9" />
+        <circle cx="24" cy="24" r="5" stroke="var(--gold)" strokeWidth="1" />
+        <circle cx="24" cy="24" r="2" fill="var(--gold)" opacity="0.6" />
+      </svg>
+      <svg className="hero-spandrel hero-spandrel-end" viewBox="0 0 88 88" width="74" height="74" fill="none">
+        <path d="M2 2 H78 C52 10 26 30 14 78 V2 Z" stroke="var(--gold)" strokeWidth="1.2" fill="var(--gold)" fillOpacity="0.08" />
+        <path d="M10 10 H58 C38 18 22 34 14 58 V10 Z" stroke="var(--gold)" strokeWidth="0.9" />
+        <circle cx="24" cy="24" r="5" stroke="var(--gold)" strokeWidth="1" />
+        <circle cx="24" cy="24" r="2" fill="var(--gold)" opacity="0.6" />
+      </svg>
+
       {/* Central rotating sacred geometric rosette watermark behind the day & date */}
-      <CardRosetteOrnament position="center" size={236} className="roznama-center-rosette" />
+      <CardRosetteOrnament position="center" size={244} className="roznama-center-rosette" />
 
       {/* Mirrored corner geometric rosettes framing the 3x2 prayer grid */}
-      <CardRosetteOrnament position="corner-start" size={168} className="roznama-grid-rosette-start" />
-      <CardRosetteOrnament position="corner-end" size={168} className="roznama-grid-rosette-end" />
+      <CardRosetteOrnament position="corner-start" size={178} className="roznama-grid-rosette-start" />
+      <CardRosetteOrnament position="corner-end" size={178} className="roznama-grid-rosette-end" />
 
       {/* Subtle Left & Right Hanging Islamic Lanterns */}
       <svg className="hero-lantern hero-lantern-start" viewBox="0 0 44 96" width="38" height="82" fill="none">
