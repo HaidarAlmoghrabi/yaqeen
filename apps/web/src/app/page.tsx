@@ -24,6 +24,7 @@ import { QuranSection, type QuranBookmark } from "./quran-section";
 import { AdhkarModal } from "./adhkar-modal";
 import { KhatmaCard } from "./khatma-card";
 import { ShareCardModal } from "./share-card-modal";
+import { PermissionsModal } from "./permissions-modal";
 import { ThemeSegmentedControl, ThemeToggleButton } from "./theme-toggle";
 
 type Locale = "ar" | "en";
@@ -46,13 +47,55 @@ const ALL_PRAYERS: PrayerKey[] = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", 
 const DEFAULT_ALERTS: AlertPreferences = {
   notifications: false,
   voice: "haram",
-  modes: { fajr: "sound", dhuhr: "vibrate", asr: "vibrate", maghrib: "sound", isha: "vibrate" },
+  modes: { fajr: "sound", dhuhr: "sound", asr: "sound", maghrib: "sound", isha: "sound" },
 };
 
 const CITY_STORAGE_KEY = "yaqeen:city";
 const ALERTS_STORAGE_KEY = "yaqeen:prayer-alerts:v2";
 const BOOKMARK_STORAGE_KEY = "yaqeen:quran:bookmark";
 const LEGACY_BOOKMARK_KEY = "al-maher:quran:bookmark";
+const PERMISSIONS_SEEN_KEY = "yaqeen:permissions:seen:v1";
+
+function findNearestCityId(latitude: number, longitude: number): string {
+  let best = DEFAULT_CITY;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (const candidate of PRAYER_CITIES) {
+    const dist = (candidate.latitude - latitude) ** 2 + (candidate.longitude - longitude) ** 2;
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = candidate;
+    }
+  }
+  return best.id;
+}
+
+async function dispatchSystemNotification(title: string, body: string, withVibrate: boolean): Promise<void> {
+  if (typeof window === "undefined" || !("Notification" in window) || Notification.permission !== "granted") {
+    return;
+  }
+  try {
+    if ("serviceWorker" in navigator) {
+      const reg = await navigator.serviceWorker.ready;
+      const options: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = {
+        body,
+        icon: "/icon-192.png?v=4",
+        badge: "/icon-192.png?v=4",
+        tag: "yaqeen-prayer-alert",
+        renotify: true,
+        ...(withVibrate ? { vibrate: [300, 150, 300, 150, 300] } : {}),
+      };
+      await reg.showNotification(title, options);
+      return;
+    }
+  } catch {
+    // Fall through to desktop Notification constructor.
+  }
+  try {
+    new Notification(title, { body, icon: "/icon-192.png?v=4" });
+  } catch {
+    // Ignore on browsers that require ServiceWorkerRegistration.showNotification.
+  }
+}
 
 function dayOfYear(date: Date) {
   const start = Date.UTC(date.getUTCFullYear(), 0, 0);
@@ -183,6 +226,12 @@ export default function YaqeenHome() {
   // Shareable Image Card Studio modal
   const [shareCard, setShareCard] = useState<{ eyebrow: string; text: string; subtitle: string } | null>(null);
 
+  // First-launch permissions onboarding & live Adhan alert banner
+  const [showPermissionsModal, setShowPermissionsModal] = useState(false);
+  const [activePrayerAlert, setActivePrayerAlert] = useState<string | null>(null);
+  const adhanAudioRef = useRef<HTMLAudioElement>(null);
+  const audioUnlockedRef = useRef(false);
+
   // Announcements state
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>(DEFAULT_ANNOUNCEMENTS);
   const [showAllAds, setShowAllAds] = useState(false);
@@ -239,6 +288,10 @@ export default function YaqeenHome() {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
 
     try {
+      if (!localStorage.getItem(PERMISSIONS_SEEN_KEY)) {
+        setShowPermissionsModal(true);
+      }
+
       const savedCity = localStorage.getItem(CITY_STORAGE_KEY);
       if (savedCity) setCityId(getCityById(savedCity).id);
 
@@ -336,33 +389,152 @@ export default function YaqeenHome() {
     }
   }, []);
 
+  const unlockAdhanAudio = useCallback(async () => {
+    const audio = adhanAudioRef.current;
+    if (!audio || audioUnlockedRef.current) return true;
+    try {
+      audio.src = `/audio/adhan_${alerts.voice}.mp3`;
+      audio.muted = true;
+      await audio.play();
+      audio.pause();
+      audio.currentTime = 0;
+      audio.muted = false;
+      audioUnlockedRef.current = true;
+      return true;
+    } catch {
+      audio.muted = false;
+      return false;
+    }
+  }, [alerts.voice]);
+
+  // Silently unlock audio on the user's first tap anywhere in the app
+  useEffect(() => {
+    const onFirstTap = () => {
+      void unlockAdhanAudio();
+    };
+    window.addEventListener("pointerdown", onFirstTap, { once: true, passive: true });
+    return () => window.removeEventListener("pointerdown", onFirstTap);
+  }, [unlockAdhanAudio]);
+
+  const triggerPrayerAlert = useCallback(
+    async (prayerLabel: string, mode: PrayerAlertMode, voice: string, notify: boolean) => {
+      setActivePrayerAlert(prayerLabel);
+
+      if (mode === "vibrate" || mode === "sound") {
+        try {
+          if ("vibrate" in navigator) {
+            navigator.vibrate([320, 160, 320, 160, 320]);
+          }
+        } catch {
+          // Ignore vibration errors on unsupported devices.
+        }
+      }
+
+      if (notify) {
+        await dispatchSystemNotification(
+          `${tRef.current.prayerAlertNotice}: ${prayerLabel}`,
+          `${tRef.current.title} — ${prayerLabel}`,
+          mode !== "none",
+        );
+      }
+
+      if (mode === "sound") {
+        const audio = adhanAudioRef.current;
+        try {
+          if (audio) {
+            audio.muted = false;
+            audio.src = `/audio/adhan_${voice}.mp3`;
+            audio.currentTime = 0;
+            await audio.play();
+          } else {
+            const fallback = new Audio(`/audio/adhan_${voice}.mp3`);
+            await fallback.play();
+          }
+        } catch {
+          setMessage(tRef.current.browserAudioNotice);
+        }
+      }
+    },
+    [],
+  );
+
+  function stopAdhanAudio() {
+    const audio = adhanAudioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    setActivePrayerAlert(null);
+  }
+
   useEffect(() => {
     const checkPrayerTime = () => {
       const date = new Date();
       const day = getPrayerDay(date, city);
+      const nowMs = date.getTime();
       for (const prayer of ALERT_PRAYERS) {
         const mode = alerts.modes[prayer] ?? "none";
         if (mode === "none") continue;
-        const time = day[prayer];
-        if (time.getHours() !== date.getHours() || time.getMinutes() !== date.getMinutes()) continue;
+        const prayerMs = day[prayer].getTime();
+        const elapsed = nowMs - prayerMs;
+        if (elapsed < 0 || elapsed >= 60_000) continue;
         const marker = `${date.toLocaleDateString("en-CA", { timeZone: city.timeZone })}:${city.id}:${prayer}`;
         if (localStorage.getItem("yaqeen:last-prayer-alert") === marker) continue;
         localStorage.setItem("yaqeen:last-prayer-alert", marker);
-        if (alerts.notifications && "Notification" in window && Notification.permission === "granted") {
-          new Notification(`${tRef.current.prayerAlertNotice}: ${labels[prayer]}`);
-        }
-        if (mode === "vibrate" && "vibrate" in navigator) {
-          navigator.vibrate([220, 120, 220]);
-        } else if (mode === "sound") {
-          const sound = new Audio(`/audio/adhan_${alerts.voice}.mp3`);
-          void sound.play().catch(() => {});
-        }
+        void triggerPrayerAlert(labels[prayer], mode, alerts.voice, alerts.notifications);
       }
     };
-    const timer = window.setInterval(checkPrayerTime, 15_000);
+    const timer = window.setInterval(checkPrayerTime, 5_000);
     checkPrayerTime();
     return () => window.clearInterval(timer);
-  }, [alerts, city, labels]);
+  }, [alerts, city, labels, triggerPrayerAlert]);
+
+  async function activatePermissionsFromModal() {
+    const audioOk = await unlockAdhanAudio();
+    let notifOk = false;
+    if ("Notification" in window) {
+      try {
+        const perm = await Notification.requestPermission();
+        notifOk = perm === "granted";
+        persistAlerts({ ...alerts, notifications: notifOk });
+      } catch {
+        notifOk = false;
+      }
+    }
+    let locationOk = false;
+    if ("geolocation" in navigator) {
+      locationOk = await new Promise<boolean>((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            changeCity(findNearestCityId(pos.coords.latitude, pos.coords.longitude));
+            resolve(true);
+          },
+          () => resolve(false),
+          { enableHighAccuracy: true, timeout: 8_000, maximumAge: 60_000 },
+        );
+      });
+    }
+    try {
+      if ("vibrate" in navigator) navigator.vibrate(40);
+    } catch {
+      // Ignore vibration errors.
+    }
+    setMessage(
+      isArabic
+        ? "تم تفعيل إعدادات الأذان والموقع بنجاح ✓"
+        : "Adhan & location permissions configured ✓",
+    );
+    return { locationOk, notifOk, audioOk };
+  }
+
+  function dismissPermissionsModal() {
+    setShowPermissionsModal(false);
+    try {
+      localStorage.setItem(PERMISSIONS_SEEN_KEY, "1");
+    } catch {
+      // Ignore storage errors.
+    }
+  }
 
   async function installPwa() {
     if (!installPrompt) return;
@@ -566,6 +738,18 @@ export default function YaqeenHome() {
             </button>
           ))}
         </nav>
+
+        {activePrayerAlert && (
+          <div className="adhan-live-banner" role="alert">
+            <div>
+              <strong>🕌 {isArabic ? `حان الآن موعد أذان ${activePrayerAlert}` : `Time for ${activePrayerAlert} prayer`}</strong>
+              <small>{isArabic ? city.nameAr : city.nameEn}</small>
+            </div>
+            <button type="button" className="primary-button" onClick={stopAdhanAudio}>
+              {isArabic ? "إيقاف الأذان" : "Stop Adhan"}
+            </button>
+          </div>
+        )}
 
         {message && (
           <div className="notice" role="status">
@@ -975,6 +1159,22 @@ export default function YaqeenHome() {
                   </button>
                 </div>
               </div>
+              <div className="settings-test-row">
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() => void triggerPrayerAlert(labels[nextPrayer.key], "sound", alerts.voice, alerts.notifications)}
+                >
+                  {isArabic ? "تجربة تنبيه الأذان والاهتزاز الآن" : "Test Adhan, Vibration & Notification"}
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => setShowPermissionsModal(true)}
+                >
+                  {isArabic ? "إعادة طلب أذونات الأذان والموقع" : "Re-open Permissions Prompt"}
+                </button>
+              </div>
               <p className="muted settings-footnote">{t.browserAudioNotice}</p>
             </div>
 
@@ -1099,6 +1299,15 @@ export default function YaqeenHome() {
         initialMode={adhkarMode}
         isArabic={isArabic}
         onClose={() => setAdhkarOpen(false)}
+      />
+
+      <audio ref={adhanAudioRef} preload="auto" hidden onEnded={() => setActivePrayerAlert(null)} />
+
+      <PermissionsModal
+        open={showPermissionsModal}
+        isArabic={isArabic}
+        onActivateAll={activatePermissionsFromModal}
+        onDismiss={dismissPermissionsModal}
       />
 
       <ShareCardModal

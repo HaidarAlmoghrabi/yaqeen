@@ -409,6 +409,104 @@ a {
   outline-offset: 2px;
 }
 
+.adhan-live-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  border: 1.5px solid var(--gold);
+  border-radius: 18px;
+  background-color: var(--gold-bg-strong);
+  box-shadow: var(--shadow-gold);
+}
+
+.adhan-live-banner strong {
+  display: block;
+  color: var(--heading);
+  font-size: 15.5px;
+}
+
+.adhan-live-banner small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.settings-test-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.permissions-modal {
+  width: min(100%, 440px);
+  text-align: center;
+}
+
+.permissions-hero {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.permissions-hero h2 {
+  margin: 4px 0 0;
+  font-size: 21px;
+  color: var(--heading);
+}
+
+.permissions-hero p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.permissions-list {
+  display: grid;
+  gap: 10px;
+  text-align: start;
+}
+
+.permission-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background-color: var(--surface2);
+}
+
+.permission-icon {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.permission-item strong {
+  display: block;
+  color: var(--heading);
+  font-size: 14px;
+}
+
+.permission-item small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+  line-height: 1.5;
+}
+
+.permissions-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.permissions-actions button {
+  width: 100%;
+}
+
 .notice {
   border: 1px solid var(--gold);
   border-radius: 14px;
