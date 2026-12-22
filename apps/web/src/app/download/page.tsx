@@ -32,7 +32,7 @@ export default function DownloadPage() {
 
   useEffect(() => {
     const userAgent = navigator.userAgent;
-    setDownloadUrl(`${window.location.origin}/download?v=5`);
+    setDownloadUrl(`${window.location.origin}/download`);
     setPlatform(
       /android/i.test(userAgent)
         ? "android"
@@ -100,25 +100,30 @@ export default function DownloadPage() {
 
   const features = isArabic
     ? [
-        { icon: "۞", title: "المصحف المزخرف", desc: "114 سورة و30 جزءاً مع 5 قرّاء وعلامة قراءة" },
-        { icon: "🧭", title: "بوصلة القبلة", desc: "تحديد دقيق لاتجاه الكعبة عبر موقعك" },
-        { icon: "🕌", title: "مواقيت الصلاة", desc: "عدّاد مباشر وتنبيهات أذان دون إنترنت" },
-        { icon: "📿", title: "الأذكار والمسبحة", desc: "أذكار الصباح والمساء ومسبحة إلكترونية" },
+        { icon: "۞", title: "المصحف المزخرف", desc: "114 سورة و30 جزءاً مع 5 قرّاء" },
+        { icon: "🧭", title: "بوصلة القبلة", desc: "تحديد دقيق لاتجاه الكعبة" },
+        { icon: "🕌", title: "مواقيت الصلاة", desc: "روزنامة وأذان دون إنترنت" },
+        { icon: "📿", title: "الأذكار والمسبحة", desc: "حصن المسلم ومسبحة رقمية" },
       ]
     : [
-        { icon: "۞", title: "Ornate Mushaf", desc: "114 Surahs, 30 Ajza, 5 reciters & bookmarks" },
+        { icon: "۞", title: "Ornate Mushaf", desc: "114 Surahs, 30 Ajza & 5 reciters" },
         { icon: "🧭", title: "Live Qibla", desc: "Accurate Kaaba compass via GPS" },
-        { icon: "🕌", title: "Prayer Times", desc: "Live countdown & offline calculation" },
-        { icon: "📿", title: "Adhkar & Tasbih", desc: "Daily remembrance & digital counter" },
+        { icon: "🕌", title: "Prayer Times", desc: "Offline calendar & Adhan alerts" },
+        { icon: "📿", title: "Adhkar & Tasbih", desc: "Daily remembrance & counter" },
       ];
+
+  const metaChips = isArabic
+    ? ["الإصدار v2.3.1", "خفيف وسريع", "مجاني تماماً"]
+    : ["Version v2.3.1", "Fast & Light", "100% Free"];
 
   return (
     <main className={`download-shell ${dark ? "dark" : "light"}`} dir={isArabic ? "rtl" : "ltr"}>
       <article className="install-showcase-card ornament-surface">
-        <CardRosetteOrnament position="corner-start" size={172} />
-        <CardRosetteOrnament position="corner-end" size={172} />
+        <CardRosetteOrnament position="corner-start" size={160} />
+        <CardRosetteOrnament position="corner-end" size={160} />
+
         <div className="download-header-bar">
-          <Link href="/" className="secondary-button">
+          <Link href="/" className="secondary-button download-back-btn">
             {isArabic ? `→ ${t.backToApp}` : `← ${t.backToApp}`}
           </Link>
           <div className="download-controls">
@@ -129,33 +134,56 @@ export default function DownloadPage() {
           </div>
         </div>
 
-        <div className="install-hero-arch">
-          <div className="install-icon-halo">
-            <Image src="/yaqeen-emblem-512.png" width={116} height={116} alt={t.downloadPageTitle} className="app-icon-rounded" priority />
+        <section className="install-hero-arch">
+          <div className="install-icon-glow">
+            <Image
+              src="/yaqeen-emblem-512.png"
+              width={96}
+              height={96}
+              alt={t.downloadPageTitle}
+              className="app-icon-rounded install-app-logo"
+              priority
+            />
           </div>
+
           <span className="install-badge-pill">
-            {isArabic ? "تطبيق إسلامي متكامل • مجاني • يعمل دون إنترنت" : "Complete Islamic PWA • Free • Offline-ready"}
+            {isArabic ? "التطبيق الرسمي • يعمل دون إنترنت" : "Official App • Works Offline"}
           </span>
-          <h1>{t.downloadPageTitle}</h1>
-          <p>{isArabic ? "القرآن الكريم المزخرف، اتجاه القبلة، مواقيت الصلاة، والأذكار" : "Ornate Quran, Live Qibla, Prayer Times & Adhkar"}</p>
+
+          <h1 className="install-hero-title">{t.downloadPageTitle}</h1>
+          <p className="install-hero-subtitle">
+            {isArabic
+              ? "القرآن الكريم المزخرف، الروزنامة الهجرية، بوصلة القبلة، ومواقيت الصلاة في تطبيق واحد أنيق."
+              : "Ornate Noble Quran, Hijri calendar, Qibla compass, and prayer times in one refined app."}
+          </p>
 
           <div className="install-cta-stack">
             {isInstalled ? (
               <Link href="/" className="primary-button install-main-cta">
-                {isArabic ? "التطبيق مثبّت بالفعل — افتح يقين ✓" : "Already installed — Open Yaqeen ✓"}
+                <span className="install-cta-label">
+                  {isArabic ? "التطبيق مثبّت بالفعل — افتح يقين ✓" : "Already installed — Open Yaqeen ✓"}
+                </span>
               </Link>
             ) : (
               <>
                 {platform !== "ios" && apkUrl && (
                   <>
                     <a className="primary-button install-main-cta" href={apkUrl} download="yaqeen.apk">
-                      ⬇ {isArabic ? "تحميل تطبيق يقين للأندرويد (APK)" : "Download Yaqeen Android App (APK)"}
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5" />
+                        <path d="M4 19h16" />
+                      </svg>
+                      <span className="install-cta-label">
+                        {isArabic ? "تحميل تطبيق يقين للأندرويد (APK)" : "Download Yaqeen for Android (APK)"}
+                      </span>
                     </a>
-                    <small className="muted">
-                      {isArabic
-                        ? "بعد التحميل خلال ثانية، اضغط «فتح» ثم «تثبيت» ليظهر يقين على شاشتك الرئيسية (0.8 ميجا • ألوان ثابتة 100%)."
-                        : "After the 1-second download, tap “Open” then “Install” (0.8 MB • 100% locked colors)."}
-                    </small>
+                    <div className="install-meta-chips" aria-label={isArabic ? "مزايا النسخة" : "Release highlights"}>
+                      {metaChips.map((chip) => (
+                        <span key={chip} className="install-meta-chip">
+                          <span aria-hidden="true">✓</span> {chip}
+                        </span>
+                      ))}
+                    </div>
                   </>
                 )}
                 {platform !== "ios" && installPrompt && (
@@ -172,8 +200,8 @@ export default function DownloadPage() {
                     <h2>{t.installIos}</h2>
                     <small className="muted">
                       {isArabic
-                        ? "ملاحظة للآيفون: نظام iOS لا ينزّل ملفات APK، بل يُثبّت التطبيق مباشرة من متصفح Safari عبر «إضافة إلى الشاشة الرئيسية»."
-                        : "iPhone note: iOS installs Yaqeen directly from Safari via “Add to Home Screen” (no APK file needed)."}
+                        ? "ملاحظة للآيفون: ثبّت التطبيق مباشرة من متصفح Safari عبر «إضافة إلى الشاشة الرئيسية»."
+                        : "iPhone note: Install directly from Safari via “Add to Home Screen”."}
                     </small>
                     <ol>
                       <li><span>1</span><p>{t.iosStepOne}</p></li>
@@ -181,19 +209,21 @@ export default function DownloadPage() {
                       <li><span>3</span><p>{t.iosStepThree}</p></li>
                     </ol>
                     <Link href="/?preview=1" className="primary-button install-main-cta">
-                      {isArabic ? "تشغيل التطبيق الآن في Safari" : "Launch Yaqeen Now in Safari"}
+                      <span className="install-cta-label">
+                        {isArabic ? "تشغيل التطبيق الآن في Safari" : "Launch Yaqeen Now in Safari"}
+                      </span>
                     </Link>
                   </div>
                 )}
               </>
             )}
           </div>
-        </div>
+        </section>
 
-        <div className="install-features-grid">
+        <div className="install-features-grid compact-two-col">
           {features.map((feat) => (
             <div className="install-feature-tile" key={feat.title}>
-              <span aria-hidden="true">{feat.icon}</span>
+              <span className="install-feature-icon" aria-hidden="true">{feat.icon}</span>
               <div>
                 <strong>{feat.title}</strong>
                 <small>{feat.desc}</small>
@@ -209,7 +239,7 @@ export default function DownloadPage() {
           </div>
           {downloadUrl && (
             <div className="download-qr-frame">
-              <QRCodeSVG value={downloadUrl} size={184} level="M" includeMargin bgColor="#FBF8EE" fgColor="#061A15" aria-label={t.downloadQr} />
+              <QRCodeSVG value={downloadUrl} size={160} level="M" includeMargin bgColor="#FBF8EE" fgColor="#061A15" aria-label={t.downloadQr} />
             </div>
           )}
           <div className="download-share-actions">

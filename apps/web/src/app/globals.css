@@ -3462,16 +3462,16 @@ body[data-theme="light"],
 .download-shell {
   display: grid;
   place-items: center;
-  padding: calc(20px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom));
+  padding: calc(16px + env(safe-area-inset-top)) 14px calc(36px + env(safe-area-inset-bottom));
 }
 
 .install-showcase-card {
-  width: min(100%, 640px);
+  width: min(100%, 600px);
   display: grid;
-  gap: 20px;
-  padding: 24px;
+  gap: 16px;
+  padding: 18px;
   border: 1px solid var(--border-strong);
-  border-radius: 30px;
+  border-radius: 28px;
   background-color: var(--surface);
   box-shadow: var(--shadow-lg);
   animation: cardEnter 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -3482,6 +3482,11 @@ body[data-theme="light"],
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.download-back-btn {
+  padding: 8px 14px;
+  font-size: 13px;
 }
 
 .download-controls {
@@ -3495,56 +3500,136 @@ body[data-theme="light"],
   justify-items: center;
   gap: 12px;
   text-align: center;
-  padding: 30px 20px 26px;
-  border: 1.5px solid var(--gold-soft);
-  border-radius: 26px;
+  padding: 28px 18px 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 24px;
   background: var(--hero-bg);
 }
 
-.install-icon-halo {
-  padding: 12px;
-  border-radius: 30px;
-  border: 1.5px solid var(--gold-soft);
-  background-color: var(--gold-bg);
-  box-shadow: var(--shadow-gold);
+.install-icon-glow {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border-radius: 28px;
+  background: radial-gradient(circle, rgba(226, 194, 117, 0.28) 0%, rgba(226, 194, 117, 0) 70%);
+}
+
+.install-app-logo {
+  border-radius: 24px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), 0 0 0 1.5px var(--gold-soft);
 }
 
 .install-badge-pill {
   padding: 5px 14px;
   border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background-color: var(--surface2);
+  border: 1px solid var(--gold-soft);
+  background-color: var(--gold-bg);
   color: var(--gold);
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
-.install-hero-arch h1 {
+.install-hero-title {
   margin: 0;
-  font-size: clamp(28px, 6vw, 38px);
-  color: var(--heading);
+  font-family: var(--font-quran), "Amiri", serif;
+  font-size: clamp(38px, 9vw, 48px);
+  line-height: 1.1;
+  color: var(--gold);
 }
 
-.install-hero-arch > p {
+.install-hero-subtitle {
   margin: 0;
-  max-width: 44ch;
+  max-width: 38ch;
   color: var(--muted);
-  font-size: 14.5px;
+  font-size: 14px;
+  line-height: 1.65;
 }
 
 .install-cta-stack {
   width: 100%;
   display: grid;
-  gap: 10px;
+  gap: 12px;
   margin-top: 6px;
 }
 
 .install-main-cta {
   width: 100%;
-  padding: 14px 18px;
-  font-size: 15px;
-  white-space: normal;
+  min-height: 54px;
+  padding: 13px 18px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 15.5px;
+  font-weight: 800;
+  text-decoration: none;
   text-align: center;
+  box-shadow: 0 8px 24px rgba(198, 158, 59, 0.28);
+}
+
+.download-shell.dark .install-main-cta.primary-button {
+  color: #14120A !important;
+}
+
+.download-shell.dark .install-main-cta.primary-button svg,
+.download-shell.dark .install-main-cta.primary-button .install-cta-label {
+  color: #14120A !important;
+  stroke: #14120A;
+}
+
+.download-shell.light .install-main-cta.primary-button {
+  color: #FFFFFF !important;
+}
+
+.download-shell.light .install-main-cta.primary-button svg,
+.download-shell.light .install-main-cta.primary-button .install-cta-label {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF;
+}
+
+.install-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.install-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background-color: var(--surface2);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.install-meta-chip span {
+  color: var(--gold);
+}
+
+.install-features-grid.compact-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.install-feature-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background-color: var(--gold-bg);
+  border: 1px solid var(--border-strong);
+  font-size: 18px;
 }
 
 .ios-visual-steps {
@@ -4828,7 +4913,6 @@ body[data-theme="light"],
 
 @media (max-width: 780px) {
   .home-shortcuts.three-col,
-  .install-features-grid,
   .admin-ads-grid {
     grid-template-columns: 1fr;
   }
