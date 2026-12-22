@@ -5,12 +5,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SYRIA_ZONES, getSyriaZoneById, isInsideSyriaBounds } from "../../lib/syria-zones";
 import {
   dbDeletePresenceUser,
-  dbInsertRoutePoint,
   dbListPresenceUsers,
-  dbQueryRoutePoints,
   dbUpsertPresenceUser,
   isSupabaseConfigured,
-  type StoredRoutePoint,
 } from "../../lib/supabase-store";
 
 export const dynamic = "force-dynamic";
@@ -28,38 +25,9 @@ export type PresenceUser = {
 };
 
 const DATA_FILE = join(process.cwd(), "data", "presence.json");
-const SETTINGS_FILE = join(process.cwd(), "data", "presence-settings.json");
 const ONLINE_WINDOW_MS = 2 * 60_000; // <= 2 minutes: green (online)
 const RECENT_WINDOW_MS = 24 * 60 * 60_000; // <= 24 hours: yellow (recent); > 24h: red (inactive)
 const MAX_USERS = 500;
-let showRouteToggleCache: boolean | null = null;
-
-async function readShowRouteToggle(): Promise<boolean> {
-  if (showRouteToggleCache !== null) return showRouteToggleCache;
-  try {
-    const raw = await readFile(SETTINGS_FILE, "utf8");
-    const parsed = JSON.parse(raw) as { showRouteToggle?: boolean };
-    showRouteToggleCache = parsed.showRouteToggle === true;
-  } catch {
-    showRouteToggleCache = false;
-  }
-  return showRouteToggleCache;
-}
-
-async function writeShowRouteToggle(value: boolean): Promise<void> {
-  showRouteToggleCache = value;
-  try {
-    await mkdir(dirname(SETTINGS_FILE), { recursive: true });
-    await writeFile(SETTINGS_FILE, JSON.stringify({ showRouteToggle: value }), "utf8");
-  } catch {
-    // Keep in-memory setting if disk is read-only.
-  }
-}
-
-export async function GET() {
-  const showRouteToggle = await readShowRouteToggle();
-  return NextResponse.json({ showRouteToggle }, { headers: { "Cache-Control": "no-store" } });
-}
 
 function computePresenceStatus(lastSeenAt: number, now: number): "online" | "recent" | "inactive" {
   const diff = now - lastSeenAt;
@@ -95,25 +63,6 @@ function recordAuthFailure(ip: string): void {
 }
 
 let memoryCache: Map<string, PresenceUser> | null = null;
-const memoryRouteCache = new Map<string, StoredRoutePoint[]>();
-const MAX_ROUTE_POINTS_PER_USER = 500;
-
-function recordRoutePointInMemory(point: StoredRoutePoint): boolean {
-  const list = memoryRouteCache.get(point.userId) ?? [];
-  const last = list[list.length - 1];
-  if (last) {
-    const distSq = (last.lat - point.lat) ** 2 + (last.lon - point.lon) ** 2;
-    if (distSq < 0.0002 ** 2 && point.recordedAt - last.recordedAt < 120_000) {
-      return false; // Skip near-duplicate stationary point within 2 min
-    }
-  }
-  list.push(point);
-  if (list.length > MAX_ROUTE_POINTS_PER_USER) {
-    list.splice(0, list.length - MAX_ROUTE_POINTS_PER_USER);
-  }
-  memoryRouteCache.set(point.userId, list);
-  return true;
-}
 
 function getAdminSecret(): string {
   return (process.env.ADMIN_ADS_PASSWORD ?? "yaqeen2026").trim();
@@ -192,11 +141,6 @@ export async function POST(request: NextRequest) {
     lat?: number;
     lon?: number;
     hasGps?: boolean;
-    shareRoute?: boolean;
-    userId?: string;
-    fromMs?: number;
-    toMs?: number;
-    showRouteToggle?: boolean;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -231,27 +175,8 @@ export async function POST(request: NextRequest) {
     const onlineCount = items.filter((i) => i.status === "online").length;
     const recentCount = items.filter((i) => i.status === "recent").length;
     const inactiveCount = items.filter((i) => i.status === "inactive").length;
-    const showRouteToggle = await readShowRouteToggle();
     return NextResponse.json(
-      { items, totalCount: items.length, onlineCount, recentCount, inactiveCount, showRouteToggle, serverTime: now, persistent: dbItems !== null },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-  }
-
-  // Admin action: show/hide the opt-in route-sharing toggle in user Settings
-  if (body.action === "set-route-toggle") {
-    if (isRateLimited(ip)) {
-      return NextResponse.json({ error: "محاولات كثيرة، يرجى الانتظار 15 دقيقة" }, { status: 429 });
-    }
-    if (!verifyPasswordValue(body.password ?? "")) {
-      recordAuthFailure(ip);
-      return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
-    }
-    failedAuthMap.delete(ip);
-    const nextValue = body.showRouteToggle === true;
-    await writeShowRouteToggle(nextValue);
-    return NextResponse.json(
-      { ok: true, showRouteToggle: nextValue },
+      { items, totalCount: items.length, onlineCount, recentCount, inactiveCount, serverTime: now, persistent: dbItems !== null },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
@@ -300,38 +225,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Admin action: query opt-in distribution vehicle route points for a time range
-  if (body.action === "route") {
-    if (isRateLimited(ip)) {
-      return NextResponse.json({ error: "محاولات كثيرة، يرجى الانتظار 15 دقيقة" }, { status: 429 });
-    }
-    if (!verifyPasswordValue(body.password ?? "")) {
-      recordAuthFailure(ip);
-      return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
-    }
-    failedAuthMap.delete(ip);
-    const targetUserId = (body.userId ?? body.id ?? "").trim();
-    if (!targetUserId) {
-      return NextResponse.json({ error: "معرّف المستخدم مفقود" }, { status: 400 });
-    }
-    const fromMs = typeof body.fromMs === "number" && Number.isFinite(body.fromMs) ? body.fromMs : undefined;
-    const toMs = typeof body.toMs === "number" && Number.isFinite(body.toMs) ? body.toMs : undefined;
-
-    const dbPoints = isSupabaseConfigured()
-      ? await dbQueryRoutePoints(targetUserId, fromMs, toMs)
-      : null;
-    const fallbackPoints = (memoryRouteCache.get(targetUserId) ?? []).filter((pt) => {
-      if (fromMs !== undefined && pt.recordedAt < fromMs) return false;
-      if (toMs !== undefined && pt.recordedAt > toMs) return false;
-      return true;
-    });
-    const points = dbPoints ?? fallbackPoints;
-    return NextResponse.json(
-      { ok: true, points, count: points.length },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-  }
-
   // Public user registration / live heartbeat
   const id = (body.id ?? "").trim().slice(0, 64);
   const firstName = (body.firstName ?? "").trim().slice(0, 60);
@@ -376,21 +269,6 @@ export async function POST(request: NextRequest) {
   void persistUsers(users);
   if (isSupabaseConfigured()) {
     await dbUpsertPresenceUser({ ...record, hasGps });
-  }
-
-  // Only record route history when the driver/volunteer explicitly opted in (shareRoute === true) and has real GPS
-  if (body.shareRoute === true && hasGps) {
-    const point: StoredRoutePoint = {
-      userId: id,
-      userName: `${firstName} ${lastName}`.trim(),
-      lat,
-      lon,
-      recordedAt: record.lastSeenAt,
-    };
-    const isNew = recordRoutePointInMemory(point);
-    if (isNew && isSupabaseConfigured()) {
-      await dbInsertRoutePoint(point);
-    }
   }
   return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }

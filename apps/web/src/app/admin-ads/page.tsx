@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { AnnouncementItem } from "../lib/announcements";
 import { useThemeMode } from "../lib/use-theme-mode";
 import { ThemeToggleButton } from "../theme-toggle";
-import { SyriaLiveMap, type MapUserItem, type RoutePointItem } from "./syria-map";
+import { SyriaLiveMap, type MapUserItem } from "./syria-map";
 
 const PASS_STORAGE_KEY = "yaqeen:ads-admin-pass";
 
@@ -54,7 +54,6 @@ export default function AdminAdsPage() {
   const [mapUsers, setMapUsers] = useState<MapUserItem[]>([]);
   const [mapServerTime, setMapServerTime] = useState<number>(0);
   const [mapLoading, setMapLoading] = useState(false);
-  const [showRouteToggle, setShowRouteToggle] = useState(false);
 
   const loadPresenceMap = useCallback(async (pwd: string) => {
     const trimmed = pwd.trim();
@@ -68,46 +67,15 @@ export default function AdminAdsPage() {
         body: JSON.stringify({ action: "list", password: trimmed }),
       });
       if (!res.ok) return;
-      const data = (await res.json()) as {
-        items?: MapUserItem[];
-        serverTime?: number;
-        showRouteToggle?: boolean;
-      };
+      const data = (await res.json()) as { items?: MapUserItem[]; serverTime?: number };
       setMapUsers(data.items ?? []);
       setMapServerTime(data.serverTime ?? Date.now());
-      if (typeof data.showRouteToggle === "boolean") {
-        setShowRouteToggle(data.showRouteToggle);
-      }
     } catch {
       // Ignore network errors while polling map.
     } finally {
       setMapLoading(false);
     }
   }, []);
-
-  const toggleRouteVisibility = useCallback(async () => {
-    const trimmed = password.trim();
-    if (!trimmed) return;
-    const next = !showRouteToggle;
-    setMapLoading(true);
-    try {
-      const res = await fetch("/api/presence", {
-        method: "POST",
-        cache: "no-store",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "set-route-toggle", password: trimmed, showRouteToggle: next }),
-      });
-      if (!res.ok) return;
-      const data = (await res.json()) as { showRouteToggle?: boolean };
-      if (typeof data.showRouteToggle === "boolean") {
-        setShowRouteToggle(data.showRouteToggle);
-      }
-    } catch {
-      // Ignore network errors.
-    } finally {
-      setMapLoading(false);
-    }
-  }, [password, showRouteToggle]);
 
   const deleteMapUser = useCallback(async (id: string) => {
     const trimmed = password.trim();
@@ -128,24 +96,6 @@ export default function AdminAdsPage() {
       // Ignore network errors while deleting.
     } finally {
       setMapLoading(false);
-    }
-  }, [password]);
-
-  const loadUserRoute = useCallback(async (userId: string, fromMs?: number, toMs?: number): Promise<RoutePointItem[]> => {
-    const trimmed = password.trim();
-    if (!trimmed || !userId) return [];
-    try {
-      const res = await fetch("/api/presence", {
-        method: "POST",
-        cache: "no-store",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "route", password: trimmed, userId, fromMs, toMs }),
-      });
-      if (!res.ok) return [];
-      const data = (await res.json()) as { points?: RoutePointItem[] };
-      return data.points ?? [];
-    } catch {
-      return [];
     }
   }, [password]);
 
@@ -388,31 +338,12 @@ export default function AdminAdsPage() {
                     تسجيل الخروج
                   </button>
                 </div>
-                <div className="pre-prayer-setting-row">
-                  <div>
-                    <strong>إظهار زر «مشاركة مسار التوزيع» في الإعدادات</strong>
-                    <small>
-                      عند الإغلاق يُخفى الزر عن عامة المستخدمين؛ وعند الفتح يظهر ليتمكّن السائقون من تفعيل مشاركة المسار.
-                    </small>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={showRouteToggle}
-                    className={`pre-prayer-switch ${showRouteToggle ? "on" : ""}`}
-                    disabled={mapLoading}
-                    onClick={() => void toggleRouteVisibility()}
-                  >
-                    {showRouteToggle ? "ظاهر ✓" : "مخفي"}
-                  </button>
-                </div>
                 <SyriaLiveMap
                   users={mapUsers}
                   serverTime={mapServerTime}
                   loading={mapLoading}
                   onRefresh={() => void loadPresenceMap(password)}
                   onDeleteUser={(id) => void deleteMapUser(id)}
-                  onLoadRoute={loadUserRoute}
                 />
               </section>
             ) : (

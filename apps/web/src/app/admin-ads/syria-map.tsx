@@ -37,14 +37,6 @@ function getStatusMeta(status: "online" | "recent" | "inactive", lastSeenAt: num
   return { label: `غائب منذ مدة (${formatRelativeTime(lastSeenAt, serverTime)})`, color: "#dc2626" };
 }
 
-export type RoutePointItem = {
-  userId: string;
-  userName: string;
-  lat: number;
-  lon: number;
-  recordedAt: number;
-};
-
 type TileMode = "hybrid" | "osm" | "esri_streets";
 
 const TILE_LAYERS: Record<
@@ -136,30 +128,24 @@ export function SyriaLiveMap({
   serverTime,
   onRefresh,
   onDeleteUser,
-  onLoadRoute,
   loading,
 }: {
   users: MapUserItem[];
   serverTime: number;
   onRefresh: () => void;
   onDeleteUser: (id: string) => void;
-  onLoadRoute: (userId: string, fromMs?: number, toMs?: number) => Promise<RoutePointItem[]>;
   loading: boolean;
 }) {
   const [selectedZoneId, setSelectedZoneId] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [tileMode, setTileMode] = useState<TileMode>("hybrid");
-  const [routePoints, setRoutePoints] = useState<RoutePointItem[]>([]);
-  const [routeLoading, setRouteLoading] = useState(false);
-  const [routeRange, setRouteRange] = useState<"none" | "24h" | "7d" | "all">("none");
   const mapElRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletTypes.Map | null>(null);
   const leafletRef = useRef<typeof LeafletTypes | null>(null);
   const tileLayerRef = useRef<LeafletTypes.TileLayer | null>(null);
   const overlayLayerRef = useRef<LeafletTypes.TileLayer | null>(null);
   const markersLayerRef = useRef<LeafletTypes.LayerGroup | null>(null);
-  const routeLayerRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const markerMapRef = useRef<Map<string, LeafletTypes.Marker>>(new Map());
 
   const filteredUsers = useMemo(() => {
@@ -224,7 +210,6 @@ export function SyriaLiveMap({
       }
 
       markersLayerRef.current = L.layerGroup().addTo(map);
-      routeLayerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
 
       window.setTimeout(() => map.invalidateSize(), 150);
@@ -238,7 +223,6 @@ export function SyriaLiveMap({
         tileLayerRef.current = null;
         overlayLayerRef.current = null;
         markersLayerRef.current = null;
-        routeLayerRef.current = null;
       }
     };
   }, []);
@@ -317,73 +301,6 @@ export function SyriaLiveMap({
     }
     markerMapRef.current = nextMap;
   }, [filteredUsers, exactCoords, selectedUserId, serverTime]);
-
-  // Draw route polyline for opted-in distribution team driver
-  useEffect(() => {
-    const L = leafletRef.current;
-    const layer = routeLayerRef.current;
-    const map = mapRef.current;
-    if (!L || !layer || !map) return;
-    layer.clearLayers();
-    if (routePoints.length === 0) return;
-
-    const latLngs = routePoints.map((pt) => [pt.lat, pt.lon] as [number, number]);
-    if (latLngs.length >= 2) {
-      L.polyline(latLngs, {
-        color: "#e2c275",
-        weight: 4,
-        opacity: 0.92,
-        dashArray: "8 6",
-      }).addTo(layer);
-    }
-
-    const first = routePoints[0];
-    const last = routePoints[routePoints.length - 1];
-    L.circleMarker([first.lat, first.lon], {
-      radius: 7,
-      color: "#ffffff",
-      weight: 2,
-      fillColor: "#3b82f6",
-      fillOpacity: 1,
-    })
-      .bindPopup(`<div dir="rtl" style="font-family:Cairo,sans-serif;"><strong>بداية المسار</strong><br/>${formatExactTime(first.recordedAt)}</div>`)
-      .addTo(layer);
-
-    if (last !== first) {
-      L.circleMarker([last.lat, last.lon], {
-        radius: 8,
-        color: "#ffffff",
-        weight: 2,
-        fillColor: "#10b981",
-        fillOpacity: 1,
-      })
-        .bindPopup(`<div dir="rtl" style="font-family:Cairo,sans-serif;"><strong>نهاية المسار</strong><br/>${formatExactTime(last.recordedAt)}</div>`)
-        .addTo(layer);
-    }
-
-    if (latLngs.length >= 2) {
-      map.fitBounds(L.latLngBounds(latLngs), { padding: [36, 36], maxZoom: 16 });
-    }
-  }, [routePoints]);
-
-  async function handleShowRoute(userId: string, range: "24h" | "7d" | "all") {
-    setRouteRange(range);
-    setRouteLoading(true);
-    const now = Date.now();
-    const fromMs =
-      range === "24h" ? now - 24 * 60 * 60_000 : range === "7d" ? now - 7 * 24 * 60 * 60_000 : undefined;
-    try {
-      const pts = await onLoadRoute(userId, fromMs, now);
-      setRoutePoints(pts);
-    } finally {
-      setRouteLoading(false);
-    }
-  }
-
-  function handleClearRoute() {
-    setRouteRange("none");
-    setRoutePoints([]);
-  }
 
   function handleSelectZone(zoneId: string) {
     setSelectedZoneId(zoneId);
@@ -504,7 +421,7 @@ export function SyriaLiveMap({
                 {getStatusMeta(getUserStatus(selectedUser, serverTime), selectedUser.lastSeenAt, serverTime).label}
                 {` (${formatExactTime(selectedUser.lastSeenAt)})`}
               </small>
-              <div className="syria-selected-actions" style={{ flexWrap: "wrap" }}>
+              <div className="syria-selected-actions">
                 <a
                   href={`https://www.google.com/maps?q=${selectedUser.lat.toFixed(6)},${selectedUser.lon.toFixed(6)}`}
                   target="_blank"
@@ -515,40 +432,11 @@ export function SyriaLiveMap({
                 </a>
                 <button
                   type="button"
-                  className="secondary-button"
-                  style={{ padding: "4px 8px", fontSize: "11px" }}
-                  disabled={routeLoading}
-                  onClick={() => void handleShowRoute(selectedUser.id, "24h")}
-                >
-                  {routeLoading ? "…" : "المسار (24س)"}
-                </button>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  style={{ padding: "4px 8px", fontSize: "11px" }}
-                  disabled={routeLoading}
-                  onClick={() => void handleShowRoute(selectedUser.id, "7d")}
-                >
-                  7 أيام
-                </button>
-                {routeRange !== "none" && (
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    style={{ padding: "4px 8px", fontSize: "11px" }}
-                    onClick={handleClearRoute}
-                  >
-                    مسح ({routePoints.length})
-                  </button>
-                )}
-                <button
-                  type="button"
                   className="syria-delete-btn"
                   disabled={loading}
                   onClick={() => {
                     onDeleteUser(selectedUser.id);
                     setSelectedUserId(null);
-                    handleClearRoute();
                   }}
                 >
                   حذف

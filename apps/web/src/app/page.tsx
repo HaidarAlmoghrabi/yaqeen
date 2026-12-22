@@ -329,27 +329,14 @@ export default function YaqeenHome() {
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [showProfileModal, setShowProfileModal] = useState(false);
-  const [shareRouteEnabled, setShareRouteEnabled] = useState(false);
-  const [showRouteToggle, setShowRouteToggle] = useState(false);
   const [appUpdate, setAppUpdate] = useState<{
     versionName: string;
     apkUrl: string;
     notes: string;
   } | null>(null);
 
-  // Load saved user profile + opt-in route toggle + admin visibility flag
+  // Load saved user profile (first name, last name, Syrian zone) or prompt on first entry
   useEffect(() => {
-    try {
-      setShareRouteEnabled(localStorage.getItem("yaqeen:share-route") === "1");
-    } catch {}
-    void fetch("/api/presence", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { showRouteToggle?: boolean } | null) => {
-        if (data && typeof data.showRouteToggle === "boolean") {
-          setShowRouteToggle(data.showRouteToggle);
-        }
-      })
-      .catch(() => {});
     try {
       const raw = localStorage.getItem("yaqeen:user-profile");
       if (raw) {
@@ -405,7 +392,6 @@ export default function YaqeenHome() {
           firstName: userProfile.firstName,
           lastName: userProfile.lastName,
           zoneId: userProfile.zoneId,
-          shareRoute: shareRouteEnabled,
           ...(cachedCoords ?? {}),
         }),
       }).catch(() => {});
@@ -433,7 +419,7 @@ export default function YaqeenHome() {
         navigator.geolocation.clearWatch(watchId);
       }
     };
-  }, [userProfile, shareRouteEnabled]);
+  }, [userProfile]);
 
   const handleSaveProfile = useCallback((profile: UserProfile) => {
     try {
@@ -2012,39 +1998,6 @@ export default function YaqeenHome() {
                   {isArabic ? "تعديل الاسم" : "Edit Name"}
                 </button>
               </div>
-              {showRouteToggle && (
-                <div className="pre-prayer-setting-row">
-                  <div>
-                    <strong>
-                      {isArabic
-                        ? "مشاركة مسار التوزيع (لفريق المركبات فقط)"
-                        : "Share Distribution Route (Team Vehicles Only)"}
-                    </strong>
-                    <small>
-                      {isArabic
-                        ? "اختياري ومغلق افتراضياً — فعّله فقط إذا كنت ضمن فريق توزيع الروزنامات والمساعدات لتسجيل مسارك لإدارة الحملة."
-                        : "Optional and off by default — enable only if you are part of the charity distribution team."}
-                    </small>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={shareRouteEnabled}
-                    className={`pre-prayer-switch ${shareRouteEnabled ? "on" : ""}`}
-                    onClick={() => {
-                      const next = !shareRouteEnabled;
-                      setShareRouteEnabled(next);
-                      try {
-                        localStorage.setItem("yaqeen:share-route", next ? "1" : "0");
-                      } catch {}
-                    }}
-                  >
-                    {shareRouteEnabled
-                      ? isArabic ? "مفعّل ✓" : "Active ✓"
-                      : isArabic ? "مغلق" : "Off"}
-                  </button>
-                </div>
-              )}
             </div>
 
             {/* Appearance Card */}
