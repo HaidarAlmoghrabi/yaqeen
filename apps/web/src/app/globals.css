@@ -1080,10 +1080,10 @@ a {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 6px;
-  padding: 14px 8px 13px;
+  gap: 4px;
+  padding: 10px 6px 9px;
   border: 1px solid rgba(226, 194, 117, 0.18);
-  border-radius: 20px;
+  border-radius: 18px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 100%);
   background-color: var(--tile-bg);
   color: var(--text);
@@ -1131,10 +1131,11 @@ a {
 
 .prayer-next-tag {
   position: absolute;
-  top: 6px;
+  top: -9px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 2px 9px;
+  z-index: 2;
+  padding: 1.5px 9px;
   border-radius: 999px;
   background: var(--btn-primary-bg);
   color: var(--btn-primary-text);
@@ -1146,7 +1147,6 @@ a {
 }
 
 .prayer-tile.active {
-  padding-top: 26px;
   border: 1.5px solid var(--gold);
   background: radial-gradient(circle at 50% 0%, rgba(226, 194, 117, 0.22) 0%, rgba(226, 194, 117, 0.04) 72%);
   background-color: var(--tile-active-bg);
@@ -5012,13 +5012,14 @@ body[data-theme="light"],
 }
 
 .prayer-tile {
-  overflow: hidden;
+  overflow: visible;
 }
 
 .prayer-tile::after {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   pointer-events: none;
   opacity: 0.11;
   background-size: 36px 36px;
@@ -5034,7 +5035,7 @@ body[data-theme="light"],
   opacity: 0.2;
 }
 
-.prayer-tile > * {
+.prayer-tile > *:not(.prayer-next-tag) {
   position: relative;
   z-index: 1;
 }
@@ -5438,9 +5439,9 @@ body[data-theme="light"],
     padding: 10px 10px 12px;
   }
   .prayer-tile {
-    padding: 10px 6px 10px;
-    border-radius: 16px;
-    gap: 4px;
+    padding: 9px 5px 8px;
+    border-radius: 15px;
+    gap: 3px;
   }
   .home-shortcuts.two-col button {
     padding: 12px 12px;
