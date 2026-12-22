@@ -54,6 +54,7 @@ export default function AdminAdsPage() {
   const [mapUsers, setMapUsers] = useState<MapUserItem[]>([]);
   const [mapServerTime, setMapServerTime] = useState<number>(0);
   const [mapLoading, setMapLoading] = useState(false);
+  const [showRouteToggle, setShowRouteToggle] = useState(false);
 
   const loadPresenceMap = useCallback(async (pwd: string) => {
     const trimmed = pwd.trim();
@@ -67,15 +68,46 @@ export default function AdminAdsPage() {
         body: JSON.stringify({ action: "list", password: trimmed }),
       });
       if (!res.ok) return;
-      const data = (await res.json()) as { items?: MapUserItem[]; serverTime?: number };
+      const data = (await res.json()) as {
+        items?: MapUserItem[];
+        serverTime?: number;
+        showRouteToggle?: boolean;
+      };
       setMapUsers(data.items ?? []);
       setMapServerTime(data.serverTime ?? Date.now());
+      if (typeof data.showRouteToggle === "boolean") {
+        setShowRouteToggle(data.showRouteToggle);
+      }
     } catch {
       // Ignore network errors while polling map.
     } finally {
       setMapLoading(false);
     }
   }, []);
+
+  const toggleRouteVisibility = useCallback(async () => {
+    const trimmed = password.trim();
+    if (!trimmed) return;
+    const next = !showRouteToggle;
+    setMapLoading(true);
+    try {
+      const res = await fetch("/api/presence", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "set-route-toggle", password: trimmed, showRouteToggle: next }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { showRouteToggle?: boolean };
+      if (typeof data.showRouteToggle === "boolean") {
+        setShowRouteToggle(data.showRouteToggle);
+      }
+    } catch {
+      // Ignore network errors.
+    } finally {
+      setMapLoading(false);
+    }
+  }, [password, showRouteToggle]);
 
   const deleteMapUser = useCallback(async (id: string) => {
     const trimmed = password.trim();
@@ -354,6 +386,24 @@ export default function AdminAdsPage() {
                   <h1>خريطة سوريا — التتبع اللحظي</h1>
                   <button type="button" className="secondary-button" onClick={handleLogout}>
                     تسجيل الخروج
+                  </button>
+                </div>
+                <div className="pre-prayer-setting-row">
+                  <div>
+                    <strong>إظهار زر «مشاركة مسار التوزيع» في الإعدادات</strong>
+                    <small>
+                      عند الإغلاق يُخفى الزر عن عامة المستخدمين؛ وعند الفتح يظهر ليتمكّن السائقون من تفعيل مشاركة المسار.
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showRouteToggle}
+                    className={`pre-prayer-switch ${showRouteToggle ? "on" : ""}`}
+                    disabled={mapLoading}
+                    onClick={() => void toggleRouteVisibility()}
+                  >
+                    {showRouteToggle ? "ظاهر ✓" : "مخفي"}
                   </button>
                 </div>
                 <SyriaLiveMap

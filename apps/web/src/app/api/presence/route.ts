@@ -28,9 +28,38 @@ export type PresenceUser = {
 };
 
 const DATA_FILE = join(process.cwd(), "data", "presence.json");
+const SETTINGS_FILE = join(process.cwd(), "data", "presence-settings.json");
 const ONLINE_WINDOW_MS = 2 * 60_000; // <= 2 minutes: green (online)
 const RECENT_WINDOW_MS = 24 * 60 * 60_000; // <= 24 hours: yellow (recent); > 24h: red (inactive)
 const MAX_USERS = 500;
+let showRouteToggleCache: boolean | null = null;
+
+async function readShowRouteToggle(): Promise<boolean> {
+  if (showRouteToggleCache !== null) return showRouteToggleCache;
+  try {
+    const raw = await readFile(SETTINGS_FILE, "utf8");
+    const parsed = JSON.parse(raw) as { showRouteToggle?: boolean };
+    showRouteToggleCache = parsed.showRouteToggle === true;
+  } catch {
+    showRouteToggleCache = false;
+  }
+  return showRouteToggleCache;
+}
+
+async function writeShowRouteToggle(value: boolean): Promise<void> {
+  showRouteToggleCache = value;
+  try {
+    await mkdir(dirname(SETTINGS_FILE), { recursive: true });
+    await writeFile(SETTINGS_FILE, JSON.stringify({ showRouteToggle: value }), "utf8");
+  } catch {
+    // Keep in-memory setting if disk is read-only.
+  }
+}
+
+export async function GET() {
+  const showRouteToggle = await readShowRouteToggle();
+  return NextResponse.json({ showRouteToggle }, { headers: { "Cache-Control": "no-store" } });
+}
 
 function computePresenceStatus(lastSeenAt: number, now: number): "online" | "recent" | "inactive" {
   const diff = now - lastSeenAt;
@@ -167,6 +196,7 @@ export async function POST(request: NextRequest) {
     userId?: string;
     fromMs?: number;
     toMs?: number;
+    showRouteToggle?: boolean;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -201,8 +231,27 @@ export async function POST(request: NextRequest) {
     const onlineCount = items.filter((i) => i.status === "online").length;
     const recentCount = items.filter((i) => i.status === "recent").length;
     const inactiveCount = items.filter((i) => i.status === "inactive").length;
+    const showRouteToggle = await readShowRouteToggle();
     return NextResponse.json(
-      { items, totalCount: items.length, onlineCount, recentCount, inactiveCount, serverTime: now, persistent: dbItems !== null },
+      { items, totalCount: items.length, onlineCount, recentCount, inactiveCount, showRouteToggle, serverTime: now, persistent: dbItems !== null },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  // Admin action: show/hide the opt-in route-sharing toggle in user Settings
+  if (body.action === "set-route-toggle") {
+    if (isRateLimited(ip)) {
+      return NextResponse.json({ error: "محاولات كثيرة، يرجى الانتظار 15 دقيقة" }, { status: 429 });
+    }
+    if (!verifyPasswordValue(body.password ?? "")) {
+      recordAuthFailure(ip);
+      return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
+    }
+    failedAuthMap.delete(ip);
+    const nextValue = body.showRouteToggle === true;
+    await writeShowRouteToggle(nextValue);
+    return NextResponse.json(
+      { ok: true, showRouteToggle: nextValue },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
