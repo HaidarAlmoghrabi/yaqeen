@@ -30,14 +30,18 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Optimize bundled Adhan audio (30s, compact) to shrink APK
+      - name: Optimize bundled Adhan audio (25s, ultra-compact) to shrink APK
         working-directory: apps/android/app/src/main/res/raw
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           for f in adhan_haram.mp3 adhan_nabawi.mp3 adhan_aqsa.mp3 adhan_basit.mp3; do
-            ffmpeg -y -loglevel error -i "$f" -t 30 -af "afade=t=out:st=28.5:d=1.5" -ac 1 -ar 22050 -b:a 48k "${f}.tmp.mp3"
+            ffmpeg -y -loglevel error -i "$f" -t 25 -af "afade=t=out:st=23.5:d=1.5" -ac 1 -ar 22050 -b:a 32k "${f}.tmp.mp3"
             mv "${f}.tmp.mp3" "$f"
           done
+          if [ -f pre_prayer_chime.wav ]; then
+            ffmpeg -y -loglevel error -i pre_prayer_chime.wav -ac 1 -ar 16000 pre_prayer_chime.tmp.wav
+            mv pre_prayer_chime.tmp.wav pre_prayer_chime.wav
+          fi
           ls -lh
 
       - name: Restore cached release keystore (consistent signing key)
@@ -80,13 +84,12 @@ jobs:
       - name: Publish yaqeen.apk to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.3.0
-          name: "تطبيق يقين للأندرويد (v2.3.0)"
+          tag_name: v2.3.1
+          name: "تطبيق يقين للأندرويد (v2.3.1)"
           body: |
-            ### تطبيق يقين للأندرويد (v2.3.0 — APK رسمي)
-            - **عمل الروزنامة بالكامل بدون إنترنت:** دعم التخزين المؤقت الكامل في التطبيق والـ Service Worker لتعمل الروزنامة ومواقيت الصلاة دون اتصال.
-            - **شريط تنقل سفلي أنيق ومدمج:** لا يحجب مواقيت الصلاة على شاشات الهواتف، مع تكبير اسم اليوم في بطاقة الروزنامة ومنع تحديد النصوص.
-            - **مشاركة بطاقات الحكمة مباشرة إلى واتساب:** اختيار تصميم البطاقة ومشاركتها مباشرة عبر واتساب للحالة أو جهات الاتصال.
-            - **تحسينات الصوت والواجهة:** تقليل مدة صوت الأذان إلى 30 ثانية، ترتيب الاختصارات في شبكة ثنائية مريحة، وتبسيط الإعدادات.
+            ### تطبيق يقين للأندرويد (v2.3.1 — خفيف وسريع)
+            - **إصلاح شامل:** عودة القرآن الكريم، بوصلة القبلة، بطاقة الصور، وإدارة الإعلانات للعمل الفوري داخل التطبيق وبدون تعطل.
+            - **تصميم محسّن:** تكبير اسم اليوم بوضوح في بطاقة الروزنامة.
+            - **حجم أصغر بكثير:** تقليص وضغط الصوتيات المدمجة لتقليل حجم ملف APK وتسريع التحميل والتثبيت.
           make_latest: true
           files: yaqeen.apk

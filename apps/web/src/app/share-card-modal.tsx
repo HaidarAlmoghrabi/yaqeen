@@ -17,20 +17,27 @@ export function ShareCardModal({ open, eyebrow, text, subtitle, isArabic, onClos
   const [previewUrl, setPreviewUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!open) return;
     let active = true;
     setStatus("");
+    setError("");
+    setPreviewUrl("");
     void renderShareCardDataUrl({ text, subtitle, eyebrow, style })
       .then((url) => {
         if (active) setPreviewUrl(url);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) {
+          setError(isArabic ? "تعذر تجهيز البطاقة الآن، يرجى المحاولة مرة أخرى." : "Could not render card image.");
+        }
+      });
     return () => {
       active = false;
     };
-  }, [open, text, subtitle, eyebrow, style]);
+  }, [open, text, subtitle, eyebrow, style, isArabic]);
 
   if (!open) return null;
 
@@ -123,6 +130,8 @@ export function ShareCardModal({ open, eyebrow, text, subtitle, isArabic, onClos
           {previewUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={previewUrl} alt={eyebrow} className="share-card-preview-img" />
+          ) : error ? (
+            <p className="error-message">{error}</p>
           ) : (
             <div className="quran-loading">…</div>
           )}

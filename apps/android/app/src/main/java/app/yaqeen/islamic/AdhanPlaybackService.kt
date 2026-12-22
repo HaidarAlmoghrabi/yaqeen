@@ -51,7 +51,7 @@ class AdhanPlaybackService : Service() {
         private const val EXTRA_VOLUME_STREAM_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE"
         private const val EXTRA_PREV_VOLUME_STREAM_VALUE = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE"
         private const val VOLUME_GUARD_MS = 650L
-        private const val ADHAN_MAX_DURATION_MS = 30_000L
+        private const val ADHAN_MAX_DURATION_MS = 25_000L
 
         @Volatile
         var isAdhanActive: Boolean = false

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import arabicMessages from "../../messages/ar.json";
@@ -29,12 +28,11 @@ import { AmbientBackdrop } from "./ambient-backdrop";
 import { InstallGate } from "./install-gate";
 import { CardRosetteOrnament, CelestialPrayerArt, IslamicHeroAtmosphere, PrayerTimeIcon, SpiritualIcon } from "./prayer-art";
 import { ThemeSegmentedControl, ThemeToggleButton } from "./theme-toggle";
-
-const QiblaView = dynamic(() => import("./qibla-view").then((m) => m.QiblaView), { ssr: false });
-const QuranSection = dynamic(() => import("./quran-section").then((m) => m.QuranSection), { ssr: false });
-const AdhkarModal = dynamic(() => import("./adhkar-modal").then((m) => m.AdhkarModal), { ssr: false });
-const ShareCardModal = dynamic(() => import("./share-card-modal").then((m) => m.ShareCardModal), { ssr: false });
-const AyatKursiModal = dynamic(() => import("./ayat-kursi-modal").then((m) => m.AyatKursiModal), { ssr: false });
+import { QiblaView } from "./qibla-view";
+import { QuranSection } from "./quran-section";
+import { AdhkarModal } from "./adhkar-modal";
+import { ShareCardModal } from "./share-card-modal";
+import { AyatKursiModal } from "./ayat-kursi-modal";
 
 type Locale = "ar" | "en";
 type Section = "home" | "quran" | "qibla" | "settings";

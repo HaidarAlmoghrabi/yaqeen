@@ -1,10 +1,14 @@
-const CACHE_NAME = "yaqeen-shell-v21";
+const CACHE_NAME = "yaqeen-shell-v22";
 const SHELL_URLS = [
-  "/", "/download", "/manifest.json",
-  "/yaqeen-emblem-512.png", "/yaqeen-emblem-192.png", "/yaqeen-apple-180.png",
-  "/icon-192.png", "/icon-512.png", "/logo.png",
-  "/audio/adhan_haram.mp3", "/audio/adhan_nabawi.mp3", "/audio/adhan_aqsa.mp3", "/audio/adhan_basit.mp3",
-  "/audio/adhan.mp3", "/audio/tone.mp3", "/audio/pre_prayer_chime.wav",
+  "/",
+  "/manifest.json",
+  "/yaqeen-emblem-512.png",
+  "/yaqeen-emblem-192.png",
+  "/yaqeen-apple-180.png",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/logo.png",
+  "/audio/pre_prayer_chime.wav",
 ];
 
 self.addEventListener("install", (event) => {
@@ -31,41 +35,37 @@ self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") void self.skipWaiting();
 });
 
-async function staleWhileRevalidateNavigation(request, event) {
+async function networkFirstNavigation(request) {
   const cache = await caches.open(CACHE_NAME);
   const url = new URL(request.url);
-  const cached =
-    (await cache.match(request)) ??
-    (await cache.match(url.pathname)) ??
-    (await cache.match("/"));
-
-  const networkPromise = fetch(request, { cache: "no-store" })
-    .then(async (response) => {
-      if (response.ok) {
-        await cache.put(request, response.clone());
-        if (url.pathname === "/" && url.search) {
-          await cache.put("/", response.clone());
-        }
+  try {
+    const response = await fetch(request, { cache: "no-store" });
+    if (response.ok) {
+      await cache.put(request, response.clone());
+      if (url.pathname === "/" && url.search) {
+        await cache.put("/", response.clone());
       }
-      return response;
-    })
-    .catch(() => null);
-
-  if (cached) {
-    if (event && typeof event.waitUntil === "function") {
-      event.waitUntil(networkPromise);
     }
-    return cached;
+    return response;
+  } catch {
+    const exact = await cache.match(request);
+    if (exact) return exact;
+    const byPath = await cache.match(url.pathname);
+    if (byPath) return byPath;
+    if (url.pathname === "/") {
+      const home = await cache.match("/");
+      if (home) return home;
+    }
+    return new Response("Offline", { status: 503 });
   }
-
-  const networkResponse = await networkPromise;
-  return networkResponse ?? new Response("Offline", { status: 503 });
 }
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET") return;
+
+  // Cache Quran recitations from mp3quran.net
   if (/^(?:server\d+|cdn)\.mp3quran\.net$/.test(url.hostname)) {
     event.respondWith(caches.open("yaqeen-quran-audio-v1").then(async (cache) => {
       const cached = await cache.match(request);
@@ -73,21 +73,30 @@ self.addEventListener("fetch", (event) => {
     }));
     return;
   }
+
   if (url.origin !== self.location.origin) return;
+
+  // Never cache API routes or Next.js RSC data requests
   if (url.pathname.startsWith("/api/")) return;
+  if (request.headers.get("RSC") === "1" || url.searchParams.has("_rsc")) return;
+
+  // Admin ads page should always go straight to network
+  if (url.pathname.startsWith("/admin-ads")) return;
+
+  // HTML navigations: network-first so updates always apply cleanly; falls back to cache offline
   if (request.mode === "navigate") {
-    event.respondWith(staleWhileRevalidateNavigation(request, event));
+    event.respondWith(networkFirstNavigation(request));
     return;
   }
-  // Cache-first for static assets, audio, icons, and Next.js bundles; network-first with cache fallback for RSC/other GETs
+
+  // Immutable Next.js static bundles, audio, and image/font assets: cache-first with network fallback
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/audio/") ||
-    SHELL_URLS.includes(url.pathname) ||
     /\.(?:png|jpg|jpeg|webp|svg|ico|woff2?|ttf|css|js|json)$/i.test(url.pathname)
   ) {
     event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
-      const cached = (await cache.match(request)) ?? (await cache.match(url.pathname));
+      const cached = await cache.match(request);
       if (cached) return cached;
       try {
         const response = await fetch(request);
@@ -96,21 +105,9 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       } catch {
-        return new Response("", { status: 504 });
+        const fallback = await cache.match(url.pathname);
+        return fallback ?? new Response("", { status: 504 });
       }
     }));
-    return;
   }
-  event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
-    try {
-      const response = await fetch(request);
-      if (response.ok) {
-        void cache.put(request, response.clone());
-      }
-      return response;
-    } catch {
-      const cached = (await cache.match(request)) ?? (await cache.match(url.pathname));
-      return cached ?? new Response("", { status: 504 });
-    }
-  }));
 });

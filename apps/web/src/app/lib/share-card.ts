@@ -142,13 +142,20 @@ export async function renderShareCardDataUrl(options: {
   ctx.font = '700 30px "Cairo", "Segoe UI", Tahoma, sans-serif';
   ctx.fillText(options.subtitle, size / 2, Math.min(size - 210, y + 36));
 
-  // Brand footer with Yaqeen logo
+  // Brand footer with Yaqeen logo (with timeout so offline/slow WebViews never hang)
   try {
     const logoImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const timer = window.setTimeout(() => reject(new Error("Logo timeout")), 1500);
       const img = new window.Image();
       img.crossOrigin = "anonymous";
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error("Logo load failed"));
+      img.onload = () => {
+        window.clearTimeout(timer);
+        resolve(img);
+      };
+      img.onerror = () => {
+        window.clearTimeout(timer);
+        reject(new Error("Logo load failed"));
+      };
       img.src = "/yaqeen-emblem-512.png";
     });
     const logoSize = 68;
