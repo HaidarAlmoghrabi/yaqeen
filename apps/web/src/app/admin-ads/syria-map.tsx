@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { SYRIA_ZONES, projectSyriaPoint } from "../lib/syria-zones";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type * as LeafletTypes from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { SYRIA_ZONES } from "../lib/syria-zones";
 
 export type MapUserItem = {
   id: string;
@@ -15,27 +17,6 @@ export type MapUserItem = {
   online: boolean;
 };
 
-// Approximate Syria border polygon (lat, lon) strictly covering Syria
-const SYRIA_BORDER_COORDS: [number, number][] = [
-  [35.93, 35.91], [36.25, 36.12], [36.68, 36.65], [36.85, 37.25], [36.85, 38.05],
-  [37.08, 39.25], [37.14, 40.38], [37.31, 41.32], [37.33, 42.35],
-  [37.05, 42.36], [36.62, 41.88], [36.05, 41.28], [35.38, 41.19], [34.48, 40.98],
-  [33.85, 39.85], [33.37, 38.79], [32.78, 37.65], [32.35, 36.83],
-  [32.42, 36.32], [32.68, 35.72], [33.24, 35.78], [33.48, 36.02],
-  [33.88, 36.12], [34.45, 36.52], [34.64, 36.01], [34.95, 35.88],
-  [35.38, 35.94], [35.68, 35.76], [35.93, 35.91],
-];
-
-function hashOffset(id: string): { dx: number; dy: number } {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) {
-    h = (h * 31 + id.charCodeAt(i)) | 0;
-  }
-  const angle = ((Math.abs(h) % 360) * Math.PI) / 180;
-  const radius = 4 + (Math.abs(h >> 4) % 14);
-  return { dx: Math.cos(angle) * radius, dy: Math.sin(angle) * radius };
-}
-
 function formatRelativeTime(ts: number, serverTime: number): string {
   const diffSec = Math.max(0, Math.round((serverTime - ts) / 1000));
   if (diffSec < 60) return "الآن";
@@ -45,6 +26,25 @@ function formatRelativeTime(ts: number, serverTime: number): string {
   if (hrs < 24) return `منذ ${hrs} س`;
   const days = Math.round(hrs / 24);
   return `منذ ${days} ي`;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function scatterOffset(id: string): { dLat: number; dLon: number } {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) {
+    h = (h * 31 + id.charCodeAt(i)) | 0;
+  }
+  const angle = ((Math.abs(h) % 360) * Math.PI) / 180;
+  const dist = 0.008 + ((Math.abs(h >> 4) % 10) * 0.0025);
+  return { dLat: Math.sin(angle) * dist, dLon: Math.cos(angle) * dist };
 }
 
 export function SyriaLiveMap({
@@ -60,13 +60,10 @@ export function SyriaLiveMap({
 }) {
   const [selectedZoneId, setSelectedZoneId] = useState<string>("all");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-
-  const borderPath = useMemo(() => {
-    return SYRIA_BORDER_COORDS.map(([lat, lon], idx) => {
-      const pt = projectSyriaPoint(lat, lon);
-      return `${idx === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
-    }).join(" ") + " Z";
-  }, []);
+  const mapElRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<LeafletTypes.Map | null>(null);
+  const leafletRef = useRef<typeof LeafletTypes | null>(null);
+  const markersLayerRef = useRef<LeafletTypes.LayerGroup | null>(null);
 
   const filteredUsers = useMemo(() => {
     if (selectedZoneId === "all") return users;
@@ -89,6 +86,113 @@ export function SyriaLiveMap({
     () => users.find((u) => u.id === selectedUserId) ?? null,
     [users, selectedUserId],
   );
+
+  // Initialize Leaflet OpenStreetMap bounded strictly to Syria
+  useEffect(() => {
+    let disposed = false;
+    async function init() {
+      if (!mapElRef.current || mapRef.current) return;
+      const L = await import("leaflet");
+      if (disposed || !mapElRef.current) return;
+      leafletRef.current = L;
+
+      const syriaBounds = L.latLngBounds([31.85, 35.15], [37.65, 42.85]);
+      const map = L.map(mapElRef.current, {
+        center: [34.85, 38.65],
+        zoom: 6,
+        minZoom: 6,
+        maxZoom: 18,
+        maxBounds: syriaBounds,
+        maxBoundsViscosity: 0.9,
+        zoomControl: true,
+        attributionControl: true,
+      });
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap",
+        maxZoom: 18,
+      }).addTo(map);
+
+      markersLayerRef.current = L.layerGroup().addTo(map);
+      mapRef.current = map;
+
+      // Ensure crisp sizing once rendered inside tab panel
+      window.setTimeout(() => map.invalidateSize(), 150);
+    }
+    void init();
+    return () => {
+      disposed = true;
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+        markersLayerRef.current = null;
+      }
+    };
+  }, []);
+
+  // Render live user pins whenever users/filter change
+  useEffect(() => {
+    const L = leafletRef.current;
+    const layer = markersLayerRef.current;
+    if (!L || !layer) return;
+
+    layer.clearLayers();
+    for (const u of filteredUsers) {
+      const off = scatterOffset(u.id);
+      const lat = u.lat + off.dLat;
+      const lon = u.lon + off.dLon;
+      const isSelected = selectedUserId === u.id;
+      const pinClass = `osm-user-pin ${u.online ? "online" : "offline"} ${isSelected ? "selected" : ""}`;
+
+      const icon = L.divIcon({
+        className: "osm-pin-wrapper",
+        html: `<div class="${pinClass}"><span class="osm-pin-core"></span></div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      });
+
+      const fullName = escapeHtml(`${u.firstName} ${u.lastName}`.trim());
+      const zoneName = escapeHtml(u.zoneNameAr);
+      const statusText = u.online ? "متصل الآن" : `آخر ظهور: ${formatRelativeTime(u.lastSeenAt, serverTime)}`;
+
+      const marker = L.marker([lat, lon], { icon })
+        .bindPopup(
+          `<div dir="rtl" style="font-family:Cairo,sans-serif;text-align:right;min-width:130px;">
+            <strong style="font-size:14px;color:#0f172a;display:block;">${fullName}</strong>
+            <span style="font-size:12px;color:#475569;display:block;">${zoneName}</span>
+            <span style="font-size:11.5px;font-weight:700;color:${u.online ? "#059669" : "#d97706"};display:block;margin-top:3px;">${statusText}</span>
+          </div>`,
+        )
+        .on("click", () => {
+          setSelectedUserId(u.id);
+        });
+      marker.addTo(layer);
+    }
+  }, [filteredUsers, selectedUserId, serverTime]);
+
+  // Smooth zoom to selected zone
+  function handleSelectZone(zoneId: string) {
+    setSelectedZoneId(zoneId);
+    const map = mapRef.current;
+    if (!map) return;
+    if (zoneId === "all") {
+      map.flyTo([34.85, 38.65], 6, { duration: 0.7 });
+      return;
+    }
+    const zone = SYRIA_ZONES.find((z) => z.id === zoneId);
+    if (zone) {
+      map.flyTo([zone.lat, zone.lon], 10, { duration: 0.8 });
+    }
+  }
+
+  // Smooth zoom to a specific user
+  function handleFocusUser(u: MapUserItem) {
+    setSelectedUserId(u.id);
+    const map = mapRef.current;
+    if (map) {
+      map.flyTo([u.lat, u.lon], 13, { duration: 0.8 });
+    }
+  }
 
   const onlineCount = users.filter((u) => u.online).length;
 
@@ -114,12 +218,12 @@ export function SyriaLiveMap({
         </button>
       </div>
 
-      {/* Zone Filter Chips (for future zone-targeted ads) */}
+      {/* Zone Filter Chips */}
       <div className="syria-zone-chips" role="tablist" aria-label="تصفية حسب المحافظة">
         <button
           type="button"
           className={selectedZoneId === "all" ? "active" : ""}
-          onClick={() => setSelectedZoneId("all")}
+          onClick={() => handleSelectZone("all")}
         >
           الكل ({users.length})
         </button>
@@ -130,7 +234,7 @@ export function SyriaLiveMap({
               type="button"
               key={z.id}
               className={selectedZoneId === z.id ? "active" : ""}
-              onClick={() => setSelectedZoneId(z.id)}
+              onClick={() => handleSelectZone(z.id)}
             >
               {z.nameAr} {c ? `(${c.total})` : ""}
             </button>
@@ -138,96 +242,9 @@ export function SyriaLiveMap({
         })}
       </div>
 
-      {/* Syria SVG Interactive Map */}
-      <div className="syria-svg-frame">
-        <svg viewBox="0 0 800 640" className="syria-svg" role="img" aria-label="خريطة سوريا لتتبع المستخدمين">
-          <defs>
-            <linearGradient id="syriaLand" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#0f3d31" />
-              <stop offset="100%" stopColor="#08241d" />
-            </linearGradient>
-            <radialGradient id="syriaOnlineGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#10b981" stopOpacity="0.6" />
-              <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-
-          {/* Subtle coordinate grid */}
-          {[140, 260, 380, 500].map((y) => (
-            <line key={`h-${y}`} x1="40" y1={y} x2="760" y2={y} stroke="rgba(226,194,117,0.06)" strokeWidth="1" />
-          ))}
-          {[160, 320, 480, 640].map((x) => (
-            <line key={`v-${x}`} x1={x} y1="40" x2={x} y2="600" stroke="rgba(226,194,117,0.06)" strokeWidth="1" />
-          ))}
-
-          {/* Syria Country Outline */}
-          <path
-            d={borderPath}
-            fill="url(#syriaLand)"
-            stroke="#e2c275"
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-          />
-
-          {/* Syrian Governorate Reference Markers */}
-          {SYRIA_ZONES.map((z) => {
-            const pt = projectSyriaPoint(z.lat, z.lon);
-            const active = selectedZoneId === z.id;
-            return (
-              <g
-                key={z.id}
-                className="syria-zone-marker"
-                onClick={() => setSelectedZoneId(active ? "all" : z.id)}
-                style={{ cursor: "pointer" }}
-              >
-                <circle
-                  cx={pt.x}
-                  cy={pt.y}
-                  r={active ? 6 : 3.5}
-                  fill={active ? "#e2c275" : "rgba(226,194,117,0.45)"}
-                />
-                <text
-                  x={pt.x}
-                  y={pt.y + 18}
-                  textAnchor="middle"
-                  fill={active ? "#f6e7be" : "rgba(226,238,233,0.78)"}
-                  fontSize="14"
-                  fontWeight={active ? "800" : "600"}
-                >
-                  {z.nameAr}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Live User Pins */}
-          {filteredUsers.map((u) => {
-            const pt = projectSyriaPoint(u.lat, u.lon);
-            const offset = hashOffset(u.id);
-            const cx = pt.x + offset.dx;
-            const cy = pt.y + offset.dy;
-            const isSelected = selectedUserId === u.id;
-            return (
-              <g
-                key={u.id}
-                onClick={() => setSelectedUserId(u.id)}
-                style={{ cursor: "pointer" }}
-              >
-                {u.online && (
-                  <circle cx={cx} cy={cy} r="22" fill="url(#syriaOnlineGlow)" className="syria-pin-pulse" />
-                )}
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={isSelected ? 10 : 7.5}
-                  fill={u.online ? "#10b981" : "#f59e0b"}
-                  stroke="#ffffff"
-                  strokeWidth={isSelected ? 3 : 2}
-                />
-              </g>
-            );
-          })}
-        </svg>
+      {/* Real Interactive OpenStreetMap (Syria bounded, full zoom/pan) */}
+      <div className="syria-osm-frame">
+        <div ref={mapElRef} className="syria-leaflet-container" aria-label="خريطة OpenStreetMap لسوريا" />
 
         {selectedUser && (
           <div className="syria-selected-card" role="status">
@@ -261,7 +278,7 @@ export function SyriaLiveMap({
               type="button"
               key={u.id}
               className={`syria-user-row ${selectedUserId === u.id ? "selected" : ""}`}
-              onClick={() => setSelectedUserId(u.id)}
+              onClick={() => handleFocusUser(u)}
             >
               <span className={`syria-status-dot ${u.online ? "online" : "offline"}`} aria-hidden="true" />
               <div className="syria-user-info">

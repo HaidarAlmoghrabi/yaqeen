@@ -352,9 +352,26 @@ export default function YaqeenHome() {
     }
   }, []);
 
-  // Send live presence heartbeat to Syria map every 60s
+  // Send live presence heartbeat to Syria OpenStreetMap every 60s (with optional GPS if already permitted)
   useEffect(() => {
     if (!userProfile) return;
+    let cachedCoords: { lat: number; lon: number } | null = null;
+    if ("permissions" in navigator && "geolocation" in navigator) {
+      void navigator.permissions
+        .query({ name: "geolocation" as PermissionName })
+        .then((perm) => {
+          if (perm.state === "granted") {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                cachedCoords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+              },
+              () => {},
+              { maximumAge: 120_000, timeout: 6_000 },
+            );
+          }
+        })
+        .catch(() => {});
+    }
     const sendHeartbeat = () => {
       void fetch("/api/presence", {
         method: "POST",
@@ -364,6 +381,7 @@ export default function YaqeenHome() {
           firstName: userProfile.firstName,
           lastName: userProfile.lastName,
           zoneId: userProfile.zoneId,
+          ...(cachedCoords ?? {}),
         }),
       }).catch(() => {});
     };
