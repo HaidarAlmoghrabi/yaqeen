@@ -17,6 +17,31 @@ export type MapUserItem = {
   online: boolean;
 };
 
+type TileMode = "hybrid" | "osm" | "esri_streets";
+
+const TILE_LAYERS: Record<
+  TileMode,
+  { url: string; overlayUrl?: string; attribution: string; label: string }
+> = {
+  hybrid: {
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    overlayUrl:
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+    attribution: "Tiles &copy; Esri",
+    label: "🛰️ واقعية + أسماء (Hybrid)",
+  },
+  osm: {
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution: "&copy; OpenStreetMap",
+    label: "🧭 أسماء الشوارع (OSM)",
+  },
+  esri_streets: {
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    attribution: "Tiles &copy; Esri",
+    label: "🗺️ خريطة الشوارع",
+  },
+};
+
 function formatRelativeTime(ts: number, serverTime: number): string {
   const diffSec = Math.max(0, Math.round((serverTime - ts) / 1000));
   if (diffSec < 60) return "الآن";
@@ -37,35 +62,32 @@ function escapeHtml(text: string): string {
     .replace(/'/g, "&#039;");
 }
 
-function scatterOffset(id: string): { dLat: number; dLon: number } {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) {
-    h = (h * 31 + id.charCodeAt(i)) | 0;
+// Keep exact GPS coordinates untouched; only nudge slightly (~30m) when two users share identical fallback coordinates
+function computeExactDisplayCoords(users: MapUserItem[]): Map<string, { lat: number; lon: number }> {
+  const buckets = new Map<string, MapUserItem[]>();
+  for (const u of users) {
+    const key = `${u.lat.toFixed(5)},${u.lon.toFixed(5)}`;
+    const list = buckets.get(key) ?? [];
+    list.push(u);
+    buckets.set(key, list);
   }
-  const angle = ((Math.abs(h) % 360) * Math.PI) / 180;
-  const dist = 0.008 + ((Math.abs(h >> 4) % 10) * 0.0025);
-  return { dLat: Math.sin(angle) * dist, dLon: Math.cos(angle) * dist };
+  const result = new Map<string, { lat: number; lon: number }>();
+  for (const list of buckets.values()) {
+    if (list.length === 1) {
+      result.set(list[0].id, { lat: list[0].lat, lon: list[0].lon });
+    } else {
+      list.forEach((u, idx) => {
+        const angle = (idx / list.length) * Math.PI * 2;
+        const offset = 0.00028; // ~30 meters only
+        result.set(u.id, {
+          lat: u.lat + Math.sin(angle) * offset,
+          lon: u.lon + Math.cos(angle) * offset,
+        });
+      });
+    }
+  }
+  return result;
 }
-
-type TileMode = "esri_streets" | "osm" | "satellite";
-
-const TILE_LAYERS: Record<TileMode, { url: string; attribution: string; label: string }> = {
-  esri_streets: {
-    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
-    attribution: "Tiles &copy; Esri",
-    label: "🗺️ شوارع سريعة",
-  },
-  osm: {
-    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    attribution: "&copy; OpenStreetMap",
-    label: "🧭 OpenStreetMap",
-  },
-  satellite: {
-    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    attribution: "Tiles &copy; Esri",
-    label: "🛰️ قمر صناعي",
-  },
-};
 
 export function SyriaLiveMap({
   users,
@@ -80,11 +102,12 @@ export function SyriaLiveMap({
 }) {
   const [selectedZoneId, setSelectedZoneId] = useState<string>("all");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [tileMode, setTileMode] = useState<TileMode>("esri_streets");
+  const [tileMode, setTileMode] = useState<TileMode>("hybrid");
   const mapElRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletTypes.Map | null>(null);
   const leafletRef = useRef<typeof LeafletTypes | null>(null);
   const tileLayerRef = useRef<LeafletTypes.TileLayer | null>(null);
+  const overlayLayerRef = useRef<LeafletTypes.TileLayer | null>(null);
   const markersLayerRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const markerMapRef = useRef<Map<string, LeafletTypes.Marker>>(new Map());
 
@@ -92,6 +115,8 @@ export function SyriaLiveMap({
     if (selectedZoneId === "all") return users;
     return users.filter((u) => u.zoneId === selectedZoneId);
   }, [users, selectedZoneId]);
+
+  const exactCoords = useMemo(() => computeExactDisplayCoords(filteredUsers), [filteredUsers]);
 
   const zoneCounts = useMemo(() => {
     const counts = new Map<string, { total: number; online: number }>();
@@ -110,7 +135,7 @@ export function SyriaLiveMap({
     [users, selectedUserId],
   );
 
-  // Initialize Leaflet OpenStreetMap bounded strictly to Syria
+  // Initialize Leaflet map bounded strictly to Syria
   useEffect(() => {
     let disposed = false;
     async function init() {
@@ -124,23 +149,25 @@ export function SyriaLiveMap({
         center: [34.85, 38.65],
         zoom: 6,
         minZoom: 6,
-        maxZoom: 18,
+        maxZoom: 19,
         maxBounds: syriaBounds,
         maxBoundsViscosity: 0.9,
         zoomControl: true,
         attributionControl: true,
       });
 
-      const initialTile = L.tileLayer(TILE_LAYERS.esri_streets.url, {
-        attribution: TILE_LAYERS.esri_streets.attribution,
-        maxZoom: 18,
+      const cfg = TILE_LAYERS.hybrid;
+      tileLayerRef.current = L.tileLayer(cfg.url, {
+        attribution: cfg.attribution,
+        maxZoom: 19,
       }).addTo(map);
-      tileLayerRef.current = initialTile;
+      if (cfg.overlayUrl) {
+        overlayLayerRef.current = L.tileLayer(cfg.overlayUrl, { maxZoom: 19 }).addTo(map);
+      }
 
       markersLayerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
 
-      // Ensure crisp sizing once rendered inside tab panel
       window.setTimeout(() => map.invalidateSize(), 150);
     }
     void init();
@@ -150,27 +177,36 @@ export function SyriaLiveMap({
         mapRef.current.remove();
         mapRef.current = null;
         tileLayerRef.current = null;
+        overlayLayerRef.current = null;
         markersLayerRef.current = null;
       }
     };
   }, []);
 
-  // Switch tile layer cleanly (Fast Voyager / Dark Monitoring / Satellite)
+  // Switch tile layer cleanly (Realistic Hybrid / OSM Streets / Esri Streets)
   useEffect(() => {
     const L = leafletRef.current;
     const map = mapRef.current;
     if (!L || !map) return;
     if (tileLayerRef.current) {
       map.removeLayer(tileLayerRef.current);
+      tileLayerRef.current = null;
+    }
+    if (overlayLayerRef.current) {
+      map.removeLayer(overlayLayerRef.current);
+      overlayLayerRef.current = null;
     }
     const cfg = TILE_LAYERS[tileMode];
     tileLayerRef.current = L.tileLayer(cfg.url, {
       attribution: cfg.attribution,
-      maxZoom: 18,
+      maxZoom: 19,
     }).addTo(map);
+    if (cfg.overlayUrl) {
+      overlayLayerRef.current = L.tileLayer(cfg.overlayUrl, { maxZoom: 19 }).addTo(map);
+    }
   }, [tileMode]);
 
-  // Render live user pins whenever users/filter change
+  // Render exact user pins
   useEffect(() => {
     const L = leafletRef.current;
     const layer = markersLayerRef.current;
@@ -179,9 +215,7 @@ export function SyriaLiveMap({
     layer.clearLayers();
     const nextMap = new Map<string, LeafletTypes.Marker>();
     for (const u of filteredUsers) {
-      const off = scatterOffset(u.id);
-      const lat = u.lat + off.dLat;
-      const lon = u.lon + off.dLon;
+      const pos = exactCoords.get(u.id) ?? { lat: u.lat, lon: u.lon };
       const isSelected = selectedUserId === u.id;
       const pinClass = `osm-user-pin ${u.online ? "online" : "offline"} ${isSelected ? "selected" : ""}`;
 
@@ -195,26 +229,29 @@ export function SyriaLiveMap({
       const fullName = escapeHtml(`${u.firstName} ${u.lastName}`.trim());
       const zoneName = escapeHtml(u.zoneNameAr);
       const statusText = u.online ? "متصل الآن" : `آخر ظهور: ${formatRelativeTime(u.lastSeenAt, serverTime)}`;
+      const gmapsUrl = `https://www.google.com/maps?q=${u.lat.toFixed(6)},${u.lon.toFixed(6)}`;
 
-      const marker = L.marker([lat, lon], { icon })
+      const marker = L.marker([pos.lat, pos.lon], { icon })
         .bindPopup(
-          `<div dir="rtl" style="font-family:Cairo,sans-serif;text-align:right;min-width:140px;">
+          `<div dir="rtl" style="font-family:Cairo,sans-serif;text-align:right;min-width:165px;">
             <strong style="font-size:14px;color:#0f172a;display:block;">${fullName}</strong>
             <span style="font-size:12px;color:#475569;display:block;">${zoneName}</span>
             <span style="font-size:11.5px;font-weight:700;color:${u.online ? "#059669" : "#d97706"};display:block;margin-top:3px;">${statusText}</span>
+            <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;padding:4px 8px;border-radius:6px;background:#0d5b46;color:#ffffff;font-size:11px;font-weight:700;text-decoration:none;">
+              فتح في خرائط جوجل ↗
+            </a>
           </div>`,
         )
         .on("click", () => {
           setSelectedUserId(u.id);
-          mapRef.current?.flyTo([lat, lon], 16, { duration: 0.7 });
+          mapRef.current?.flyTo([pos.lat, pos.lon], 17, { duration: 0.6 });
         });
       marker.addTo(layer);
       nextMap.set(u.id, marker);
     }
     markerMapRef.current = nextMap;
-  }, [filteredUsers, selectedUserId, serverTime]);
+  }, [filteredUsers, exactCoords, selectedUserId, serverTime]);
 
-  // Smooth zoom to selected zone
   function handleSelectZone(zoneId: string) {
     setSelectedZoneId(zoneId);
     const map = mapRef.current;
@@ -225,20 +262,19 @@ export function SyriaLiveMap({
     }
     const zone = SYRIA_ZONES.find((z) => z.id === zoneId);
     if (zone) {
-      map.flyTo([zone.lat, zone.lon], 11, { duration: 0.8 });
+      map.flyTo([zone.lat, zone.lon], 12, { duration: 0.7 });
     }
   }
 
-  // Smooth close zoom (zoom 16) straight to the chosen user + open popup
   function handleFocusUser(u: MapUserItem) {
     setSelectedUserId(u.id);
     const map = mapRef.current;
     const marker = markerMapRef.current.get(u.id);
     if (map) {
       const target = marker ? marker.getLatLng() : ([u.lat, u.lon] as [number, number]);
-      map.flyTo(target, 16, { duration: 0.7 });
+      map.flyTo(target, 17, { duration: 0.6 });
       if (marker) {
-        window.setTimeout(() => marker.openPopup(), 350);
+        window.setTimeout(() => marker.openPopup(), 320);
       }
     }
   }
@@ -291,7 +327,7 @@ export function SyriaLiveMap({
         })}
       </div>
 
-      {/* Map Tile Style Switcher (Fast Carto Voyager / Dark / Esri Satellite) */}
+      {/* Map Tile Style Switcher */}
       <div className="syria-zone-chips" role="tablist" aria-label="نوع الخريطة">
         {(Object.keys(TILE_LAYERS) as TileMode[]).map((mode) => (
           <button
@@ -305,9 +341,9 @@ export function SyriaLiveMap({
         ))}
       </div>
 
-      {/* Real Interactive OpenStreetMap (Syria bounded, full zoom/pan) */}
+      {/* Interactive Realistic Map (Syria bounded, exact GPS, Google Maps link) */}
       <div className="syria-osm-frame">
-        <div ref={mapElRef} className="syria-leaflet-container" aria-label="خريطة OpenStreetMap لسوريا" />
+        <div ref={mapElRef} className="syria-leaflet-container" aria-label="خريطة سوريا الواقعية" />
 
         {selectedUser && (
           <div className="syria-selected-card" role="status">
@@ -319,6 +355,14 @@ export function SyriaLiveMap({
                   ? "متصل الآن"
                   : `آخر ظهور: ${formatRelativeTime(selectedUser.lastSeenAt, serverTime)}`}
               </small>
+              <a
+                href={`https://www.google.com/maps?q=${selectedUser.lat.toFixed(6)},${selectedUser.lon.toFixed(6)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="syria-gmaps-link"
+              >
+                فتح في خرائط جوجل ↗
+              </a>
             </div>
             <button type="button" className="sheet-close" onClick={() => setSelectedUserId(null)}>
               ✕
