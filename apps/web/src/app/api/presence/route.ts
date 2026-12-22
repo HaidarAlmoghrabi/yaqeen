@@ -21,6 +21,32 @@ export type PresenceUser = {
 const DATA_FILE = join(process.cwd(), "data", "presence.json");
 const ONLINE_WINDOW_MS = 3 * 60_000; // 3 minutes
 const MAX_USERS = 500;
+const failedAuthMap = new Map<string, { count: number; resetAt: number }>();
+
+function getClientIp(request: NextRequest): string {
+  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+}
+
+function isRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const entry = failedAuthMap.get(ip);
+  if (!entry) return false;
+  if (now > entry.resetAt) {
+    failedAuthMap.delete(ip);
+    return false;
+  }
+  return entry.count >= 8;
+}
+
+function recordAuthFailure(ip: string): void {
+  const now = Date.now();
+  const entry = failedAuthMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    failedAuthMap.set(ip, { count: 1, resetAt: now + 15 * 60_000 });
+  } else {
+    entry.count += 1;
+  }
+}
 
 let memoryCache: Map<string, PresenceUser> | null = null;
 
@@ -109,12 +135,18 @@ export async function POST(request: NextRequest) {
   }
 
   const users = await loadUsers();
+  const ip = getClientIp(request);
 
   // Admin action: list all users + online status for Syria live map
   if (body.action === "list") {
+    if (isRateLimited(ip)) {
+      return NextResponse.json({ error: "محاولات كثيرة، يرجى الانتظار 15 دقيقة" }, { status: 429 });
+    }
     if (!verifyPasswordValue(body.password ?? "")) {
+      recordAuthFailure(ip);
       return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
     }
+    failedAuthMap.delete(ip);
     const now = Date.now();
     const items = Array.from(users.values())
       .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
@@ -131,9 +163,14 @@ export async function POST(request: NextRequest) {
 
   // Admin action: delete a user from the Syria live map
   if (body.action === "delete") {
+    if (isRateLimited(ip)) {
+      return NextResponse.json({ error: "محاولات كثيرة، يرجى الانتظار 15 دقيقة" }, { status: 429 });
+    }
     if (!verifyPasswordValue(body.password ?? "")) {
+      recordAuthFailure(ip);
       return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
     }
+    failedAuthMap.delete(ip);
     const targetId = (body.id ?? "").trim();
     if (!targetId) {
       return NextResponse.json({ error: "معرّف المستخدم مفقود" }, { status: 400 });

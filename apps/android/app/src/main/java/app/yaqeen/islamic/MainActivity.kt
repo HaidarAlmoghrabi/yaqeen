@@ -765,8 +765,25 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             AlarmScheduler.scheduleTestAlarm(applicationContext, kind, voice, prayerLabel)
         }
 
+        private fun isTrustedApkUrl(rawUrl: String): Boolean {
+            return try {
+                val parsed = Uri.parse(rawUrl)
+                val host = parsed.host?.lowercase().orEmpty()
+                parsed.scheme.equals("https", ignoreCase = true) && (
+                    host == "github.com" ||
+                        host.endsWith(".githubusercontent.com") ||
+                        host == "yaqeen-44xu.onrender.com"
+                    )
+            } catch (_: Exception) {
+                false
+            }
+        }
+
         @JavascriptInterface
         fun downloadAndInstallApk(url: String) {
+            if (!isTrustedApkUrl(url)) {
+                return
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
                 runOnUiThread {
                     Toast.makeText(
