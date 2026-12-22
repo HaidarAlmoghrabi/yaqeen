@@ -47,18 +47,18 @@ function scatterOffset(id: string): { dLat: number; dLon: number } {
   return { dLat: Math.sin(angle) * dist, dLon: Math.cos(angle) * dist };
 }
 
-type TileMode = "voyager" | "dark" | "satellite";
+type TileMode = "esri_streets" | "osm" | "satellite";
 
 const TILE_LAYERS: Record<TileMode, { url: string; attribution: string; label: string }> = {
-  voyager: {
-    url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-    attribution: "&copy; OpenStreetMap &copy; CARTO",
-    label: "🗺️ سريعة وواضحة",
+  esri_streets: {
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    attribution: "Tiles &copy; Esri",
+    label: "🗺️ شوارع سريعة",
   },
-  dark: {
-    url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    attribution: "&copy; OpenStreetMap &copy; CARTO",
-    label: "🌙 ليلية للمراقبة",
+  osm: {
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution: "&copy; OpenStreetMap",
+    label: "🧭 OpenStreetMap",
   },
   satellite: {
     url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -80,7 +80,7 @@ export function SyriaLiveMap({
 }) {
   const [selectedZoneId, setSelectedZoneId] = useState<string>("all");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [tileMode, setTileMode] = useState<TileMode>("voyager");
+  const [tileMode, setTileMode] = useState<TileMode>("esri_streets");
   const mapElRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletTypes.Map | null>(null);
   const leafletRef = useRef<typeof LeafletTypes | null>(null);
@@ -131,8 +131,8 @@ export function SyriaLiveMap({
         attributionControl: true,
       });
 
-      const initialTile = L.tileLayer(TILE_LAYERS.voyager.url, {
-        attribution: TILE_LAYERS.voyager.attribution,
+      const initialTile = L.tileLayer(TILE_LAYERS.esri_streets.url, {
+        attribution: TILE_LAYERS.esri_streets.attribution,
         maxZoom: 18,
       }).addTo(map);
       tileLayerRef.current = initialTile;
