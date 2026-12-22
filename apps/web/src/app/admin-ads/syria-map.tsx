@@ -47,6 +47,26 @@ function scatterOffset(id: string): { dLat: number; dLon: number } {
   return { dLat: Math.sin(angle) * dist, dLon: Math.cos(angle) * dist };
 }
 
+type TileMode = "voyager" | "dark" | "satellite";
+
+const TILE_LAYERS: Record<TileMode, { url: string; attribution: string; label: string }> = {
+  voyager: {
+    url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+    attribution: "&copy; OpenStreetMap &copy; CARTO",
+    label: "🗺️ سريعة وواضحة",
+  },
+  dark: {
+    url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    attribution: "&copy; OpenStreetMap &copy; CARTO",
+    label: "🌙 ليلية للمراقبة",
+  },
+  satellite: {
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attribution: "Tiles &copy; Esri",
+    label: "🛰️ قمر صناعي",
+  },
+};
+
 export function SyriaLiveMap({
   users,
   serverTime,
@@ -60,10 +80,13 @@ export function SyriaLiveMap({
 }) {
   const [selectedZoneId, setSelectedZoneId] = useState<string>("all");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [tileMode, setTileMode] = useState<TileMode>("voyager");
   const mapElRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletTypes.Map | null>(null);
   const leafletRef = useRef<typeof LeafletTypes | null>(null);
+  const tileLayerRef = useRef<LeafletTypes.TileLayer | null>(null);
   const markersLayerRef = useRef<LeafletTypes.LayerGroup | null>(null);
+  const markerMapRef = useRef<Map<string, LeafletTypes.Marker>>(new Map());
 
   const filteredUsers = useMemo(() => {
     if (selectedZoneId === "all") return users;
@@ -108,10 +131,11 @@ export function SyriaLiveMap({
         attributionControl: true,
       });
 
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap",
+      const initialTile = L.tileLayer(TILE_LAYERS.voyager.url, {
+        attribution: TILE_LAYERS.voyager.attribution,
         maxZoom: 18,
       }).addTo(map);
+      tileLayerRef.current = initialTile;
 
       markersLayerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
@@ -125,10 +149,26 @@ export function SyriaLiveMap({
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
+        tileLayerRef.current = null;
         markersLayerRef.current = null;
       }
     };
   }, []);
+
+  // Switch tile layer cleanly (Fast Voyager / Dark Monitoring / Satellite)
+  useEffect(() => {
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    if (!L || !map) return;
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
+    }
+    const cfg = TILE_LAYERS[tileMode];
+    tileLayerRef.current = L.tileLayer(cfg.url, {
+      attribution: cfg.attribution,
+      maxZoom: 18,
+    }).addTo(map);
+  }, [tileMode]);
 
   // Render live user pins whenever users/filter change
   useEffect(() => {
@@ -137,6 +177,7 @@ export function SyriaLiveMap({
     if (!L || !layer) return;
 
     layer.clearLayers();
+    const nextMap = new Map<string, LeafletTypes.Marker>();
     for (const u of filteredUsers) {
       const off = scatterOffset(u.id);
       const lat = u.lat + off.dLat;
@@ -157,7 +198,7 @@ export function SyriaLiveMap({
 
       const marker = L.marker([lat, lon], { icon })
         .bindPopup(
-          `<div dir="rtl" style="font-family:Cairo,sans-serif;text-align:right;min-width:130px;">
+          `<div dir="rtl" style="font-family:Cairo,sans-serif;text-align:right;min-width:140px;">
             <strong style="font-size:14px;color:#0f172a;display:block;">${fullName}</strong>
             <span style="font-size:12px;color:#475569;display:block;">${zoneName}</span>
             <span style="font-size:11.5px;font-weight:700;color:${u.online ? "#059669" : "#d97706"};display:block;margin-top:3px;">${statusText}</span>
@@ -165,9 +206,12 @@ export function SyriaLiveMap({
         )
         .on("click", () => {
           setSelectedUserId(u.id);
+          mapRef.current?.flyTo([lat, lon], 16, { duration: 0.7 });
         });
       marker.addTo(layer);
+      nextMap.set(u.id, marker);
     }
+    markerMapRef.current = nextMap;
   }, [filteredUsers, selectedUserId, serverTime]);
 
   // Smooth zoom to selected zone
@@ -181,16 +225,21 @@ export function SyriaLiveMap({
     }
     const zone = SYRIA_ZONES.find((z) => z.id === zoneId);
     if (zone) {
-      map.flyTo([zone.lat, zone.lon], 10, { duration: 0.8 });
+      map.flyTo([zone.lat, zone.lon], 11, { duration: 0.8 });
     }
   }
 
-  // Smooth zoom to a specific user
+  // Smooth close zoom (zoom 16) straight to the chosen user + open popup
   function handleFocusUser(u: MapUserItem) {
     setSelectedUserId(u.id);
     const map = mapRef.current;
+    const marker = markerMapRef.current.get(u.id);
     if (map) {
-      map.flyTo([u.lat, u.lon], 13, { duration: 0.8 });
+      const target = marker ? marker.getLatLng() : ([u.lat, u.lon] as [number, number]);
+      map.flyTo(target, 16, { duration: 0.7 });
+      if (marker) {
+        window.setTimeout(() => marker.openPopup(), 350);
+      }
     }
   }
 
@@ -240,6 +289,20 @@ export function SyriaLiveMap({
             </button>
           );
         })}
+      </div>
+
+      {/* Map Tile Style Switcher (Fast Carto Voyager / Dark / Esri Satellite) */}
+      <div className="syria-zone-chips" role="tablist" aria-label="نوع الخريطة">
+        {(Object.keys(TILE_LAYERS) as TileMode[]).map((mode) => (
+          <button
+            type="button"
+            key={mode}
+            className={tileMode === mode ? "active" : ""}
+            onClick={() => setTileMode(mode)}
+          >
+            {TILE_LAYERS[mode].label}
+          </button>
+        ))}
       </div>
 
       {/* Real Interactive OpenStreetMap (Syria bounded, full zoom/pan) */}
