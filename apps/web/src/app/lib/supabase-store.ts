@@ -157,3 +157,68 @@ export async function dbDeleteAnnouncement(id: string): Promise<boolean> {
   );
   return res.ok;
 }
+
+export type StoredRoutePoint = {
+  userId: string;
+  userName: string;
+  lat: number;
+  lon: number;
+  recordedAt: number;
+};
+
+export async function dbInsertRoutePoint(point: StoredRoutePoint): Promise<boolean> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return false;
+  const res = await fetch(`${cfg.url}/rest/v1/vehicle_route_points`, {
+    method: "POST",
+    headers: buildHeaders(cfg.key, { Prefer: "return=minimal" }),
+    body: JSON.stringify({
+      user_id: point.userId,
+      user_name: point.userName,
+      lat: point.lat,
+      lon: point.lon,
+      recorded_at: point.recordedAt,
+    }),
+  });
+  return res.ok;
+}
+
+export async function dbQueryRoutePoints(
+  userId: string,
+  fromMs?: number,
+  toMs?: number,
+): Promise<StoredRoutePoint[] | null> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return null;
+  const params = new URLSearchParams({
+    select: "user_id,user_name,lat,lon,recorded_at",
+    user_id: `eq.${userId}`,
+    order: "recorded_at.asc",
+    limit: "500",
+  });
+  if (typeof fromMs === "number" && Number.isFinite(fromMs)) {
+    params.append("recorded_at", `gte.${Math.floor(fromMs)}`);
+  }
+  if (typeof toMs === "number" && Number.isFinite(toMs)) {
+    params.append("recorded_at", `lte.${Math.floor(toMs)}`);
+  }
+  const res = await fetch(`${cfg.url}/rest/v1/vehicle_route_points?${params.toString()}`, {
+    headers: buildHeaders(cfg.key),
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  const rows = (await res.json()) as {
+    user_id: string;
+    user_name: string;
+    lat: number;
+    lon: number;
+    recorded_at: number;
+  }[];
+  return rows.map((r) => ({
+    userId: r.user_id,
+    userName: r.user_name,
+    lat: Number(r.lat),
+    lon: Number(r.lon),
+    recordedAt: Number(r.recorded_at),
+  }));
+}

@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { AnnouncementItem } from "../lib/announcements";
 import { useThemeMode } from "../lib/use-theme-mode";
 import { ThemeToggleButton } from "../theme-toggle";
-import { SyriaLiveMap, type MapUserItem } from "./syria-map";
+import { SyriaLiveMap, type MapUserItem, type RoutePointItem } from "./syria-map";
 
 const PASS_STORAGE_KEY = "yaqeen:ads-admin-pass";
 
@@ -96,6 +96,24 @@ export default function AdminAdsPage() {
       // Ignore network errors while deleting.
     } finally {
       setMapLoading(false);
+    }
+  }, [password]);
+
+  const loadUserRoute = useCallback(async (userId: string, fromMs?: number, toMs?: number): Promise<RoutePointItem[]> => {
+    const trimmed = password.trim();
+    if (!trimmed || !userId) return [];
+    try {
+      const res = await fetch("/api/presence", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "route", password: trimmed, userId, fromMs, toMs }),
+      });
+      if (!res.ok) return [];
+      const data = (await res.json()) as { points?: RoutePointItem[] };
+      return data.points ?? [];
+    } catch {
+      return [];
     }
   }, [password]);
 
@@ -344,6 +362,7 @@ export default function AdminAdsPage() {
                   loading={mapLoading}
                   onRefresh={() => void loadPresenceMap(password)}
                   onDeleteUser={(id) => void deleteMapUser(id)}
+                  onLoadRoute={loadUserRoute}
                 />
               </section>
             ) : (

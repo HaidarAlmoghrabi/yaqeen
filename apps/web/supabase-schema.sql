@@ -35,3 +35,19 @@ create index if not exists idx_announcements_created_at
 -- Lock down both tables with RLS (only server-side service_role key may read/write)
 alter table public.presence_users enable row level security;
 alter table public.announcements enable row level security;
+
+-- Opt-in distribution team / vehicle route history (only recorded when user explicitly enables sharing)
+create table if not exists public.vehicle_route_points (
+  id bigint generated always as identity primary key,
+  user_id text not null,
+  user_name text not null,
+  lat double precision not null,
+  lon double precision not null,
+  recorded_at bigint not null
+);
+
+create index if not exists idx_vehicle_route_user_time
+  on public.vehicle_route_points (user_id, recorded_at desc);
+
+alter table public.vehicle_route_points enable row level security;
+

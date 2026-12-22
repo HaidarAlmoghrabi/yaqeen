@@ -5,9 +5,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SYRIA_ZONES, getSyriaZoneById, isInsideSyriaBounds } from "../../lib/syria-zones";
 import {
   dbDeletePresenceUser,
+  dbInsertRoutePoint,
   dbListPresenceUsers,
+  dbQueryRoutePoints,
   dbUpsertPresenceUser,
   isSupabaseConfigured,
+  type StoredRoutePoint,
 } from "../../lib/supabase-store";
 
 export const dynamic = "force-dynamic";
@@ -63,6 +66,25 @@ function recordAuthFailure(ip: string): void {
 }
 
 let memoryCache: Map<string, PresenceUser> | null = null;
+const memoryRouteCache = new Map<string, StoredRoutePoint[]>();
+const MAX_ROUTE_POINTS_PER_USER = 500;
+
+function recordRoutePointInMemory(point: StoredRoutePoint): boolean {
+  const list = memoryRouteCache.get(point.userId) ?? [];
+  const last = list[list.length - 1];
+  if (last) {
+    const distSq = (last.lat - point.lat) ** 2 + (last.lon - point.lon) ** 2;
+    if (distSq < 0.0002 ** 2 && point.recordedAt - last.recordedAt < 120_000) {
+      return false; // Skip near-duplicate stationary point within 2 min
+    }
+  }
+  list.push(point);
+  if (list.length > MAX_ROUTE_POINTS_PER_USER) {
+    list.splice(0, list.length - MAX_ROUTE_POINTS_PER_USER);
+  }
+  memoryRouteCache.set(point.userId, list);
+  return true;
+}
 
 function getAdminSecret(): string {
   return (process.env.ADMIN_ADS_PASSWORD ?? "yaqeen2026").trim();
@@ -141,6 +163,10 @@ export async function POST(request: NextRequest) {
     lat?: number;
     lon?: number;
     hasGps?: boolean;
+    shareRoute?: boolean;
+    userId?: string;
+    fromMs?: number;
+    toMs?: number;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -225,6 +251,38 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Admin action: query opt-in distribution vehicle route points for a time range
+  if (body.action === "route") {
+    if (isRateLimited(ip)) {
+      return NextResponse.json({ error: "محاولات كثيرة، يرجى الانتظار 15 دقيقة" }, { status: 429 });
+    }
+    if (!verifyPasswordValue(body.password ?? "")) {
+      recordAuthFailure(ip);
+      return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
+    }
+    failedAuthMap.delete(ip);
+    const targetUserId = (body.userId ?? body.id ?? "").trim();
+    if (!targetUserId) {
+      return NextResponse.json({ error: "معرّف المستخدم مفقود" }, { status: 400 });
+    }
+    const fromMs = typeof body.fromMs === "number" && Number.isFinite(body.fromMs) ? body.fromMs : undefined;
+    const toMs = typeof body.toMs === "number" && Number.isFinite(body.toMs) ? body.toMs : undefined;
+
+    const dbPoints = isSupabaseConfigured()
+      ? await dbQueryRoutePoints(targetUserId, fromMs, toMs)
+      : null;
+    const fallbackPoints = (memoryRouteCache.get(targetUserId) ?? []).filter((pt) => {
+      if (fromMs !== undefined && pt.recordedAt < fromMs) return false;
+      if (toMs !== undefined && pt.recordedAt > toMs) return false;
+      return true;
+    });
+    const points = dbPoints ?? fallbackPoints;
+    return NextResponse.json(
+      { ok: true, points, count: points.length },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   // Public user registration / live heartbeat
   const id = (body.id ?? "").trim().slice(0, 64);
   const firstName = (body.firstName ?? "").trim().slice(0, 60);
@@ -269,6 +327,21 @@ export async function POST(request: NextRequest) {
   void persistUsers(users);
   if (isSupabaseConfigured()) {
     await dbUpsertPresenceUser({ ...record, hasGps });
+  }
+
+  // Only record route history when the driver/volunteer explicitly opted in (shareRoute === true) and has real GPS
+  if (body.shareRoute === true && hasGps) {
+    const point: StoredRoutePoint = {
+      userId: id,
+      userName: `${firstName} ${lastName}`.trim(),
+      lat,
+      lon,
+      recordedAt: record.lastSeenAt,
+    };
+    const isNew = recordRoutePointInMemory(point);
+    if (isNew && isSupabaseConfigured()) {
+      await dbInsertRoutePoint(point);
+    }
   }
   return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }
