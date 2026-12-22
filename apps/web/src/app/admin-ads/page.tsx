@@ -54,6 +54,8 @@ export default function AdminAdsPage() {
   const [mapUsers, setMapUsers] = useState<MapUserItem[]>([]);
   const [mapServerTime, setMapServerTime] = useState<number>(0);
   const [mapLoading, setMapLoading] = useState(false);
+  const [mapDbError, setMapDbError] = useState<string | null>(null);
+  const [mapPersistent, setMapPersistent] = useState<boolean | null>(null);
 
   const loadPresenceMap = useCallback(async (pwd: string) => {
     const trimmed = pwd.trim();
@@ -67,9 +69,16 @@ export default function AdminAdsPage() {
         body: JSON.stringify({ action: "list", password: trimmed }),
       });
       if (!res.ok) return;
-      const data = (await res.json()) as { items?: MapUserItem[]; serverTime?: number };
+      const data = (await res.json()) as {
+        items?: MapUserItem[];
+        serverTime?: number;
+        persistent?: boolean;
+        dbError?: string | null;
+      };
       setMapUsers(data.items ?? []);
       setMapServerTime(data.serverTime ?? Date.now());
+      if (typeof data.persistent === "boolean") setMapPersistent(data.persistent);
+      setMapDbError(data.dbError ?? null);
     } catch {
       // Ignore network errors while polling map.
     } finally {
@@ -338,6 +347,15 @@ export default function AdminAdsPage() {
                     تسجيل الخروج
                   </button>
                 </div>
+                {mapDbError ? (
+                  <p className="error-message" role="alert">
+                    تنبيه قاعدة البيانات (Supabase): {mapDbError}
+                  </p>
+                ) : mapPersistent === false ? (
+                  <p className="error-message" role="alert">
+                    تعذر الاتصال بقاعدة البيانات الدائمة — يعرض حالياً الذاكرة المؤقتة فقط.
+                  </p>
+                ) : null}
                 <SyriaLiveMap
                   users={mapUsers}
                   serverTime={mapServerTime}

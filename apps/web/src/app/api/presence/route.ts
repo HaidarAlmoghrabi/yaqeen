@@ -5,8 +5,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SYRIA_ZONES, getSyriaZoneById, isInsideSyriaBounds } from "../../lib/syria-zones";
 import {
   dbDeletePresenceUser,
+  dbGetPresenceUser,
   dbListPresenceUsers,
   dbUpsertPresenceUser,
+  getLastSupabaseError,
   isSupabaseConfigured,
 } from "../../lib/supabase-store";
 
@@ -176,7 +178,16 @@ export async function POST(request: NextRequest) {
     const recentCount = items.filter((i) => i.status === "recent").length;
     const inactiveCount = items.filter((i) => i.status === "inactive").length;
     return NextResponse.json(
-      { items, totalCount: items.length, onlineCount, recentCount, inactiveCount, serverTime: now, persistent: dbItems !== null },
+      {
+        items,
+        totalCount: items.length,
+        onlineCount,
+        recentCount,
+        inactiveCount,
+        serverTime: now,
+        persistent: dbItems !== null,
+        dbError: getLastSupabaseError(),
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
@@ -246,6 +257,21 @@ export async function POST(request: NextRequest) {
     lon = body.lon;
     hasGps = true;
     zone = findNearestSyriaZone(lat, lon);
+  } else {
+    // Preserve previously saved real GPS coordinates instead of overwriting with city center
+    const existingMem = users.get(id);
+    const existing =
+      existingMem && existingMem.hasGps
+        ? existingMem
+        : isSupabaseConfigured()
+          ? await dbGetPresenceUser(id)
+          : null;
+    if (existing && existing.hasGps && isInsideSyriaBounds(existing.lat, existing.lon)) {
+      lat = existing.lat;
+      lon = existing.lon;
+      hasGps = true;
+      zone = findNearestSyriaZone(lat, lon);
+    }
   }
 
   const record: PresenceUser = {

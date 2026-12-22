@@ -24,68 +24,140 @@ export function isSupabaseConfigured(): boolean {
 }
 
 function buildHeaders(key: string, extra?: Record<string, string>): HeadersInit {
+  // Handle both legacy service_role JWT keys and new sb_secret_ keys safely
+  const isJwt = key.startsWith("eyJ");
   return {
     apikey: key,
-    Authorization: `Bearer ${key}`,
+    ...(isJwt ? { Authorization: `Bearer ${key}` } : {}),
     "Content-Type": "application/json",
     ...extra,
   };
 }
 
+let lastSupabaseError: string | null = null;
+
+export function getLastSupabaseError(): string | null {
+  return lastSupabaseError;
+}
+
+export async function dbGetPresenceUser(id: string): Promise<StoredPresenceUser | null> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return null;
+  try {
+    const res = await fetch(
+      `${cfg.url}/rest/v1/presence_users?id=eq.${encodeURIComponent(id)}&select=*&limit=1`,
+      { headers: buildHeaders(cfg.key), cache: "no-store" },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as {
+      id: string;
+      first_name: string;
+      last_name: string;
+      zone_id: string;
+      zone_name_ar: string;
+      lat: number;
+      lon: number;
+      has_gps: boolean;
+      last_seen_at: number;
+    }[];
+    const r = rows[0];
+    if (!r) return null;
+    return {
+      id: r.id,
+      firstName: r.first_name,
+      lastName: r.last_name ?? "",
+      zoneId: r.zone_id,
+      zoneNameAr: r.zone_name_ar,
+      lat: Number(r.lat),
+      lon: Number(r.lon),
+      hasGps: Boolean(r.has_gps),
+      lastSeenAt: Number(r.last_seen_at),
+    };
+  } catch (err) {
+    lastSupabaseError = err instanceof Error ? err.message : "fetch failed";
+    return null;
+  }
+}
+
 export async function dbListPresenceUsers(): Promise<StoredPresenceUser[] | null> {
   const cfg = getSupabaseConfig();
   if (!cfg) return null;
-  const res = await fetch(
-    `${cfg.url}/rest/v1/presence_users?select=*&order=last_seen_at.desc&limit=500`,
-    { headers: buildHeaders(cfg.key), cache: "no-store" },
-  );
-  if (!res.ok) return null;
-  const rows = (await res.json()) as {
-    id: string;
-    first_name: string;
-    last_name: string;
-    zone_id: string;
-    zone_name_ar: string;
-    lat: number;
-    lon: number;
-    has_gps: boolean;
-    last_seen_at: number;
-  }[];
-  return rows.map((r) => ({
-    id: r.id,
-    firstName: r.first_name,
-    lastName: r.last_name ?? "",
-    zoneId: r.zone_id,
-    zoneNameAr: r.zone_name_ar,
-    lat: Number(r.lat),
-    lon: Number(r.lon),
-    hasGps: Boolean(r.has_gps),
-    lastSeenAt: Number(r.last_seen_at),
-  }));
+  try {
+    const res = await fetch(
+      `${cfg.url}/rest/v1/presence_users?select=*&order=last_seen_at.desc&limit=500`,
+      { headers: buildHeaders(cfg.key), cache: "no-store" },
+    );
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      lastSupabaseError = `list ${res.status}: ${txt.slice(0, 120)}`;
+      console.error("[supabase] list presence_users failed:", lastSupabaseError);
+      return null;
+    }
+    lastSupabaseError = null;
+    const rows = (await res.json()) as {
+      id: string;
+      first_name: string;
+      last_name: string;
+      zone_id: string;
+      zone_name_ar: string;
+      lat: number;
+      lon: number;
+      has_gps: boolean;
+      last_seen_at: number;
+    }[];
+    return rows.map((r) => ({
+      id: r.id,
+      firstName: r.first_name,
+      lastName: r.last_name ?? "",
+      zoneId: r.zone_id,
+      zoneNameAr: r.zone_name_ar,
+      lat: Number(r.lat),
+      lon: Number(r.lon),
+      hasGps: Boolean(r.has_gps),
+      lastSeenAt: Number(r.last_seen_at),
+    }));
+  } catch (err) {
+    lastSupabaseError = err instanceof Error ? err.message : "fetch failed";
+    console.error("[supabase] list presence_users error:", lastSupabaseError);
+    return null;
+  }
 }
 
 export async function dbUpsertPresenceUser(user: StoredPresenceUser): Promise<boolean> {
   const cfg = getSupabaseConfig();
   if (!cfg) return false;
-  const res = await fetch(`${cfg.url}/rest/v1/presence_users?on_conflict=id`, {
-    method: "POST",
-    headers: buildHeaders(cfg.key, {
-      Prefer: "resolution=merge-duplicates,return=minimal",
-    }),
-    body: JSON.stringify({
-      id: user.id,
-      first_name: user.firstName,
-      last_name: user.lastName,
-      zone_id: user.zoneId,
-      zone_name_ar: user.zoneNameAr,
-      lat: user.lat,
-      lon: user.lon,
-      has_gps: user.hasGps,
-      last_seen_at: user.lastSeenAt,
-      updated_at: new Date(user.lastSeenAt).toISOString(),
-    }),
-  });
-  return res.ok;
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/presence_users?on_conflict=id`, {
+      method: "POST",
+      headers: buildHeaders(cfg.key, {
+        Prefer: "resolution=merge-duplicates,return=minimal",
+      }),
+      body: JSON.stringify({
+        id: user.id,
+        first_name: user.firstName,
+        last_name: user.lastName,
+        zone_id: user.zoneId,
+        zone_name_ar: user.zoneNameAr,
+        lat: user.lat,
+        lon: user.lon,
+        has_gps: user.hasGps,
+        last_seen_at: user.lastSeenAt,
+        updated_at: new Date(user.lastSeenAt).toISOString(),
+      }),
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      lastSupabaseError = `upsert ${res.status}: ${txt.slice(0, 120)}`;
+      console.error("[supabase] upsert presence_users failed:", lastSupabaseError);
+      return false;
+    }
+    lastSupabaseError = null;
+    return true;
+  } catch (err) {
+    lastSupabaseError = err instanceof Error ? err.message : "fetch failed";
+    console.error("[supabase] upsert presence_users error:", lastSupabaseError);
+    return false;
+  }
 }
 
 export async function dbDeletePresenceUser(id: string): Promise<boolean> {
