@@ -16,7 +16,26 @@ export type MapUserItem = {
   hasGps?: boolean;
   lastSeenAt: number;
   online: boolean;
+  status?: "online" | "recent" | "inactive";
 };
+
+function getUserStatus(u: MapUserItem, serverTime: number): "online" | "recent" | "inactive" {
+  if (u.status === "online" || u.status === "recent" || u.status === "inactive") return u.status;
+  const diff = serverTime - u.lastSeenAt;
+  if (diff <= 2 * 60_000) return "online";
+  if (diff <= 24 * 60 * 60_000) return "recent";
+  return "inactive";
+}
+
+function getStatusMeta(status: "online" | "recent" | "inactive", lastSeenAt: number, serverTime: number) {
+  if (status === "online") {
+    return { label: "متصل الآن", color: "#059669" };
+  }
+  if (status === "recent") {
+    return { label: `خرج منذ قليل (${formatRelativeTime(lastSeenAt, serverTime)})`, color: "#d97706" };
+  }
+  return { label: `غائب منذ مدة (${formatRelativeTime(lastSeenAt, serverTime)})`, color: "#dc2626" };
+}
 
 type TileMode = "hybrid" | "osm" | "esri_streets";
 
@@ -241,8 +260,10 @@ export function SyriaLiveMap({
     const nextMap = new Map<string, LeafletTypes.Marker>();
     for (const u of filteredUsers) {
       const pos = exactCoords.get(u.id) ?? { lat: u.lat, lon: u.lon };
+      const status = getUserStatus(u, serverTime);
+      const statusMeta = getStatusMeta(status, u.lastSeenAt, serverTime);
       const isSelected = selectedUserId === u.id;
-      const pinClass = `osm-user-pin ${u.online ? "online" : "offline"} ${isSelected ? "selected" : ""}`;
+      const pinClass = `osm-user-pin ${status} ${isSelected ? "selected" : ""}`;
 
       const icon = L.divIcon({
         className: "osm-pin-wrapper",
@@ -253,7 +274,7 @@ export function SyriaLiveMap({
 
       const fullName = escapeHtml(`${u.firstName} ${u.lastName}`.trim());
       const zoneName = escapeHtml(u.zoneNameAr);
-      const statusText = u.online ? "متصل الآن" : `آخر ظهور: ${formatRelativeTime(u.lastSeenAt, serverTime)}`;
+      const statusText = statusMeta.label;
       const exactTime = formatExactTime(u.lastSeenAt);
       const gpsLabel = u.hasGps ? "📍 موقع GPS دقيق" : "🏙️ موقع تقريبي (مركز المحافظة)";
       const gmapsUrl = `https://www.google.com/maps?q=${u.lat.toFixed(6)},${u.lon.toFixed(6)}`;
@@ -264,7 +285,7 @@ export function SyriaLiveMap({
             <strong style="font-size:14px;color:#0f172a;display:block;">${fullName}</strong>
             <span style="font-size:12px;color:#475569;display:block;">${zoneName}</span>
             <span style="font-size:11px;color:${u.hasGps ? "#059669" : "#64748b"};display:block;margin-top:2px;">${gpsLabel}</span>
-            <span style="font-size:11.5px;font-weight:700;color:${u.online ? "#059669" : "#d97706"};display:block;margin-top:3px;">${statusText}</span>
+            <span style="font-size:11.5px;font-weight:700;color:${statusMeta.color};display:block;margin-top:3px;">${statusText}</span>
             ${exactTime ? `<span style="font-size:11px;color:#64748b;display:block;margin-top:2px;">آخر تحديث: ${exactTime}</span>` : ""}
             <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;padding:4px 8px;border-radius:6px;background:#0d5b46;color:#ffffff;font-size:11px;font-weight:700;text-decoration:none;">
               فتح في خرائط جوجل ↗
@@ -308,28 +329,45 @@ export function SyriaLiveMap({
     }
   }
 
-  const onlineCount = users.filter((u) => u.online).length;
+  const onlineCount = users.filter((u) => getUserStatus(u, serverTime) === "online").length;
+  const recentCount = users.filter((u) => getUserStatus(u, serverTime) === "recent").length;
+  const inactiveCount = users.filter((u) => getUserStatus(u, serverTime) === "inactive").length;
 
   return (
     <div className="syria-map-panel">
-      {/* Live Summary Stats */}
+      {/* Live 3-State Summary Stats */}
       <div className="syria-stats-row">
         <div className="syria-stat-box online">
-          <span className="syria-live-dot" aria-hidden="true" />
+          <span className="syria-live-dot online" aria-hidden="true" />
           <div>
             <strong>{onlineCount}</strong>
             <small>متصل الآن</small>
           </div>
         </div>
-        <div className="syria-stat-box">
+        <div className="syria-stat-box recent">
+          <span className="syria-live-dot recent" aria-hidden="true" />
           <div>
-            <strong>{users.length}</strong>
-            <small>إجمالي المسجلين</small>
+            <strong>{recentCount}</strong>
+            <small>خرج قريباً</small>
+          </div>
+        </div>
+        <div className="syria-stat-box inactive">
+          <span className="syria-live-dot inactive" aria-hidden="true" />
+          <div>
+            <strong>{inactiveCount}</strong>
+            <small>منذ مدة</small>
           </div>
         </div>
         <button type="button" className="secondary-button syria-refresh-btn" onClick={onRefresh} disabled={loading}>
           {loading ? "تحديث…" : "↻ تحديث"}
         </button>
+      </div>
+
+      {/* Color Legend */}
+      <div className="syria-legend" aria-label="دليل الألوان">
+        <span><i className="syria-status-dot online" /> أخضر: داخل التطبيق الآن</span>
+        <span><i className="syria-status-dot recent" /> أصفر: خرج منذ أقل من 24 ساعة</span>
+        <span><i className="syria-status-dot inactive" /> أحمر: غائب منذ أكثر من يوم</span>
       </div>
 
       {/* Zone Filter Chips */}
@@ -380,9 +418,7 @@ export function SyriaLiveMap({
               <strong>{`${selectedUser.firstName} ${selectedUser.lastName}`.trim()}</strong>
               <small>
                 {selectedUser.zoneNameAr} •{" "}
-                {selectedUser.online
-                  ? "متصل الآن"
-                  : `آخر ظهور: ${formatRelativeTime(selectedUser.lastSeenAt, serverTime)}`}
+                {getStatusMeta(getUserStatus(selectedUser, serverTime), selectedUser.lastSeenAt, serverTime).label}
                 {` (${formatExactTime(selectedUser.lastSeenAt)})`}
               </small>
               <div className="syria-selected-actions">
@@ -433,42 +469,46 @@ export function SyriaLiveMap({
         {filteredUsers.length === 0 ? (
           <p className="muted">لا يوجد مستخدمون مطابقون للبحث.</p>
         ) : (
-          filteredUsers.map((u) => (
-            <div
-              key={u.id}
-              className={`syria-user-row ${selectedUserId === u.id ? "selected" : ""}`}
-            >
-              <button
-                type="button"
-                className="syria-user-row-main"
-                onClick={() => handleFocusUser(u)}
+          filteredUsers.map((u) => {
+            const st = getUserStatus(u, serverTime);
+            const meta = getStatusMeta(st, u.lastSeenAt, serverTime);
+            return (
+              <div
+                key={u.id}
+                className={`syria-user-row ${selectedUserId === u.id ? "selected" : ""}`}
               >
-                <span className={`syria-status-dot ${u.online ? "online" : "offline"}`} aria-hidden="true" />
-                <div className="syria-user-info">
-                  <strong>{`${u.firstName} ${u.lastName}`.trim()}</strong>
-                  <small>{u.zoneNameAr} • {u.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة"}</small>
-                </div>
-                <span className="syria-user-time">
-                  {u.online ? "متصل الآن" : formatRelativeTime(u.lastSeenAt, serverTime)}
-                  <small style={{ display: "block", fontSize: "10px", opacity: 0.8 }}>
-                    {formatExactTime(u.lastSeenAt)}
-                  </small>
-                </span>
-              </button>
-              <button
-                type="button"
-                className="syria-delete-btn"
-                disabled={loading}
-                aria-label={`حذف ${u.firstName}`}
-                onClick={() => {
-                  onDeleteUser(u.id);
-                  if (selectedUserId === u.id) setSelectedUserId(null);
-                }}
-              >
-                حذف
-              </button>
-            </div>
-          ))
+                <button
+                  type="button"
+                  className="syria-user-row-main"
+                  onClick={() => handleFocusUser(u)}
+                >
+                  <span className={`syria-status-dot ${st}`} aria-hidden="true" />
+                  <div className="syria-user-info">
+                    <strong>{`${u.firstName} ${u.lastName}`.trim()}</strong>
+                    <small>{u.zoneNameAr} • {u.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة"}</small>
+                  </div>
+                  <span className={`syria-user-time ${st}`}>
+                    {meta.label}
+                    <small style={{ display: "block", fontSize: "10px", opacity: 0.8 }}>
+                      {formatExactTime(u.lastSeenAt)}
+                    </small>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="syria-delete-btn"
+                  disabled={loading}
+                  aria-label={`حذف ${u.firstName}`}
+                  onClick={() => {
+                    onDeleteUser(u.id);
+                    if (selectedUserId === u.id) setSelectedUserId(null);
+                  }}
+                >
+                  حذف
+                </button>
+              </div>
+            );
+          })
         )}
       </div>
     </div>

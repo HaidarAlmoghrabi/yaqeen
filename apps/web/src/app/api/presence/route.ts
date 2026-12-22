@@ -25,8 +25,16 @@ export type PresenceUser = {
 };
 
 const DATA_FILE = join(process.cwd(), "data", "presence.json");
-const ONLINE_WINDOW_MS = 3 * 60_000; // 3 minutes
+const ONLINE_WINDOW_MS = 2 * 60_000; // <= 2 minutes: green (online)
+const RECENT_WINDOW_MS = 24 * 60 * 60_000; // <= 24 hours: yellow (recent); > 24h: red (inactive)
 const MAX_USERS = 500;
+
+function computePresenceStatus(lastSeenAt: number, now: number): "online" | "recent" | "inactive" {
+  const diff = now - lastSeenAt;
+  if (diff <= ONLINE_WINDOW_MS) return "online";
+  if (diff <= RECENT_WINDOW_MS) return "recent";
+  return "inactive";
+}
 const failedAuthMap = new Map<string, { count: number; resetAt: number }>();
 
 function getClientIp(request: NextRequest): string {
@@ -156,13 +164,19 @@ export async function POST(request: NextRequest) {
     const now = Date.now();
     const dbItems = isSupabaseConfigured() ? await dbListPresenceUsers() : null;
     const sourceList = dbItems ?? Array.from(users.values()).sort((a, b) => b.lastSeenAt - a.lastSeenAt);
-    const items = sourceList.map((u) => ({
-      ...u,
-      online: now - u.lastSeenAt <= ONLINE_WINDOW_MS,
-    }));
-    const onlineCount = items.filter((i) => i.online).length;
+    const items = sourceList.map((u) => {
+      const status = computePresenceStatus(u.lastSeenAt, now);
+      return {
+        ...u,
+        status,
+        online: status === "online",
+      };
+    });
+    const onlineCount = items.filter((i) => i.status === "online").length;
+    const recentCount = items.filter((i) => i.status === "recent").length;
+    const inactiveCount = items.filter((i) => i.status === "inactive").length;
     return NextResponse.json(
-      { items, totalCount: items.length, onlineCount, serverTime: now, persistent: dbItems !== null },
+      { items, totalCount: items.length, onlineCount, recentCount, inactiveCount, serverTime: now, persistent: dbItems !== null },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
@@ -189,12 +203,24 @@ export async function POST(request: NextRequest) {
     const now = Date.now();
     const dbItems = isSupabaseConfigured() ? await dbListPresenceUsers() : null;
     const sourceList = dbItems ?? Array.from(users.values()).sort((a, b) => b.lastSeenAt - a.lastSeenAt);
-    const items = sourceList.map((u) => ({
-      ...u,
-      online: now - u.lastSeenAt <= ONLINE_WINDOW_MS,
-    }));
+    const items = sourceList.map((u) => {
+      const status = computePresenceStatus(u.lastSeenAt, now);
+      return {
+        ...u,
+        status,
+        online: status === "online",
+      };
+    });
     return NextResponse.json(
-      { ok: true, items, totalCount: items.length, onlineCount: items.filter((i) => i.online).length, serverTime: now },
+      {
+        ok: true,
+        items,
+        totalCount: items.length,
+        onlineCount: items.filter((i) => i.status === "online").length,
+        recentCount: items.filter((i) => i.status === "recent").length,
+        inactiveCount: items.filter((i) => i.status === "inactive").length,
+        serverTime: now,
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
