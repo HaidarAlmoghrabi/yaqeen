@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { ADHKAR_LIST, NAMES_OF_ALLAH, TASBIH_PHRASES, type DhikrCategory } from "./lib/adhkar";
 
 type Props = {
@@ -12,7 +12,7 @@ type Props = {
 
 const TASBIH_TOTAL_KEY = "yaqeen:tasbih:total";
 
-export function AdhkarModal({ open, initialMode = "adhkar", isArabic, onClose }: Props) {
+export const AdhkarModal = memo(function AdhkarModal({ open, initialMode = "adhkar", isArabic, onClose }: Props) {
   const [mode, setMode] = useState<"adhkar" | "tasbih" | "names">(initialMode);
   const [category, setCategory] = useState<DhikrCategory>("morning");
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -42,9 +42,11 @@ export function AdhkarModal({ open, initialMode = "adhkar", isArabic, onClose }:
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  const currentAdhkar = useMemo(
+    () => ADHKAR_LIST.filter((item) => item.category === category),
+    [category],
+  );
   if (!open) return null;
-
-  const currentAdhkar = ADHKAR_LIST.filter((item) => item.category === category);
   const activePhrase = TASBIH_PHRASES.find((p) => p.id === phraseId) ?? TASBIH_PHRASES[0];
   const progressRatio = Math.min(1, tasbihCount / activePhrase.target);
   const circumference = 2 * Math.PI * 76;
@@ -231,4 +233,4 @@ export function AdhkarModal({ open, initialMode = "adhkar", isArabic, onClose }:
       </section>
     </div>
   );
-}
+});

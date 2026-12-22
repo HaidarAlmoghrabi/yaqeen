@@ -1,26 +1,24 @@
 "use client";
 
-/**
- *GPU-accelerated serene Islamic ambient background:
- * - Soft drifting golden aurora orbs
- * - Slowly rotating sacred geometric filigree medallions (zero stars)
- * - Gentle ascending golden light motes (نور)
- */
-export function AmbientBackdrop() {
-  const motes = [
-    { left: "12%", delay: "0s", dur: "14s", size: 5 },
-    { left: "26%", delay: "3.2s", dur: "17s", size: 4 },
-    { left: "42%", delay: "1.5s", dur: "15s", size: 6 },
-    { left: "58%", delay: "5.4s", dur: "18s", size: 4 },
-    { left: "73%", delay: "2.1s", dur: "16s", size: 5 },
-    { left: "86%", delay: "4.6s", dur: "13s", size: 4 },
-    { left: "34%", delay: "7.8s", dur: "19s", size: 3 },
-    { left: "66%", delay: "6.2s", dur: "15s", size: 5 },
-  ];
+import { memo } from "react";
 
+const MOTES = [
+  { left: "14%", delay: "0s", dur: "16s", size: 5 },
+  { left: "32%", delay: "3.4s", dur: "18s", size: 4 },
+  { left: "54%", delay: "1.8s", dur: "15s", size: 5 },
+  { left: "74%", delay: "4.6s", dur: "17s", size: 4 },
+  { left: "88%", delay: "2.4s", dur: "19s", size: 4 },
+];
+
+/**
+ * Lightweight GPU-friendly serene Islamic ambient background:
+ * - Zero Gaussian blur filters (uses pre-softened multi-stop radial gradients)
+ * - Memoized static SVG rosettes so parent clock updates never touch the backdrop
+ */
+export const AmbientBackdrop = memo(function AmbientBackdrop() {
   return (
     <div className="ambient-stage" aria-hidden="true">
-      {/* Drifting soft luxury light clouds */}
+      {/* Drifting soft luxury light clouds (blur-free radial gradients) */}
       <div className="ambient-aurora ambient-aurora-1" />
       <div className="ambient-aurora ambient-aurora-2" />
 
@@ -57,7 +55,7 @@ export function AmbientBackdrop() {
 
       {/* Gently rising golden light motes */}
       <div className="ambient-motes">
-        {motes.map((m, idx) => (
+        {MOTES.map((m, idx) => (
           <span
             key={idx}
             className="ambient-mote"
@@ -73,4 +71,4 @@ export function AmbientBackdrop() {
       </div>
     </div>
   );
-}
+});

@@ -1,11 +1,12 @@
 "use client";
 
+import { memo } from "react";
 import type { PrayerKey } from "./lib/prayer";
 
 /**
  * Custom crisp SVG icon for each of the 6 daily prayer times.
  */
-export function PrayerTimeIcon({ prayer, size = 22 }: { prayer: PrayerKey; size?: number }) {
+export const PrayerTimeIcon = memo(function PrayerTimeIcon({ prayer, size = 22 }: { prayer: PrayerKey; size?: number }) {
   switch (prayer) {
     case "fajr":
       return (
@@ -58,12 +59,12 @@ export function PrayerTimeIcon({ prayer, size = 22 }: { prayer: PrayerKey; size?
         </svg>
       );
   }
-}
+});
 
 /**
  * Animated celestial medallion SVG matching the currently upcoming prayer.
  */
-export function CelestialPrayerArt({ prayer }: { prayer: PrayerKey }) {
+export const CelestialPrayerArt = memo(function CelestialPrayerArt({ prayer }: { prayer: PrayerKey }) {
   const isNight = prayer === "fajr" || prayer === "isha";
   const isSunset = prayer === "maghrib" || prayer === "sunrise";
 
@@ -114,12 +115,12 @@ export function CelestialPrayerArt({ prayer }: { prayer: PrayerKey }) {
       </svg>
     </div>
   );
-}
+});
 
 /**
  * Reusable sacred Islamic geometric rosette ornament (zero stars) for inside cards & pages.
  */
-export function CardRosetteOrnament({
+export const CardRosetteOrnament = memo(function CardRosetteOrnament({
   position = "corner-end",
   size = 156,
   className = "",
@@ -151,14 +152,14 @@ export function CardRosetteOrnament({
       ))}
     </svg>
   );
-}
+});
 
 /**
  * Decorative Damascene golden mosaic lattice, illuminated corner spandrels,
  * swaying golden lanterns, and signature geometric rosettes inside the
  * Roznama & Prayer Times hero card (zero stars).
  */
-export function IslamicHeroAtmosphere() {
+export const IslamicHeroAtmosphere = memo(function IslamicHeroAtmosphere() {
   return (
     <div className="roznama-atmosphere" aria-hidden="true">
       {/* Full-card fine Damascene Golden Mosaic (Interlocking Arabesque Arches) */}
@@ -247,7 +248,7 @@ export function IslamicHeroAtmosphere() {
       </svg>
     </div>
   );
-}
+});
 
 /**
  * Custom cohesive SVG icons for the home shortcuts and quick spiritual chips.

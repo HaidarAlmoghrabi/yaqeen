@@ -3,15 +3,15 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export const LATEST_ANDROID_RELEASE = {
-  latestVersionCode: 3,
-  latestVersionName: "2.1.0",
+  latestVersionCode: 5,
+  latestVersionName: "2.3.0",
   apkUrl:
     process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim() ||
     "https://github.com/HaidarAlmoghrabi/yaqeen/releases/latest/download/yaqeen.apk",
   notesAr:
-    "إشعارات يومية للورد القرآني وآية الكرسي صباحاً ومساءً (تفتح آية الكرسي فوراً)، أيقونة يقين بجانب كل إشعار، وزر تحديث أنيق من داخل التطبيق.",
+    "تشغيل الروزنامة بالكامل بدون إنترنت، شريط تنقل سفلي أنيق لا يحجب المواقيت، مشاركة بطاقات الحكمة مباشرة إلى واتساب، وتقليل مدة صوت الأذان.",
   notesEn:
-    "Daily Quran Wird & Morning/Evening Ayat al-Kursi notifications with instant deep-link, Yaqeen emblem on all notifications, and sleek in-app update button.",
+    "Full offline calendar support, sleek non-overlapping bottom navigation bar, direct WhatsApp image card sharing, and shorter Adhan duration.",
 };
 
 export async function GET() {

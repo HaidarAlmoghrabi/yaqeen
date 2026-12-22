@@ -172,14 +172,17 @@ export default function DownloadPage() {
                     <h2>{t.installIos}</h2>
                     <small className="muted">
                       {isArabic
-                        ? "مهم للآيفون: تأكد من فتح الرابط في متصفح Safari (سفاري) وليس داخل واتساب أو تيليجرام."
-                        : "Important on iPhone: Open this link in Safari (not inside WhatsApp or Telegram)."}
+                        ? "ملاحظة للآيفون: نظام iOS لا ينزّل ملفات APK، بل يُثبّت التطبيق مباشرة من متصفح Safari عبر «إضافة إلى الشاشة الرئيسية»."
+                        : "iPhone note: iOS installs Yaqeen directly from Safari via “Add to Home Screen” (no APK file needed)."}
                     </small>
                     <ol>
                       <li><span>1</span><p>{t.iosStepOne}</p></li>
                       <li><span>2</span><p>{t.iosStepTwo}</p></li>
                       <li><span>3</span><p>{t.iosStepThree}</p></li>
                     </ol>
+                    <Link href="/?preview=1" className="primary-button install-main-cta">
+                      {isArabic ? "تشغيل التطبيق الآن في Safari" : "Launch Yaqeen Now in Safari"}
+                    </Link>
                   </div>
                 )}
               </>

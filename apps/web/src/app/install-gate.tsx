@@ -14,6 +14,7 @@ type Props = {
   isArabic: boolean;
   installPrompt: InstallPrompt | null;
   onInstall: () => Promise<void>;
+  onContinueInBrowser?: () => void;
   onToggleTheme: () => void;
   onToggleLocale: () => void;
 };
@@ -25,24 +26,31 @@ export function InstallGate({
   isArabic,
   installPrompt,
   onInstall,
+  onContinueInBrowser,
   onToggleTheme,
   onToggleLocale,
 }: Props) {
   const [platform, setPlatform] = useState<Platform>("other");
+  const [iosInAppBrowser, setIosInAppBrowser] = useState(false);
   const [shareUrl, setShareUrl] = useState("https://yaqeen-44xu.onrender.com/download?v=5");
   const [statusNote, setStatusNote] = useState("");
 
   useEffect(() => {
     const ua = navigator.userAgent;
     setShareUrl(`${window.location.origin}/download?v=5`);
+    const isIos =
+      /iPhone|iPad|iPod/i.test(ua) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     setPlatform(
       /android/i.test(ua)
         ? "android"
-        : /iPhone|iPad|iPod/i.test(ua) ||
-            (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+        : isIos
           ? "ios"
           : "other",
     );
+    if (isIos) {
+      setIosInAppBrowser(/CriOS|FxiOS|EdgiOS|WhatsApp|FBAN|FBAV|Instagram|Telegram/i.test(ua));
+    }
   }, []);
 
   async function handleShare() {
@@ -169,12 +177,40 @@ export function InstallGate({
             {platform === "ios" && (
               <div className="ios-visual-steps">
                 <h2>{L.iosTitle}</h2>
-                <small className="muted">{L.iosWarn}</small>
+                <small className="muted">
+                  {iosInAppBrowser
+                    ? isArabic
+                      ? "أنت تفتح الرابط من متصفح غير Safari! انسخ الرابط أدناه وافتحه في متصفح Safari لتثبيت التطبيق."
+                      : "You are not in Safari! Copy the link below and open it in Safari to install Yaqeen."
+                    : L.iosWarn}
+                </small>
                 <ol>
                   <li><span>1</span><p>{L.ios1}</p></li>
                   <li><span>2</span><p>{L.ios2}</p></li>
                   <li><span>3</span><p>{L.ios3}</p></li>
                 </ol>
+                {iosInAppBrowser && (
+                  <button
+                    type="button"
+                    className="secondary-button install-main-cta"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(window.location.origin).then(() => {
+                        setStatusNote(isArabic ? "تم نسخ الرابط — الصقه في Safari ✓" : "Link copied — paste in Safari ✓");
+                      }).catch(() => {});
+                    }}
+                  >
+                    {isArabic ? "نسخ الرابط لفتحه في Safari" : "Copy link to open in Safari"}
+                  </button>
+                )}
+                {onContinueInBrowser && (
+                  <button
+                    type="button"
+                    className="primary-button install-main-cta"
+                    onClick={onContinueInBrowser}
+                  >
+                    {isArabic ? "فتح التطبيق الآن في Safari" : "Open Yaqeen Now in Safari"}
+                  </button>
+                )}
               </div>
             )}
           </div>

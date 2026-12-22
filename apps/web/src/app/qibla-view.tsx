@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { PrayerCity } from "./lib/prayer";
 import { angleDifference, calculateDistanceToKaabaKm, calculateQiblaDirection } from "./lib/qibla";
 import { CardRosetteOrnament } from "./prayer-art";
@@ -23,8 +23,11 @@ type DeviceOrientationEventCtor = typeof DeviceOrientationEvent & {
 /**
  * Standard W3C tilt-compensated compass heading (0..360 clockwise from North)
  * using Z-X'-Y'' Euler angles (alpha, beta, gamma) plus screen orientation angle.
+ * - When phone is held flat (|beta| < 45°), uses the device's top edge (+Y).
+ * - When phone is held upright (|beta| >= 45°), uses the back of the device (-Z)
+ *   so atan2(0,0) never occurs on a flat table.
  */
-function computeTiltCompensatedHeading(alpha: number, beta: number, gamma: number): number {
+export function computeTiltCompensatedHeading(alpha: number, beta: number, gamma: number): number {
   const rad = Math.PI / 180;
   const a = alpha * rad;
   const b = beta * rad;
@@ -32,15 +35,25 @@ function computeTiltCompensatedHeading(alpha: number, beta: number, gamma: numbe
 
   const cA = Math.cos(a);
   const sA = Math.sin(a);
+  const cB = Math.cos(b);
   const sB = Math.sin(b);
   const cG = Math.cos(g);
   const sG = Math.sin(g);
 
-  // World-frame East & North components of the device's -Z / +Y vector
-  const rA = -cA * sG - sA * sB * cG;
-  const rB = -sA * sG + cA * sB * cG;
+  let east: number;
+  let north: number;
 
-  let heading = Math.atan2(rA, rB) * (180 / Math.PI);
+  if (Math.abs(beta) < 45) {
+    // Phone is flat or gently tilted: project device +Y (top edge) onto world East/North
+    east = -sA * cB;
+    north = cA * cB;
+  } else {
+    // Phone is upright: project device -Z (back camera) onto world East/North
+    east = -cA * sG - sA * sB * cG;
+    north = -sA * sG + cA * sB * cG;
+  }
+
+  let heading = Math.atan2(east, north) * (180 / Math.PI);
   if (heading < 0) heading += 360;
 
   const screenAngle =
@@ -51,7 +64,60 @@ function computeTiltCompensatedHeading(alpha: number, beta: number, gamma: numbe
   return (heading + screenAngle + 360) % 360;
 }
 
-export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
+const COMPASS_TICKS = Array.from({ length: 72 }, (_, idx) => idx * 5);
+const DEGREE_LABELS = [
+  { deg: 0, text: "N", cardinal: true },
+  { deg: 30, text: "30", cardinal: false },
+  { deg: 60, text: "60", cardinal: false },
+  { deg: 90, text: "E", cardinal: true },
+  { deg: 120, text: "120", cardinal: false },
+  { deg: 150, text: "150", cardinal: false },
+  { deg: 180, text: "S", cardinal: true },
+  { deg: 210, text: "210", cardinal: false },
+  { deg: 240, text: "240", cardinal: false },
+  { deg: 270, text: "W", cardinal: true },
+  { deg: 300, text: "300", cardinal: false },
+  { deg: 330, text: "330", cardinal: false },
+];
+
+const StaticCompassDialFace = memo(function StaticCompassDialFace() {
+  return (
+    <>
+      <circle cx="160" cy="160" r="144" className="dial-outer-ring" />
+      <circle cx="160" cy="160" r="126" className="dial-inner-ring" />
+      {COMPASS_TICKS.map((deg) => {
+        const major = deg % 30 === 0;
+        const medium = deg % 15 === 0;
+        const r1 = major ? 127 : medium ? 132 : 137;
+        return (
+          <line
+            key={deg}
+            x1="160"
+            y1={160 - 143}
+            x2="160"
+            y2={160 - r1}
+            transform={`rotate(${deg} 160 160)`}
+            className={major ? "dial-tick major" : "dial-tick"}
+          />
+        );
+      })}
+      {DEGREE_LABELS.map((item) => (
+        <text
+          key={item.deg}
+          x="160"
+          y={item.cardinal ? "49" : "53"}
+          textAnchor="middle"
+          transform={`rotate(${item.deg} 160 160)`}
+          className={item.cardinal ? "dial-cardinal" : "dial-degree"}
+        >
+          {item.text}
+        </text>
+      ))}
+    </>
+  );
+});
+
+export const QiblaView = memo(function QiblaView({ city, isArabic, onLocationResolved }: Props) {
   const [coords, setCoords] = useState<{ latitude: number; longitude: number }>({
     latitude: city.latitude,
     longitude: city.longitude,
@@ -63,14 +129,17 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState("");
   const [heading, setHeading] = useState<number | null>(null);
-  const [smoothDialRotation, setSmoothDialRotation] = useState(0);
   const [sensorSource, setSensorSource] = useState<"none" | "absolute" | "relative">("none");
   const [compassNeedsPermission, setCompassNeedsPermission] = useState(false);
 
   const alignedRef = useRef(false);
   const hasAbsoluteRef = useRef(false);
+  const hasNativeCompassRef = useRef(false);
   const smoothedHeadingRef = useRef<number | null>(null);
   const unwrappedRotationRef = useRef(0);
+  const dialGroupRef = useRef<SVGGElement>(null);
+  const rafIdRef = useRef<number | null>(null);
+  const lastStateSyncMsRef = useRef(0);
   const orientationCleanupRef = useRef<(() => void) | null>(null);
 
   const qiblaAngle = calculateQiblaDirection(coords.latitude, coords.longitude);
@@ -146,13 +215,28 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
     }
 
     smoothedHeadingRef.current = smoothed;
-    setHeading(Math.round(smoothed));
-    setSmoothDialRotation(unwrappedRotationRef.current);
-    setSensorSource(isAbsolute ? "absolute" : "relative");
+    if (rafIdRef.current === null) {
+      rafIdRef.current = window.requestAnimationFrame(() => {
+        rafIdRef.current = null;
+        if (dialGroupRef.current) {
+          dialGroupRef.current.style.transform = `rotate(${unwrappedRotationRef.current.toFixed(2)}deg)`;
+        }
+      });
+    }
+
+    const nowMs = performance.now();
+    const rounded = Math.round(smoothed);
+    if (nowMs - lastStateSyncMsRef.current >= 90) {
+      lastStateSyncMsRef.current = nowMs;
+      setHeading((prevH) => (prevH === rounded ? prevH : rounded));
+      const nextSource = isAbsolute ? "absolute" : "relative";
+      setSensorSource((prevS) => (prevS === nextSource ? prevS : nextSource));
+    }
   }, []);
 
   const attachOrientationListeners = useCallback(() => {
     const onAbsoluteOrientation = (event: Event) => {
+      if (hasNativeCompassRef.current) return;
       const e = event as DeviceOrientationWithWebkit;
       if (typeof e.alpha !== "number" || Number.isNaN(e.alpha)) return;
       hasAbsoluteRef.current = true;
@@ -164,6 +248,7 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
     };
 
     const onStandardOrientation = (event: Event) => {
+      if (hasNativeCompassRef.current) return;
       const e = event as DeviceOrientationWithWebkit;
       // iOS Safari provides accurate magnetic heading via webkitCompassHeading
       if (typeof e.webkitCompassHeading === "number" && !Number.isNaN(e.webkitCompassHeading)) {
@@ -171,17 +256,22 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
         applyNewRawHeading(e.webkitCompassHeading, true);
         return;
       }
-      // On Android, ignore non-absolute events once deviceorientationabsolute is active
-      if (hasAbsoluteRef.current && !e.absolute) return;
+      // Only trust deviceorientation when e.absolute === true (true North);
+      // relative gyroscope events (e.absolute === false) use an arbitrary 0° and would point to a wrong Qibla!
+      if (!e.absolute) {
+        if (!hasAbsoluteRef.current) {
+          setSensorSource((prev) => (prev === "none" ? "relative" : prev));
+        }
+        return;
+      }
       if (typeof e.alpha !== "number" || Number.isNaN(e.alpha)) return;
 
-      const isAbs = Boolean(e.absolute);
-      if (isAbs) hasAbsoluteRef.current = true;
+      hasAbsoluteRef.current = true;
       const raw =
         typeof e.beta === "number" && typeof e.gamma === "number" && !Number.isNaN(e.beta) && !Number.isNaN(e.gamma)
           ? computeTiltCompensatedHeading(e.alpha, e.beta, e.gamma)
           : (360 - e.alpha) % 360;
-      applyNewRawHeading(raw, isAbs);
+      applyNewRawHeading(raw, true);
     };
 
     window.addEventListener("deviceorientationabsolute", onAbsoluteOrientation, true);
@@ -191,6 +281,26 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
       window.removeEventListener("deviceorientation", onStandardOrientation, true);
     };
   }, [applyNewRawHeading]);
+
+  useEffect(() => {
+    window.__yaqeenNativeCompass = (headingDeg: number) => {
+      if (!Number.isFinite(headingDeg)) return;
+      hasNativeCompassRef.current = true;
+      hasAbsoluteRef.current = true;
+      applyNewRawHeading(headingDeg, true);
+    };
+
+    try {
+      window.YaqeenNative?.startCompass?.(coords.latitude, coords.longitude);
+    } catch {}
+
+    return () => {
+      delete window.__yaqeenNativeCompass;
+      try {
+        window.YaqeenNative?.stopCompass?.();
+      } catch {}
+    };
+  }, [applyNewRawHeading, coords.latitude, coords.longitude]);
 
   useEffect(() => {
     requestLocation();
@@ -206,6 +316,10 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
     const cleanup = attachOrientationListeners();
     orientationCleanupRef.current = cleanup;
     return () => {
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
       orientationCleanupRef.current?.();
       orientationCleanupRef.current = null;
     };
@@ -225,22 +339,6 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
       // Ignore rejection.
     }
   }
-
-  const ticks = Array.from({ length: 72 }, (_, idx) => idx * 5);
-  const degreeLabels = [
-    { deg: 0, text: "N", cardinal: true },
-    { deg: 30, text: "30", cardinal: false },
-    { deg: 60, text: "60", cardinal: false },
-    { deg: 90, text: "E", cardinal: true },
-    { deg: 120, text: "120", cardinal: false },
-    { deg: 150, text: "150", cardinal: false },
-    { deg: 180, text: "S", cardinal: true },
-    { deg: 210, text: "210", cardinal: false },
-    { deg: 240, text: "240", cardinal: false },
-    { deg: 270, text: "W", cardinal: true },
-    { deg: 300, text: "300", cardinal: false },
-    { deg: 330, text: "330", cardinal: false },
-  ];
 
   const L = isArabic
     ? {
@@ -314,44 +412,13 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
           aria-label={`${L.qibla} ${Math.round(qiblaAngle)}°`}
         >
           <g
+            ref={dialGroupRef}
             style={{
-              transform: `rotate(${smoothDialRotation}deg)`,
+              transform: "rotate(0deg)",
               transformOrigin: "160px 160px",
-              transition: "transform 120ms linear",
             }}
           >
-            <circle cx="160" cy="160" r="144" className="dial-outer-ring" />
-            <circle cx="160" cy="160" r="126" className="dial-inner-ring" />
-
-            {ticks.map((deg) => {
-              const major = deg % 30 === 0;
-              const medium = deg % 15 === 0;
-              const r1 = major ? 127 : medium ? 132 : 137;
-              return (
-                <line
-                  key={deg}
-                  x1="160"
-                  y1={160 - 143}
-                  x2="160"
-                  y2={160 - r1}
-                  transform={`rotate(${deg} 160 160)`}
-                  className={major ? "dial-tick major" : "dial-tick"}
-                />
-              );
-            })}
-
-            {degreeLabels.map((item) => (
-              <text
-                key={item.deg}
-                x="160"
-                y={item.cardinal ? "49" : "53"}
-                textAnchor="middle"
-                transform={`rotate(${item.deg} 160 160)`}
-                className={item.cardinal ? "dial-cardinal" : "dial-degree"}
-              >
-                {item.text}
-              </text>
-            ))}
+            <StaticCompassDialFace />
 
             {/* Qibla Bearing Needle & Kaaba Icon */}
             <g transform={`rotate(${qiblaAngle} 160 160)`}>
@@ -414,4 +481,4 @@ export function QiblaView({ city, isArabic, onLocationResolved }: Props) {
       </div>
     </section>
   );
-}
+});

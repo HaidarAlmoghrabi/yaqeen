@@ -33,6 +33,23 @@ export const PRAYER_CITIES: PrayerCity[] = [
 
 export const DEFAULT_CITY = PRAYER_CITIES[0];
 
+// Module-level caches eliminate repeated ICU Intl.DateTimeFormat & astronomical recalculations on every tick
+const formatterCache = new Map<string, Intl.DateTimeFormat>();
+const prayerDayCache = new Map<string, PrayerDay>();
+
+export function getCachedFormatter(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const key = `${locale}|${options.timeZone ?? ""}|${options.year ?? ""}|${options.month ?? ""}|${options.day ?? ""}|${options.weekday ?? ""}|${options.hour ?? ""}|${options.minute ?? ""}|${options.hour12 ?? ""}|${options.numberingSystem ?? ""}`;
+  let fmt = formatterCache.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, options);
+    formatterCache.set(key, fmt);
+  }
+  return fmt;
+}
+
 export function getCityById(id: string | null | undefined): PrayerCity {
   return PRAYER_CITIES.find((city) => city.id === id) ?? DEFAULT_CITY;
 }
@@ -51,7 +68,7 @@ function getCalculationParameters(method: PrayerCity["method"]) {
 }
 
 export function getCityDateParts(date: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
+  const parts = getCachedFormatter("en-CA", {
     timeZone,
     year: "numeric",
     month: "2-digit",
@@ -63,12 +80,16 @@ export function getCityDateParts(date: Date, timeZone: string) {
 }
 
 export function getPrayerDay(date: Date, city: PrayerCity = DEFAULT_CITY): PrayerDay {
+  const { year, month, day } = getCityDateParts(date, city.timeZone);
+  const cacheKey = `${city.id}:${year}-${month}-${day}`;
+  const cached = prayerDayCache.get(cacheKey);
+  if (cached) return cached;
+
   const coordinates = new Coordinates(city.latitude, city.longitude);
   const parameters = getCalculationParameters(city.method);
-  const { year, month, day } = getCityDateParts(date, city.timeZone);
   const calendarDate = new Date(year, month - 1, day, 12);
   const times = new PrayerTimes(coordinates, calendarDate, parameters);
-  return {
+  const result: PrayerDay = {
     fajr: times.fajr,
     sunrise: times.sunrise,
     dhuhr: times.dhuhr,
@@ -76,6 +97,12 @@ export function getPrayerDay(date: Date, city: PrayerCity = DEFAULT_CITY): Praye
     maghrib: times.maghrib,
     isha: times.isha,
   };
+
+  if (prayerDayCache.size > 96) {
+    prayerDayCache.clear();
+  }
+  prayerDayCache.set(cacheKey, result);
+  return result;
 }
 
 export function getNextPrayer(
@@ -115,7 +142,7 @@ export function getMonthCalendarCells(
   const startOffset = (firstDay.getDay() + 1) % 7;
   const cells: (CalendarDayCell | null)[] = Array.from({ length: startOffset }, () => null);
   const todayParts = getCityDateParts(today, city.timeZone);
-  const hijriFormatter = new Intl.DateTimeFormat(
+  const hijriFormatter = getCachedFormatter(
     isArabic ? "ar-SY-u-ca-islamic" : "en-US-u-ca-islamic",
     { day: "numeric", month: "short", timeZone: city.timeZone },
   );

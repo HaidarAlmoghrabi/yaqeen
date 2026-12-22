@@ -114,6 +114,12 @@ body[data-theme="light"],
 * {
   box-sizing: border-box;
   forced-color-adjust: none;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
+}
+
+html,
+body {
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
 }
 
 html {
@@ -133,11 +139,34 @@ body {
   line-height: 1.55;
 }
 
+html,
+body,
+body * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 button,
 input,
 select,
 textarea {
   font: inherit;
+}
+
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
+  touch-action: manipulation;
 }
 
 button {
@@ -211,8 +240,7 @@ a {
   gap: 12px;
   padding: calc(11px + env(safe-area-inset-top)) max(18px, calc((100vw - 1020px) / 2)) 11px;
   border-bottom: 1px solid var(--border);
-  background-color: var(--surface-glass);
-  backdrop-filter: blur(14px);
+  background-color: var(--surface);
 }
 
 .brand {
@@ -399,6 +427,17 @@ a {
   cursor: not-allowed;
 }
 
+.shell button:focus,
+.shell button:active,
+.shell a:focus,
+.shell a:active,
+.download-shell button:focus,
+.download-shell button:active,
+.download-shell a:focus,
+.download-shell a:active {
+  outline: none !important;
+}
+
 .shell button:focus-visible,
 .shell input:focus-visible,
 .shell select:focus-visible,
@@ -409,29 +448,174 @@ a {
   outline-offset: 2px;
 }
 
-.adhan-live-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 18px;
-  margin-bottom: 14px;
+.shell .tasbih-orb:focus,
+.shell .tasbih-orb:active,
+.shell .tasbih-orb:focus-visible,
+.shell .icon-button:focus,
+.shell .icon-button:active,
+.shell .icon-button:focus-visible,
+.shell .hero-icon-btn:focus,
+.shell .hero-icon-btn:active,
+.shell .hero-icon-btn:focus-visible,
+.shell .public-tabs button:focus,
+.shell .public-tabs button:active,
+.shell .public-tabs button:focus-visible,
+.shell .dhikr-card:focus,
+.shell .dhikr-card:active,
+.shell .dhikr-card:focus-visible,
+.shell .prayer-tile:focus,
+.shell .prayer-tile:active,
+.shell .prayer-tile:focus-visible,
+.shell .home-shortcuts button:focus,
+.shell .home-shortcuts button:active,
+.shell .home-shortcuts button:focus-visible {
+  outline: none !important;
+  box-shadow: none;
+}
+
+/* Floating Compact Top Adhan Tab (Dynamic-Island Luxury Pill) */
+.adhan-top-tab {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(calc(100% - 22px), 426px);
+  z-index: 95;
   border: 1.5px solid var(--gold);
-  border-radius: 18px;
-  background-color: var(--gold-bg-strong);
+  border-radius: 999px;
+  padding: 7px 9px 7px 11px;
+  background-color: var(--surface-card);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.44),
+    0 0 0 1px var(--gold-soft),
+    0 0 24px rgba(226, 194, 117, 0.22);
+  animation: toastSlideDown 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.shell.dark .adhan-top-tab {
+  background-color: rgb(12, 40, 33) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cdefs%3E%3ClinearGradient id='atd' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23164538'/%3E%3Cstop offset='100%25' stop-color='%230A241E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='16' fill='url(%23atd)'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
+  color: rgb(242, 246, 244) !important;
+}
+
+.shell.light .adhan-top-tab {
+  background-color: rgb(255, 253, 247) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cdefs%3E%3ClinearGradient id='atl' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FFFFFF'/%3E%3Cstop offset='100%25' stop-color='%23FAF2DC'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='16' height='16' fill='url(%23atl)'/%3E%3C/svg%3E") !important;
+  background-size: 100% 100% !important;
+  color: rgb(15, 41, 32) !important;
+}
+
+.adhan-top-tab-inner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.adhan-top-wave-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  box-shadow: var(--shadow-gold);
+  flex-shrink: 0;
+}
+
+.adhan-wave-bar {
+  width: 3px;
+  height: 14px;
+  border-radius: 99px;
+  background-color: currentColor;
+  transform-origin: center;
+  animation: adhanWavePulse 1.05s ease-in-out infinite;
+}
+
+.adhan-wave-bar.bar-1 { height: 9px; animation-delay: 0s; }
+.adhan-wave-bar.bar-2 { height: 16px; animation-delay: 0.18s; }
+.adhan-wave-bar.bar-3 { height: 13px; animation-delay: 0.34s; }
+.adhan-wave-bar.bar-4 { height: 8px; animation-delay: 0.5s; }
+
+@keyframes adhanWavePulse {
+  0%, 100% { transform: scaleY(0.5); opacity: 0.72; }
+  50% { transform: scaleY(1.15); opacity: 1; }
+}
+
+.adhan-top-copy {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.adhan-top-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.adhan-top-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  flex-shrink: 0;
+}
+
+.adhan-top-copy strong {
+  display: block;
+  color: var(--heading);
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adhan-top-copy small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adhan-top-stop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--btn-primary-border);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-size: 12.5px;
+  font-weight: 800;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.adhan-top-stop-btn:hover {
+  background: var(--btn-primary-hover);
+  transform: scale(1.03);
   box-shadow: var(--shadow-gold);
 }
 
-.adhan-live-banner strong {
-  display: block;
-  color: var(--heading);
-  font-size: 15.5px;
-}
-
-.adhan-live-banner small {
-  color: var(--muted);
-  font-size: 12.5px;
+.adhan-top-stop-btn:active {
+  transform: scale(0.96);
 }
 
 .settings-test-row {
@@ -645,7 +829,7 @@ a {
 .roznama-weekday-cell {
   border: 0;
   background: transparent;
-  padding: 14px 12px 16px;
+  padding: 12px 12px 14px;
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -654,9 +838,9 @@ a {
 .roznama-weekday-cell h1 {
   margin: 0;
   font-family: var(--font-quran), "Amiri", serif;
-  font-size: clamp(36px, 9.5vw, 52px);
+  font-size: clamp(44px, 11.5vw, 64px);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.15;
   color: var(--gold);
 }
 
@@ -1887,6 +2071,12 @@ body[data-theme="light"],
   gap: 12px;
 }
 
+.home-shortcuts.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
 .home-shortcuts button {
   display: grid;
   gap: 5px;
@@ -2432,6 +2622,8 @@ body[data-theme="light"],
   gap: 8px;
   border-bottom: 1px solid var(--border);
   padding: 4px 2px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 66px;
 }
 
 .surah-index-row:last-child {
@@ -3865,6 +4057,231 @@ body[data-theme="light"],
   box-shadow: var(--shadow-gold);
 }
 
+/* ============================================================================
+   Artistic Daily Wird & Khatma Reminder Card + Ayat al-Kursi Modal
+   ============================================================================ */
+
+.wird-art-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 24px;
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-md);
+}
+
+.wird-art-card.wird-completed {
+  border-color: var(--green);
+}
+
+.wird-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wird-badge-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.wird-icon-medallion {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  box-shadow: var(--shadow-gold);
+  flex-shrink: 0;
+}
+
+.wird-eyebrow {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--gold);
+  margin-bottom: 2px;
+}
+
+.wird-badge-group h2 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--heading);
+  line-height: 1.3;
+}
+
+.wird-ring-wrap {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.wird-ring-svg {
+  transform: rotate(-90deg);
+}
+
+.wird-ring-track {
+  fill: none;
+  stroke: var(--surface3);
+  stroke-width: 5;
+}
+
+.wird-ring-fill {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.4s ease;
+}
+
+.wird-ring-pct {
+  position: absolute;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.wird-highlight-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  border: 1px solid var(--border);
+  border-inline-start: 3.5px solid var(--gold);
+  border-radius: 16px;
+  background-color: var(--surface2);
+}
+
+.wird-highlight-copy strong {
+  display: block;
+  color: var(--heading);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.wird-highlight-copy small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.wird-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Ayat al-Kursi Standalone Ornate Modal */
+.kursi-modal {
+  width: min(100%, 540px);
+  display: grid;
+  gap: 15px;
+  padding: 20px 20px 18px;
+}
+
+.kursi-modal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kursi-title-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kursi-title-badge > span {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: var(--shadow-gold);
+}
+
+.kursi-title-badge h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.kursi-title-badge small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.kursi-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kursi-frame {
+  padding: 18px 16px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 20px;
+  background-color: var(--mushaf-bg);
+  box-shadow: inset 0 0 0 1px var(--border);
+  max-height: 46dvh;
+  overflow-y: auto;
+}
+
+.kursi-ayah-text {
+  margin: 0;
+  font-family: var(--font-quran), "Amiri", serif;
+  line-height: 2.05;
+  color: var(--heading);
+  text-align: justify;
+  text-justify: inter-word;
+}
+
+.kursi-virtue {
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: 13px;
+  background-color: var(--gold-bg);
+  border: 1px solid var(--border);
+  color: var(--gold);
+  font-size: 12.5px;
+  line-height: 1.6;
+  font-weight: 600;
+}
+
+.kursi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kursi-actions button {
+  flex: 1 1 120px;
+}
+
 @keyframes toastSlideDown {
   from {
     opacity: 0;
@@ -3892,10 +4309,14 @@ body[data-theme="light"],
 
 .public-header,
 .public-content,
-.public-footer,
 .install-gate-card {
   position: relative;
-  z-index: 2;
+  z-index: 3;
+}
+
+.public-footer {
+  position: relative;
+  z-index: 1;
 }
 
 .ambient-stage {
@@ -3909,38 +4330,35 @@ body[data-theme="light"],
 .ambient-aurora {
   position: absolute;
   border-radius: 50%;
-  filter: blur(64px);
-  opacity: 0.24;
-  will-change: transform;
+  opacity: 0.2;
 }
 
 .shell.light .ambient-aurora,
 .download-shell.light .ambient-aurora {
-  opacity: 0.22;
+  opacity: 0.18;
 }
 
 .ambient-aurora-1 {
-  width: 340px;
-  height: 340px;
-  top: -80px;
-  inset-inline-start: -90px;
-  background: radial-gradient(circle, var(--gold) 0%, transparent 70%);
-  animation: ambientDriftA 18s ease-in-out infinite;
+  width: 440px;
+  height: 440px;
+  top: -120px;
+  inset-inline-start: -130px;
+  background: radial-gradient(circle, var(--gold) 0%, rgba(226, 194, 117, 0.35) 34%, transparent 70%);
+  animation: ambientDriftA 22s ease-in-out infinite;
 }
 
 .ambient-aurora-2 {
-  width: 380px;
-  height: 380px;
-  bottom: -110px;
-  inset-inline-end: -100px;
-  background: radial-gradient(circle, var(--green) 0%, transparent 72%);
-  animation: ambientDriftB 22s ease-in-out infinite;
+  width: 480px;
+  height: 480px;
+  bottom: -150px;
+  inset-inline-end: -140px;
+  background: radial-gradient(circle, var(--green) 0%, rgba(60, 216, 156, 0.28) 34%, transparent 72%);
+  animation: ambientDriftB 26s ease-in-out infinite;
 }
 
 .ambient-rosette {
   position: absolute;
   opacity: 0.085;
-  will-change: transform;
 }
 
 .shell.light .ambient-rosette,
@@ -3976,7 +4394,6 @@ body[data-theme="light"],
   pointer-events: none;
   z-index: 0;
   opacity: 0.085;
-  will-change: transform;
 }
 
 .shell.light .card-ornament,
@@ -4223,10 +4640,8 @@ body[data-theme="light"],
   bottom: -16px;
   border-radius: 50%;
   background: var(--gold);
-  box-shadow: 0 0 10px var(--gold);
   opacity: 0;
   animation: moteRise 16s linear infinite;
-  will-change: transform, opacity;
 }
 
 .exit-confirm-modal {
@@ -4439,34 +4854,44 @@ body[data-theme="light"],
     font-size: 11.5px;
   }
   .public-shell {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
   }
   .public-content {
-    width: min(100% - 22px, 980px);
-    padding: 14px 0 28px;
+    width: min(100% - 20px, 980px);
+    padding: 8px 0 18px;
   }
   .public-tabs {
     position: fixed;
-    z-index: 10;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    inset-inline: 12px;
+    z-index: 20;
+    bottom: 0;
+    inset-inline: 0;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
-    padding: 5px;
+    padding: 4px 8px calc(5px + env(safe-area-inset-bottom));
     margin: 0;
-    border: 1px solid var(--border-strong);
-    border-radius: 24px;
-    background-color: var(--surface-glass);
-    box-shadow: var(--shadow-lg);
-    backdrop-filter: blur(18px);
+    border: 0;
+    border-top: 1px solid var(--border-strong);
+    border-radius: 18px 18px 0 0;
+    background-color: var(--surface);
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.22);
   }
   .public-tabs button {
+    position: relative;
     flex-direction: column;
-    gap: 3px;
-    padding: 8px 2px;
-    font-size: 11px;
-    border-radius: 18px;
+    gap: 2px;
+    padding: 6px 2px 5px;
+    font-size: 10.5px;
+    border-radius: 12px;
+  }
+  .public-tabs button.active::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 24px;
+    height: 2.5px;
+    border-radius: 999px;
+    background-color: var(--gold);
   }
   .hero-lantern-start {
     inset-inline-start: 52px;
@@ -4487,11 +4912,11 @@ body[data-theme="light"],
   }
   .roznama-month-cell {
     font-size: 15px;
-    padding: 9px 6px;
+    padding: 7px 6px;
   }
   .roznama-day-cell {
     grid-template-columns: 32px 1fr 32px;
-    padding: 8px 4px;
+    padding: 6px 4px;
   }
   .roznama-arrow-btn,
   .roznama-arrow-spacer {
@@ -4499,7 +4924,7 @@ body[data-theme="light"],
     height: 30px;
   }
   .roznama-spotlight {
-    padding: 13px 13px 12px;
+    padding: 10px 12px 10px;
   }
   .spotlight-main {
     gap: 10px;
@@ -4518,13 +4943,22 @@ body[data-theme="light"],
   }
   .roznama-prayers-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 9px;
-    padding: 13px 11px 15px;
+    gap: 8px;
+    padding: 10px 10px 12px;
   }
   .prayer-tile {
-    padding: 13px 6px 12px;
-    border-radius: 17px;
-    gap: 5px;
+    padding: 10px 6px 10px;
+    border-radius: 16px;
+    gap: 4px;
+  }
+  .home-shortcuts.two-col button {
+    padding: 12px 12px;
+    border-radius: 16px;
+  }
+  .home-shortcuts.two-col .shortcut-orb {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
   }
   .prayer-tile-icon {
     width: 36px;

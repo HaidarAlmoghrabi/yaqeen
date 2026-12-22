@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { fetchSurah, QURAN_AJZA, QURAN_SURAHS, type QuranSurah } from "./lib/quran";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fetchSurah, QURAN_AJZA, QURAN_SURAHS, type QuranAyah, type QuranSurah } from "./lib/quran";
 import { formatAudioDuration, QURAN_RECITERS, quranAudioUrl, resolveReciterForSurah } from "./lib/quran-audio";
 import { CardRosetteOrnament } from "./prayer-art";
 
@@ -14,6 +14,7 @@ type Props = {
   initialOpenAyah?: number | null;
   onSaveBookmark: (surah: number, ayah: number) => void;
   onNotify: (msg: string) => void;
+  onOpenKursi?: () => void;
   onCreateShareCard?: (card: { eyebrow: string; text: string; subtitle: string }) => void;
 };
 
@@ -39,7 +40,50 @@ function cleanAyahText(surahNumber: number, ayah: number, text: string) {
     : text;
 }
 
-export function QuranSection({ isArabic, bookmark, initialOpenSurah, initialOpenAyah, onSaveBookmark, onNotify, onCreateShareCard }: Props) {
+const MushafAyahList = memo(function MushafAyahList({
+  ayahs,
+  surahNumber,
+  fontSize,
+  selectedAyah,
+  bookmarkedAyah,
+  bookmarkedLabel,
+  ayahLabel,
+  onToggleAyah,
+}: {
+  ayahs: QuranAyah[];
+  surahNumber: number;
+  fontSize: number;
+  selectedAyah: number | null;
+  bookmarkedAyah: number | null;
+  bookmarkedLabel: string;
+  ayahLabel: string;
+  onToggleAyah: (ayahNum: number) => void;
+}) {
+  return (
+    <div className="mushaf" style={{ fontSize: `${fontSize}px` }}>
+      {ayahs.map((ayah) => {
+        const isBookmarked = bookmarkedAyah === ayah.numberInSurah;
+        return (
+          <span key={ayah.number}>
+            <span
+              id={`mushaf-ayah-${ayah.numberInSurah}`}
+              className={`mushaf-ayah ${selectedAyah === ayah.numberInSurah ? "selected" : ""} ${isBookmarked ? "bookmarked" : ""}`}
+              onClick={() => onToggleAyah(ayah.numberInSurah)}
+            >
+              {isBookmarked && <span className="inline-bookmark-tag" aria-label={bookmarkedLabel}>🔖</span>}
+              {cleanAyahText(surahNumber, ayah.numberInSurah, ayah.text)}
+            </span>
+            <span className="ayah-end" aria-label={`${ayahLabel} ${ayah.numberInSurah}`}>
+              {arabicDigits(ayah.numberInSurah)}
+            </span>{" "}
+          </span>
+        );
+      })}
+    </div>
+  );
+});
+
+export const QuranSection = memo(function QuranSection({ isArabic, bookmark, initialOpenSurah, initialOpenAyah, onSaveBookmark, onNotify, onOpenKursi, onCreateShareCard }: Props) {
   const [view, setView] = useState<"index" | "reader">(initialOpenSurah ? "reader" : "index");
   const [indexTab, setIndexTab] = useState<"surah" | "juz">("surah");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -62,6 +106,11 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, initialOpen
   const [duration, setDuration] = useState(0);
   const [downloaded, setDownloaded] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const lastReportedSecRef = useRef(-1);
+
+  const handleToggleAyah = useCallback((ayahNum: number) => {
+    setSelectedAyah((prev) => (prev === ayahNum ? null : ayahNum));
+  }, []);
 
   const reciter = QURAN_RECITERS.find((item) => item.id === reciterId) ?? QURAN_RECITERS[0];
   const activeAudioSurah = audioSurahNumber ?? surahNumber;
@@ -172,6 +221,7 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, initialOpen
       return;
     }
     setAudioSurahNumber(num);
+    lastReportedSecRef.current = 0;
     setCurrentTime(0);
     setPlaying(true);
     const resolved = resolveReciterForSurah(reciter, num);
@@ -208,13 +258,25 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, initialOpen
   }
 
   const needle = query.trim().toLowerCase();
-  const filteredSurahs = QURAN_SURAHS.filter((item) =>
-    `${item.number} ${item.arabicName} ${item.englishName}`.toLowerCase().includes(needle),
+  const filteredSurahs = useMemo(
+    () =>
+      needle
+        ? QURAN_SURAHS.filter((item) =>
+            `${item.number} ${item.arabicName} ${item.englishName}`.toLowerCase().includes(needle),
+          )
+        : QURAN_SURAHS,
+    [needle],
   );
-  const filteredAjza = QURAN_AJZA.filter((item) =>
-    `${item.number} ${item.nameAr} ${item.nameEn} ${QURAN_SURAHS[item.surahNumber - 1]?.arabicName ?? ""}`
-      .toLowerCase()
-      .includes(needle),
+  const filteredAjza = useMemo(
+    () =>
+      needle
+        ? QURAN_AJZA.filter((item) =>
+            `${item.number} ${item.nameAr} ${item.nameEn} ${QURAN_SURAHS[item.surahNumber - 1]?.arabicName ?? ""}`
+              .toLowerCase()
+              .includes(needle),
+          )
+        : QURAN_AJZA,
+    [needle],
   );
 
   const L = isArabic
@@ -339,6 +401,7 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, initialOpen
               onChange={(event) => {
                 const val = Number(event.target.value);
                 if (audioRef.current) audioRef.current.currentTime = val;
+                lastReportedSecRef.current = Math.floor(val);
                 setCurrentTime(val);
               }}
               aria-label="موضع التلاوة"
@@ -351,7 +414,13 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, initialOpen
       <audio
         ref={audioRef}
         preload="metadata"
-        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+        onTimeUpdate={(event) => {
+          const sec = Math.floor(event.currentTarget.currentTime);
+          if (sec !== lastReportedSecRef.current) {
+            lastReportedSecRef.current = sec;
+            setCurrentTime(sec);
+          }
+        }}
         onLoadedMetadata={(event) => setDuration(event.currentTarget.duration || 0)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
@@ -415,7 +484,13 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, initialOpen
                 type="button"
                 key={gem.id}
                 className="quran-gem-pill"
-                onClick={() => openSurahForReading(gem.surah, gem.ayah)}
+                onClick={() => {
+                  if (gem.id === "kursi" && onOpenKursi) {
+                    onOpenKursi();
+                    return;
+                  }
+                  openSurahForReading(gem.surah, gem.ayah);
+                }}
               >
                 {isArabic ? gem.labelAr : gem.labelEn}
               </button>
@@ -581,29 +656,16 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, initialOpen
 
                   {surahNumber !== 1 && surahNumber !== 9 && <p className="basmallah">{BASMALAH}</p>}
 
-                  <div className="mushaf" style={{ fontSize: `${fontSize}px` }}>
-                    {surah.ayahs.map((ayah) => {
-                      const isBookmarked =
-                        bookmark?.surah === surahNumber && bookmark?.ayah === ayah.numberInSurah;
-                      return (
-                        <span key={ayah.number}>
-                          <span
-                            id={`mushaf-ayah-${ayah.numberInSurah}`}
-                            className={`mushaf-ayah ${selectedAyah === ayah.numberInSurah ? "selected" : ""} ${isBookmarked ? "bookmarked" : ""}`}
-                            onClick={() =>
-                              setSelectedAyah(selectedAyah === ayah.numberInSurah ? null : ayah.numberInSurah)
-                            }
-                          >
-                            {isBookmarked && <span className="inline-bookmark-tag" aria-label={L.bookmarked}>🔖</span>}
-                            {cleanAyahText(surahNumber, ayah.numberInSurah, ayah.text)}
-                          </span>
-                          <span className="ayah-end" aria-label={`${L.ayahLabel} ${ayah.numberInSurah}`}>
-                            {arabicDigits(ayah.numberInSurah)}
-                          </span>{" "}
-                        </span>
-                      );
-                    })}
-                  </div>
+                  <MushafAyahList
+                    ayahs={surah.ayahs}
+                    surahNumber={surahNumber}
+                    fontSize={fontSize}
+                    selectedAyah={selectedAyah}
+                    bookmarkedAyah={bookmark?.surah === surahNumber ? bookmark.ayah : null}
+                    bookmarkedLabel={L.bookmarked}
+                    ayahLabel={L.ayahLabel}
+                    onToggleAyah={handleToggleAyah}
+                  />
 
                   {currentSelectedAyahObj && (
                     <div className="ayah-actions" role="toolbar">
@@ -684,4 +746,4 @@ export function QuranSection({ isArabic, bookmark, initialOpenSurah, initialOpen
       )}
     </section>
   );
-}
+});

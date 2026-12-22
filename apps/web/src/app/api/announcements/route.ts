@@ -8,6 +8,32 @@ export const dynamic = "force-dynamic";
 
 const DATA_FILE = join(process.cwd(), "data", "announcements.json");
 const MAX_IMAGE_LENGTH = 2_500_000; // ~1.8 MB base64 image limit
+const failedAuthMap = new Map<string, { count: number; resetAt: number }>();
+
+function getClientIp(request: NextRequest): string {
+  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+}
+
+function isRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const entry = failedAuthMap.get(ip);
+  if (!entry) return false;
+  if (now > entry.resetAt) {
+    failedAuthMap.delete(ip);
+    return false;
+  }
+  return entry.count >= 8;
+}
+
+function recordAuthFailure(ip: string): void {
+  const now = Date.now();
+  const entry = failedAuthMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    failedAuthMap.set(ip, { count: 1, resetAt: now + 15 * 60_000 });
+  } else {
+    entry.count += 1;
+  }
+}
 
 function getAdminSecret(): string {
   return (process.env.ADMIN_ADS_PASSWORD ?? "yaqeen2026").trim();
@@ -63,10 +89,16 @@ function verifyPasswordValue(provided: string): boolean {
 
 export async function GET(request: NextRequest) {
   if (request.nextUrl.searchParams.get("verify") === "1") {
+    const ip = getClientIp(request);
+    if (isRateLimited(ip)) {
+      return NextResponse.json({ ok: false, error: "محاولات كثيرة، انتظر قليلاً" }, { status: 429 });
+    }
     const provided = extractProvidedPassword(request);
     if (!verifyPasswordValue(provided)) {
+      recordAuthFailure(ip);
       return NextResponse.json({ ok: false, error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
     }
+    failedAuthMap.delete(ip);
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   }
   const items = await readAnnouncements();
@@ -91,10 +123,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "بيانات غير صالحة" }, { status: 400 });
   }
 
+  const ip = getClientIp(request);
+  if (isRateLimited(ip)) {
+    return NextResponse.json({ error: "محاولات كثيرة، يرجى الانتظار 15 دقيقة" }, { status: 429 });
+  }
+
   const provided = extractProvidedPassword(request, body.password);
   if (!verifyPasswordValue(provided)) {
+    recordAuthFailure(ip);
     return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
   }
+  failedAuthMap.delete(ip);
 
   if (body.action === "verify") {
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
@@ -143,10 +182,17 @@ export async function DELETE(request: NextRequest) {
     // Allow query-param ID with header password too.
   }
 
+  const ip = getClientIp(request);
+  if (isRateLimited(ip)) {
+    return NextResponse.json({ error: "محاولات كثيرة، يرجى الانتظار 15 دقيقة" }, { status: 429 });
+  }
+
   const provided = extractProvidedPassword(request, bodyPassword);
   if (!verifyPasswordValue(provided)) {
+    recordAuthFailure(ip);
     return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
   }
+  failedAuthMap.delete(ip);
 
   const id = (bodyId ?? request.nextUrl.searchParams.get("id") ?? "").trim();
   if (!id) {

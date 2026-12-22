@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CardRosetteOrnament } from "./prayer-art";
+import { memo, useEffect, useState } from "react";
+import { CardRosetteOrnament, SpiritualIcon } from "./prayer-art";
 
 type KhatmaState = {
   targetDays: 15 | 30 | 60;
@@ -36,7 +36,7 @@ type Props = {
   onOpenQuran: () => void;
 };
 
-export function KhatmaCard({ isArabic, onOpenQuran }: Props) {
+export const KhatmaCard = memo(function KhatmaCard({ isArabic, onOpenQuran }: Props) {
   const [state, setState] = useState<KhatmaState>(DEFAULT_KHATMA);
 
   useEffect(() => {
@@ -73,6 +73,15 @@ export function KhatmaCard({ isArabic, onOpenQuran }: Props) {
   const percent = Math.min(100, Math.round((state.completedPages / TOTAL_PAGES) * 100));
   const today = todayIso();
   const doneToday = state.lastCompletedDay === today;
+  const finished = state.completedPages >= TOTAL_PAGES;
+
+  const fromPage = finished ? TOTAL_PAGES : Math.min(TOTAL_PAGES, state.completedPages + 1);
+  const toPage = finished ? TOTAL_PAGES : Math.min(TOTAL_PAGES, state.completedPages + dailyPages);
+  const estMinutes = Math.max(5, Math.round(dailyPages * 1.2));
+
+  const ringRadius = 26;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - percent / 100);
 
   function markDailyWirdDone() {
     const nextPages = Math.min(TOTAL_PAGES, state.completedPages + dailyPages);
@@ -92,83 +101,111 @@ export function KhatmaCard({ isArabic, onOpenQuran }: Props) {
 
   const L = isArabic
     ? {
-        title: "ختمتي ووردي اليومي",
-        streak: (n: number) => `🔥 ${n} ${n === 1 ? "يوم متواصل" : "أيام متواصلة"}`,
-        dailyGoal: (p: number) => `الورد اليومي: ${p} صفحة`,
-        progress: (c: number, pct: number) => `${c} / ${TOTAL_PAGES} صفحة (${pct}%)`,
-        markDone: `أتممت ورد اليوم (+${dailyPages} صفحة) ✓`,
-        completedToday: "أحسنت! أتممت ورد اليوم ✓",
-        khatmaFinished: "مبارك! أتممت الختمة بحمد الله 🎉",
+        eyebrow: "تذكير الورد اليومي",
+        title: doneToday ? "أحسنت! أتممت وردك اليومي" : "لا تنسَ وردك اليومي من القرآن",
+        streak: (n: number) => `🔥 ${n} ${n === 1 ? "يوم" : "أيام"}`,
+        rangeLabel: finished
+          ? "مبارك! أتممت المصحف كاملاً"
+          : `ورد اليوم: من صفحة ${fromPage} إلى ${toPage}`,
+        metaLabel: finished
+          ? `${TOTAL_PAGES} / ${TOTAL_PAGES} صفحة`
+          : `${dailyPages} صفحة • ~${estMinutes} دقيقة • المنجز ${state.completedPages} من ${TOTAL_PAGES}`,
+        markDone: `✓ أتممت ورد اليوم`,
+        completedToday: "تم الإنجاز اليوم ✓",
         startNew: "بدء ختمة جديدة",
-        readNow: "افتح المصحف",
-        daysLabel: (d: number) => `${d} يوم`,
+        readNow: "ابدأ القراءة",
+        planPrefix: (d: number) => `${d} يوم`,
       }
     : {
-        title: "My Quran Khatma",
-        streak: (n: number) => `🔥 ${n}-day streak`,
-        dailyGoal: (p: number) => `Daily goal: ${p} pages`,
-        progress: (c: number, pct: number) => `${c} / ${TOTAL_PAGES} pages (${pct}%)`,
-        markDone: `Done today (+${dailyPages} pages) ✓`,
-        completedToday: "Well done! Today's wird complete ✓",
-        khatmaFinished: "Mubarak! Khatma completed 🎉",
-        startNew: "Start new Khatma",
-        readNow: "Open Mushaf",
-        daysLabel: (d: number) => `${d}d`,
+        eyebrow: "Daily Quran Reminder",
+        title: doneToday ? "Well done! Today's Wird is complete" : "Your Daily Quran Wird Awaits",
+        streak: (n: number) => `🔥 ${n}d streak`,
+        rangeLabel: finished
+          ? "Mubarak! Full Khatma completed"
+          : `Today's Wird: Pages ${fromPage} – ${toPage}`,
+        metaLabel: finished
+          ? `${TOTAL_PAGES} / ${TOTAL_PAGES} pages`
+          : `${dailyPages} pages • ~${estMinutes} min • ${state.completedPages}/${TOTAL_PAGES} read`,
+        markDone: "✓ Mark Today Done",
+        completedToday: "Completed Today ✓",
+        startNew: "Start New Khatma",
+        readNow: "Read Now",
+        planPrefix: (d: number) => `${d}d`,
       };
 
-  const finished = state.completedPages >= TOTAL_PAGES;
-
   return (
-    <section className="khatma-card ornament-surface">
-      <CardRosetteOrnament position="corner-end" size={148} />
-      <div className="khatma-head">
-        <div>
-          <h2>{L.title}</h2>
-          <small>{L.dailyGoal(dailyPages)}</small>
-        </div>
-        <div className="khatma-head-right">
-          {state.streak > 0 && <span className="khatma-streak-pill">{L.streak(state.streak)}</span>}
-          <div className="khatma-plan-pills" role="group">
-            {([15, 30, 60] as const).map((days) => (
-              <button
-                key={days}
-                type="button"
-                className={state.targetDays === days ? "active" : ""}
-                onClick={() => save({ ...state, targetDays: days })}
-              >
-                {L.daysLabel(days)}
-              </button>
-            ))}
+    <section className={`khatma-card wird-art-card ornament-surface ${doneToday ? "wird-completed" : ""}`}>
+      <CardRosetteOrnament position="corner-end" size={160} />
+
+      <div className="wird-top-row">
+        <div className="wird-badge-group">
+          <span className="wird-icon-medallion" aria-hidden="true">
+            <SpiritualIcon kind="quran" size={20} />
+          </span>
+          <div>
+            <span className="wird-eyebrow">{L.eyebrow}</span>
+            <h2>{L.title}</h2>
           </div>
         </div>
+
+        <div className="wird-ring-wrap" aria-label={`${percent}%`}>
+          <svg viewBox="0 0 64 64" width="60" height="60" className="wird-ring-svg">
+            <circle cx="32" cy="32" r={ringRadius} className="wird-ring-track" />
+            <circle
+              cx="32"
+              cy="32"
+              r={ringRadius}
+              className="wird-ring-fill"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringOffset}
+            />
+          </svg>
+          <span className="wird-ring-pct">{percent}%</span>
+        </div>
       </div>
 
-      <div className="khatma-progress-track" aria-label={L.progress(state.completedPages, percent)}>
-        <div className="khatma-progress-fill" style={{ width: `${percent}%` }} />
+      <div className="wird-highlight-box">
+        <div className="wird-highlight-copy">
+          <strong>{L.rangeLabel}</strong>
+          <small>{L.metaLabel}</small>
+        </div>
+        {state.streak > 0 && <span className="khatma-streak-pill">{L.streak(state.streak)}</span>}
       </div>
 
-      <div className="khatma-foot">
-        <span className="khatma-progress-text">{L.progress(state.completedPages, percent)}</span>
+      <div className="wird-footer-row">
+        <div className="khatma-plan-pills" role="group" aria-label={isArabic ? "مدة الختمة" : "Khatma plan"}>
+          {([15, 30, 60] as const).map((days) => (
+            <button
+              key={days}
+              type="button"
+              className={state.targetDays === days ? "active" : ""}
+              onClick={() => save({ ...state, targetDays: days })}
+            >
+              {L.planPrefix(days)}
+            </button>
+          ))}
+        </div>
+
         <div className="khatma-actions">
+          <button type="button" className="primary-button" onClick={onOpenQuran}>
+            {L.readNow}
+          </button>
           {finished ? (
-            <button type="button" className="primary-button" onClick={resetKhatma}>
+            <button type="button" className="secondary-button" onClick={resetKhatma}>
               {L.startNew}
             </button>
           ) : (
             <button
               type="button"
-              className="primary-button"
+              className="secondary-button"
               disabled={doneToday}
               onClick={markDailyWirdDone}
             >
               {doneToday ? L.completedToday : L.markDone}
             </button>
           )}
-          <button type="button" className="secondary-button" onClick={onOpenQuran}>
-            {L.readNow}
-          </button>
         </div>
       </div>
     </section>
   );
-}
+});

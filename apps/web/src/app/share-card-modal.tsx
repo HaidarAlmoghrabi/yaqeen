@@ -47,18 +47,26 @@ export function ShareCardModal({ open, eyebrow, text, subtitle, isArabic, onClos
     if (!previewUrl) return;
     setBusy(true);
     try {
+      const caption = `${text}\n— ${subtitle}`;
+      if (window.YaqeenNative?.shareImageToWhatsApp) {
+        window.YaqeenNative.shareImageToWhatsApp(previewUrl, eyebrow, caption);
+        setStatus(isArabic ? "جارٍ فتح واتساب للمشاركة ✓" : "Opening WhatsApp to share ✓");
+        return;
+      }
       const response = await fetch(previewUrl);
       const blob = await response.blob();
       const file = new File([blob], "yaqeen-card.png", { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
         await navigator.share({
           title: eyebrow,
-          text: `${text}\n— ${subtitle}`,
+          text: caption,
           files: [file],
         });
         setStatus(isArabic ? "تمت المشاركة ✓" : "Shared ✓");
       } else {
         await downloadPng();
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(caption)}`;
+        window.open(waUrl, "_blank", "noopener,noreferrer");
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;

@@ -1,7 +1,10 @@
-const CACHE_NAME = "yaqeen-shell-v18";
+const CACHE_NAME = "yaqeen-shell-v21";
 const SHELL_URLS = [
-  "/", "/download", "/manifest.json", "/yaqeen-emblem-512.png", "/yaqeen-emblem-192.png", "/yaqeen-apple-180.png",
-  "/audio/adhan_haram.mp3", "/audio/pre_prayer_chime.wav",
+  "/", "/download", "/manifest.json",
+  "/yaqeen-emblem-512.png", "/yaqeen-emblem-192.png", "/yaqeen-apple-180.png",
+  "/icon-192.png", "/icon-512.png", "/logo.png",
+  "/audio/adhan_haram.mp3", "/audio/adhan_nabawi.mp3", "/audio/adhan_aqsa.mp3", "/audio/adhan_basit.mp3",
+  "/audio/adhan.mp3", "/audio/tone.mp3", "/audio/pre_prayer_chime.wav",
 ];
 
 self.addEventListener("install", (event) => {
@@ -28,39 +31,35 @@ self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") void self.skipWaiting();
 });
 
-async function networkWithFastCacheFallback(request) {
+async function staleWhileRevalidateNavigation(request, event) {
   const cache = await caches.open(CACHE_NAME);
-  const cached = (await cache.match(request)) ?? (await cache.match("/"));
+  const url = new URL(request.url);
+  const cached =
+    (await cache.match(request)) ??
+    (await cache.match(url.pathname)) ??
+    (await cache.match("/"));
 
-  const networkPromise = fetch(request, { cache: "no-store" }).then(async (response) => {
-    if (response.status === 404) {
-      return cached ?? response;
-    }
-    if (response.ok) {
-      await cache.put(request, response.clone());
-    }
-    return response;
-  });
+  const networkPromise = fetch(request, { cache: "no-store" })
+    .then(async (response) => {
+      if (response.ok) {
+        await cache.put(request, response.clone());
+        if (url.pathname === "/" && url.search) {
+          await cache.put("/", response.clone());
+        }
+      }
+      return response;
+    })
+    .catch(() => null);
 
   if (cached) {
-    let timeoutId;
-    const timeoutPromise = new Promise((resolve) => {
-      timeoutId = setTimeout(() => resolve(cached), 800);
-    });
-    try {
-      const winner = await Promise.race([
-        networkPromise.catch(() => cached),
-        timeoutPromise,
-      ]);
-      clearTimeout(timeoutId);
-      return winner;
-    } catch {
-      clearTimeout(timeoutId);
-      return cached;
+    if (event && typeof event.waitUntil === "function") {
+      event.waitUntil(networkPromise);
     }
+    return cached;
   }
 
-  return networkPromise.catch(() => new Response("Offline", { status: 503 }));
+  const networkResponse = await networkPromise;
+  return networkResponse ?? new Response("Offline", { status: 503 });
 }
 
 self.addEventListener("fetch", (event) => {
@@ -77,16 +76,41 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate") {
-    event.respondWith(networkWithFastCacheFallback(request));
+    event.respondWith(staleWhileRevalidateNavigation(request, event));
     return;
   }
-  if (url.pathname.startsWith("/_next/static/") || SHELL_URLS.includes(url.pathname)) {
-    event.respondWith(caches.match(request).then((cached) => cached ?? fetch(request).then((response) => {
+  // Cache-first for static assets, audio, icons, and Next.js bundles; network-first with cache fallback for RSC/other GETs
+  if (
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/audio/") ||
+    SHELL_URLS.includes(url.pathname) ||
+    /\.(?:png|jpg|jpeg|webp|svg|ico|woff2?|ttf|css|js|json)$/i.test(url.pathname)
+  ) {
+    event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
+      const cached = (await cache.match(request)) ?? (await cache.match(url.pathname));
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          void cache.put(request, response.clone());
+        }
+        return response;
+      } catch {
+        return new Response("", { status: 504 });
+      }
+    }));
+    return;
+  }
+  event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
+    try {
+      const response = await fetch(request);
       if (response.ok) {
-        const copy = response.clone();
-        void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        void cache.put(request, response.clone());
       }
       return response;
-    })));
-  }
+    } catch {
+      const cached = (await cache.match(request)) ?? (await cache.match(url.pathname));
+      return cached ?? new Response("", { status: 504 });
+    }
+  }));
 });

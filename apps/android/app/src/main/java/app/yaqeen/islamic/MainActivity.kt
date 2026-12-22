@@ -2,6 +2,7 @@ package app.yaqeen.islamic
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -10,12 +11,23 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.hardware.GeomagneticField
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.Base64
+import android.view.KeyEvent
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
@@ -35,11 +47,12 @@ import androidx.core.content.FileProvider
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), SensorEventListener {
 
     companion object {
         private const val START_URL = "https://yaqeen-44xu.onrender.com/?source=pwa"
@@ -47,8 +60,27 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var webView: WebView
+    private var splashOverlay: android.widget.FrameLayout? = null
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
+
+    @Volatile
+    private var webAdhanActive: Boolean = false
+    private var lastVolumeSilenceAtMs: Long = 0L
+
+    private var sensorManager: SensorManager? = null
+    private var rotationSensor: Sensor? = null
+    private var compassListening = false
+    private var compassDeclinationDeg = 0f
+    private var lastCompassPushMs = 0L
+    private val rotationMatrix = FloatArray(9)
+    private val orientationAngles = FloatArray(3)
+
+    private val nativeAdhanStateListener: (Boolean, String) -> Unit = { active, label ->
+        runOnUiThread {
+            pushNativeAdhanStateToWeb(active, label)
+        }
+    }
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
@@ -83,19 +115,25 @@ class MainActivity : AppCompatActivity() {
                 isForceDarkAllowed = false
             }
             overScrollMode = WebView.OVER_SCROLL_NEVER
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
         }
 
         val settings = webView.settings
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.databaseEnabled = true
-        settings.cacheMode = WebSettings.LOAD_DEFAULT
+        settings.cacheMode = if (isNetworkAvailable()) {
+            WebSettings.LOAD_DEFAULT
+        } else {
+            WebSettings.LOAD_CACHE_ELSE_NETWORK
+        }
         settings.setGeolocationEnabled(true)
         settings.mediaPlaybackRequiresUserGesture = false
         settings.allowFileAccess = false
         settings.allowContentAccess = true
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-        settings.userAgentString = "${settings.userAgentString} YaqeenAndroidApp/1.0"
+        settings.userAgentString = "${settings.userAgentString} YaqeenAndroidApp/2.3"
 
         // Explicitly disable Chromium WebView algorithmic darkening & force-dark
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
@@ -126,12 +164,30 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            override fun onPageCommitVisible(view: WebView?, url: String?) {
+                super.onPageCommitVisible(view, url)
+                hideNativeSplash()
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                hideNativeSplash()
+                if (AdhanPlaybackService.isAdhanActive) {
+                    pushNativeAdhanStateToWeb(true, AdhanPlaybackService.activePrayerLabel)
+                }
+            }
+
             override fun onReceivedError(
                 view: WebView?,
                 request: WebResourceRequest?,
                 error: WebResourceError?,
             ) {
                 if (request?.isForMainFrame == true) {
+                    if (view != null && view.settings.cacheMode != WebSettings.LOAD_CACHE_ELSE_NETWORK) {
+                        view.settings.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK
+                        view.loadUrl(request.url.toString())
+                        return
+                    }
                     val offlineHtml = """
                         <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
                         <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -167,7 +223,42 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        setContentView(webView)
+        webView.setOnLongClickListener { true }
+        webView.isLongClickable = false
+        webView.isHapticFeedbackEnabled = false
+
+        val rootLayout = android.widget.FrameLayout(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+            setBackgroundColor(Color.parseColor("#061A15"))
+        }
+        rootLayout.addView(webView)
+
+        val splash = android.widget.FrameLayout(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+            setBackgroundColor(Color.parseColor("#061A15"))
+            val logo = android.widget.ImageView(this@MainActivity).apply {
+                setImageResource(R.mipmap.ic_launcher)
+                val size = (88 * resources.displayMetrics.density).toInt()
+                layoutParams = android.widget.FrameLayout.LayoutParams(size, size, android.view.Gravity.CENTER)
+            }
+            addView(logo)
+        }
+        splashOverlay = splash
+        rootLayout.addView(splash)
+        setContentView(rootLayout)
+        // Safety timeout: never keep native splash longer than 1.6s
+        webView.postDelayed({ hideNativeSplash() }, 1600L)
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        rotationSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+            ?: sensorManager?.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
+        AdhanPlaybackService.addStateListener(nativeAdhanStateListener)
+
         val initialTarget = intent?.getStringExtra("openTarget").orEmpty()
         val launchUrl = if (initialTarget.isNotBlank() && initialTarget != "home") {
             "$START_URL&open=$initialTarget"
@@ -196,6 +287,88 @@ class MainActivity : AppCompatActivity() {
                 }
             },
         )
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) {
+            pushNativeAdhanStateToWeb(
+                AdhanPlaybackService.isAdhanActive,
+                AdhanPlaybackService.activePrayerLabel,
+            )
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val code = event.keyCode
+        if (code == KeyEvent.KEYCODE_VOLUME_UP ||
+            code == KeyEvent.KEYCODE_VOLUME_DOWN ||
+            code == KeyEvent.KEYCODE_VOLUME_MUTE
+        ) {
+            val nowElapsed = SystemClock.elapsedRealtime()
+            if (AdhanPlaybackService.isAdhanActive || webAdhanActive) {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    lastVolumeSilenceAtMs = nowElapsed
+                    stopAllAdhanPlayback()
+                }
+                return true
+            }
+            // Swallow the trailing ACTION_UP of the silencing press so volume doesn't jump
+            if (nowElapsed - lastVolumeSilenceAtMs < 600L) {
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun hideNativeSplash() {
+        val overlay = splashOverlay ?: return
+        splashOverlay = null
+        overlay.animate()
+            .alpha(0f)
+            .setDuration(180L)
+            .withEndAction {
+                (overlay.parent as? ViewGroup)?.removeView(overlay)
+            }
+            .start()
+    }
+
+    private fun stopAllAdhanPlayback() {
+        webAdhanActive = false
+        val stopIntent = Intent(applicationContext, AdhanPlaybackService::class.java).apply {
+            action = AdhanPlaybackService.ACTION_STOP
+        }
+        try {
+            startService(stopIntent)
+        } catch (_: Exception) {
+        }
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript(
+                "if(typeof window.__yaqeenStopAdhan==='function'){window.__yaqeenStopAdhan();}",
+                null,
+            )
+        }
+    }
+
+    private fun pushNativeAdhanStateToWeb(active: Boolean, prayerLabel: String) {
+        if (!::webView.isInitialized) return
+        val safeLabel = JSONObject.quote(prayerLabel)
+        webView.evaluateJavascript(
+            "if(typeof window.__yaqeenSyncNativeAdhan==='function'){window.__yaqeenSyncNativeAdhan($active,$safeLabel);}",
+            null,
+        )
+    }
+
+    private fun isNetworkAvailable(): Boolean {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } else {
+            @Suppress("DEPRECATION")
+            cm.activeNetworkInfo?.isConnected == true
+        }
     }
 
     private fun hasLocationPermission(): Boolean {
@@ -239,11 +412,12 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "تنبيهات الصلاة والأذان",
+                "تنبيهات الصلاة والأذان والورد",
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "إشعارات دخول وقت الصلاة والتنبيه قبل الأذان بربع ساعة"
+                description = "إشعارات الأذان، تنبيه ربع الساعة، الورد اليومي، وآية الكرسي"
                 enableVibration(true)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.createNotificationChannel(channel)
@@ -275,17 +449,76 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         val target = intent.getStringExtra("openTarget").orEmpty()
         if (target.isNotBlank() && ::webView.isInitialized) {
+            val safeTarget = JSONObject.quote(target)
             webView.evaluateJavascript(
-                "if(typeof window.__yaqeenOpenTarget==='function'){window.__yaqeenOpenTarget('$target');}",
+                "if(typeof window.__yaqeenOpenTarget==='function'){window.__yaqeenOpenTarget($safeTarget);}",
                 null,
+            )
+        }
+        if (::webView.isInitialized) {
+            pushNativeAdhanStateToWeb(
+                AdhanPlaybackService.isAdhanActive,
+                AdhanPlaybackService.activePrayerLabel,
             )
         }
     }
 
+    override fun onPause() {
+        stopNativeCompass()
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        stopNativeCompass()
+        AdhanPlaybackService.removeStateListener(nativeAdhanStateListener)
         webView.destroy()
         super.onDestroy()
     }
+
+    private fun startNativeCompass(lat: Double, lon: Double) {
+        val sm = sensorManager ?: return
+        val sensor = rotationSensor ?: return
+        compassDeclinationDeg = try {
+            GeomagneticField(lat.toFloat(), lon.toFloat(), 0f, System.currentTimeMillis()).declination
+        } catch (_: Exception) {
+            0f
+        }
+        if (!compassListening) {
+            compassListening = sm.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
+        }
+    }
+
+    private fun stopNativeCompass() {
+        if (compassListening) {
+            sensorManager?.unregisterListener(this)
+            compassListening = false
+        }
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+        if (!compassListening) return
+        val type = event.sensor.type
+        if (type != Sensor.TYPE_ROTATION_VECTOR && type != Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR) return
+        val nowMs = SystemClock.elapsedRealtime()
+        if (nowMs - lastCompassPushMs < 32L) return
+        lastCompassPushMs = nowMs
+
+        SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+        SensorManager.getOrientation(rotationMatrix, orientationAngles)
+        val magneticAzimuth = Math.toDegrees(orientationAngles[0].toDouble()).toFloat()
+        val trueHeading = ((magneticAzimuth + compassDeclinationDeg) % 360f + 360f) % 360f
+
+        if (::webView.isInitialized) {
+            webView.post {
+                webView.evaluateJavascript(
+                    "if(typeof window.__yaqeenNativeCompass==='function'){window.__yaqeenNativeCompass(${trueHeading});}",
+                    null,
+                )
+            }
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
     inner class YaqeenBridge {
         @JavascriptInterface
@@ -315,6 +548,59 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Exception) {
                 }
             }
+        }
+
+        @JavascriptInterface
+        fun shareImageToWhatsApp(base64DataUrl: String, title: String, text: String) {
+            Thread {
+                try {
+                    val base64 = base64DataUrl.substringAfter("base64,", base64DataUrl)
+                    val bytes = Base64.decode(base64, Base64.DEFAULT)
+                    val dir = File(cacheDir, "shared").apply { mkdirs() }
+                    val imageFile = File(dir, "yaqeen-card.png")
+                    imageFile.writeBytes(bytes)
+
+                    val uri = FileProvider.getUriForFile(
+                        this@MainActivity,
+                        "${packageName}.fileprovider",
+                        imageFile,
+                    )
+
+                    runOnUiThread {
+                        val whatsappPkg = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { pkg ->
+                            try {
+                                packageManager.getPackageInfo(pkg, 0)
+                                true
+                            } catch (_: Exception) {
+                                false
+                            }
+                        }
+
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            putExtra(Intent.EXTRA_TEXT, text)
+                            putExtra(Intent.EXTRA_SUBJECT, title)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            if (whatsappPkg != null) {
+                                setPackage(whatsappPkg)
+                            }
+                        }
+
+                        try {
+                            if (whatsappPkg != null) {
+                                startActivity(sendIntent)
+                            } else {
+                                startActivity(Intent.createChooser(sendIntent, title))
+                            }
+                        } catch (_: Exception) {
+                            sendIntent.setPackage(null)
+                            startActivity(Intent.createChooser(sendIntent, title))
+                        }
+                    }
+                } catch (_: Exception) {
+                }
+            }.start()
         }
 
         @JavascriptInterface
@@ -358,7 +644,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun getAppVersionCode(): Int = 3
+        fun getAppVersionCode(): Int = 5
 
         @JavascriptInterface
         fun schedulePrayerAlarms(payloadJson: String) {
@@ -367,12 +653,38 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun stopAdhan() {
+            webAdhanActive = false
             val stopIntent = Intent(applicationContext, AdhanPlaybackService::class.java).apply {
                 action = AdhanPlaybackService.ACTION_STOP
             }
             try {
                 startService(stopIntent)
             } catch (_: Exception) {
+            }
+        }
+
+        @JavascriptInterface
+        fun setWebAdhanActive(active: Boolean) {
+            webAdhanActive = active
+        }
+
+        @JavascriptInterface
+        fun isAdhanPlaying(): Boolean = AdhanPlaybackService.isAdhanActive
+
+        @JavascriptInterface
+        fun getActiveAdhanLabel(): String = AdhanPlaybackService.activePrayerLabel
+
+        @JavascriptInterface
+        fun startCompass(lat: Double, lon: Double) {
+            runOnUiThread {
+                startNativeCompass(lat, lon)
+            }
+        }
+
+        @JavascriptInterface
+        fun stopCompass() {
+            runOnUiThread {
+                stopNativeCompass()
             }
         }
 
@@ -395,7 +707,7 @@ class MainActivity : AppCompatActivity() {
                             instanceFollowRedirects = true
                             connectTimeout = 20_000
                             readTimeout = 30_000
-                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.0")
+                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.2")
                         }
                         val code = conn.responseCode
                         if (code in 300..399 && redirects < 5) {

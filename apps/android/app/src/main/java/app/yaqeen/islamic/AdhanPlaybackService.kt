@@ -1,24 +1,34 @@
 package app.yaqeen.islamic
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.database.ContentObserver
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import java.util.concurrent.CopyOnWriteArraySet
 
 class AdhanPlaybackService : Service() {
 
@@ -36,16 +46,90 @@ class AdhanPlaybackService : Service() {
         private const val CHANNEL_ID = "yaqeen_prayer_alerts"
         private const val NOTIF_ID_ADHAN = 3001
         private const val NOTIF_ID_REMINDER = 3002
+        private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
+        private const val EXTRA_VOLUME_STREAM_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE"
+        private const val EXTRA_PREV_VOLUME_STREAM_VALUE = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE"
+        private const val VOLUME_GUARD_MS = 650L
+        private const val ADHAN_MAX_DURATION_MS = 30_000L
+
+        @Volatile
+        var isAdhanActive: Boolean = false
+            private set
+
+        @Volatile
+        var activePrayerLabel: String = ""
+            private set
+
+        private val stateListeners = CopyOnWriteArraySet<(Boolean, String) -> Unit>()
+
+        fun addStateListener(listener: (Boolean, String) -> Unit) {
+            stateListeners.add(listener)
+        }
+
+        fun removeStateListener(listener: (Boolean, String) -> Unit) {
+            stateListeners.remove(listener)
+        }
+
+        private fun updateAdhanState(active: Boolean, label: String) {
+            isAdhanActive = active
+            activePrayerLabel = if (active) label else ""
+            for (listener in stateListeners) {
+                try {
+                    listener(active, activePrayerLabel)
+                } catch (_: Exception) {
+                }
+            }
+        }
     }
 
     private var mediaPlayer: MediaPlayer? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var currentIsAdhan = false
+    private var currentKind = ""
+    private var playbackStartedAtMs = 0L
+    private var volumeWatcherRegistered = false
+    private var savedAlarmVolume: Int? = null
+    private var baselineVolumes: Map<Int, Int> = emptyMap()
+    private var audioFocusRequest: AudioFocusRequest? = null
+
+    private val volumeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (!currentIsAdhan || !isAdhanActive) return
+            if (SystemClock.elapsedRealtime() - playbackStartedAtMs < VOLUME_GUARD_MS) return
+            if (intent?.action == VOLUME_CHANGED_ACTION) {
+                val cur = intent.getIntExtra(EXTRA_VOLUME_STREAM_VALUE, -1)
+                val prev = intent.getIntExtra(EXTRA_PREV_VOLUME_STREAM_VALUE, -1)
+                if (cur != -1 && prev != -1 && cur != prev) {
+                    stopPlaybackAndFinish(removeNotification = true)
+                }
+            }
+        }
+    }
+
+    private val settingsVolumeObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            if (!currentIsAdhan || !isAdhanActive) return
+            if (SystemClock.elapsedRealtime() - playbackStartedAtMs < VOLUME_GUARD_MS) return
+            val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+            for ((stream, initialVol) in baselineVolumes) {
+                val nowVol = try {
+                    am.getStreamVolume(stream)
+                } catch (_: Exception) {
+                    initialVol
+                }
+                if (nowVol != initialVol) {
+                    stopPlaybackAndFinish(removeNotification = true)
+                    return
+                }
+            }
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            stopPlaybackAndFinish()
+            stopPlaybackAndFinish(removeNotification = true)
             return START_NOT_STICKY
         }
 
@@ -62,6 +146,17 @@ class AdhanPlaybackService : Service() {
 
         val isAdhan = kind == "adhan"
         val isPre = kind == "pre"
+
+        // Guard against duplicate triggers for the same Adhan within 65s
+        if (isAdhan && isAdhanActive && currentKind == kind && activePrayerLabel == prayerLabel &&
+            (SystemClock.elapsedRealtime() - playbackStartedAtMs) < 65_000L
+        ) {
+            return START_NOT_STICKY
+        }
+
+        currentIsAdhan = isAdhan
+        currentKind = kind
+
         val title = when {
             customTitle.isNotBlank() -> customTitle
             isPre -> "⏳ اقترب موعد صلاة $prayerLabel"
@@ -73,7 +168,7 @@ class AdhanPlaybackService : Service() {
                 val suffix = if (timeText.isNotBlank()) " ($timeText)" else ""
                 "بقي 15 دقيقة على أذان $prayerLabel$suffix — استعد للصلاة"
             }
-            else -> "حيّ على الصلاة — تطبيق يقين"
+            else -> "حيّ على الصلاة • اضغط «إيقاف الأذان» أو زر الصوت لإنهاء الأذان"
         }
 
         val openIntent = Intent(this, MainActivity::class.java).apply {
@@ -107,8 +202,10 @@ class AdhanPlaybackService : Service() {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(if (isAdhan) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
-            .setAutoCancel(true)
+            .setOngoing(isAdhan)
+            .setAutoCancel(!isAdhan)
             .setContentIntent(openPi)
 
         if (isAdhan) {
@@ -132,20 +229,146 @@ class AdhanPlaybackService : Service() {
 
         vibrate(strong = isAdhan)
 
+        if (isAdhan) {
+            updateAdhanState(true, prayerLabel)
+            registerVolumeButtonStopWatcher()
+        }
+
         if (isAdhan && mode == "sound") {
-            val rawRes = if (voice == "nabawi") R.raw.adhan_nabawi else R.raw.adhan_haram
-            playRawAudio(rawRes)
+            val rawRes = when (voice) {
+                "nabawi" -> R.raw.adhan_nabawi
+                "aqsa" -> R.raw.adhan_aqsa
+                "basit" -> R.raw.adhan_basit
+                else -> R.raw.adhan_haram
+            }
+            playRawAudio(rawRes, removeNotifOnComplete = true)
+            mainHandler.postDelayed({ stopPlaybackAndFinish(removeNotification = true) }, ADHAN_MAX_DURATION_MS)
         } else if (isPre || kind == "wird" || kind == "kursi") {
-            playRawAudio(R.raw.pre_prayer_chime)
+            playRawAudio(R.raw.pre_prayer_chime, removeNotifOnComplete = false)
         } else {
-            mainHandler.postDelayed({ stopPlaybackAndFinish() }, 5_000L)
+            mainHandler.postDelayed({ stopPlaybackAndFinish(removeNotification = isAdhan) }, 6_000L)
         }
 
         return START_NOT_STICKY
     }
 
-    private fun playRawAudio(rawResId: Int) {
+    private fun registerVolumeButtonStopWatcher() {
+        unregisterVolumeButtonStopWatcher()
+        val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        if (am != null) {
+            try {
+                val maxAlarm = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+                val curAlarm = am.getStreamVolume(AudioManager.STREAM_ALARM)
+                // If alarm stream is pinned at 100% max, step down by 1 notch while ringing
+                // so pressing Volume Up with the screen locked still emits a volume delta,
+                // then restore original volume on stop.
+                if (curAlarm == maxAlarm && maxAlarm > 2) {
+                    savedAlarmVolume = curAlarm
+                    am.setStreamVolume(AudioManager.STREAM_ALARM, maxAlarm - 1, 0)
+                }
+            } catch (_: Exception) {
+                savedAlarmVolume = null
+            }
+
+            val streams = listOf(
+                AudioManager.STREAM_ALARM,
+                AudioManager.STREAM_MUSIC,
+                AudioManager.STREAM_RING,
+                AudioManager.STREAM_NOTIFICATION,
+            )
+            val snapshot = mutableMapOf<Int, Int>()
+            for (stream in streams) {
+                try {
+                    snapshot[stream] = am.getStreamVolume(stream)
+                } catch (_: Exception) {
+                }
+            }
+            baselineVolumes = snapshot
+        }
+
+        playbackStartedAtMs = SystemClock.elapsedRealtime()
+
+        try {
+            ContextCompat.registerReceiver(
+                this,
+                volumeReceiver,
+                IntentFilter(VOLUME_CHANGED_ACTION),
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+            contentResolver.registerContentObserver(
+                Settings.System.CONTENT_URI,
+                true,
+                settingsVolumeObserver,
+            )
+            volumeWatcherRegistered = true
+        } catch (_: Exception) {
+            volumeWatcherRegistered = false
+        }
+    }
+
+    private fun unregisterVolumeButtonStopWatcher() {
+        if (volumeWatcherRegistered) {
+            try {
+                unregisterReceiver(volumeReceiver)
+            } catch (_: Exception) {
+            }
+            try {
+                contentResolver.unregisterContentObserver(settingsVolumeObserver)
+            } catch (_: Exception) {
+            }
+            volumeWatcherRegistered = false
+        }
+        val toRestore = savedAlarmVolume
+        savedAlarmVolume = null
+        if (toRestore != null) {
+            try {
+                val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                am?.setStreamVolume(AudioManager.STREAM_ALARM, toRestore, 0)
+            } catch (_: Exception) {
+            }
+        }
+        baselineVolumes = emptyMap()
+    }
+
+    private fun requestAlarmAudioFocus() {
+        val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build(),
+                    )
+                    .build()
+                audioFocusRequest = req
+                am.requestAudioFocus(req)
+            } else {
+                @Suppress("DEPRECATION")
+                am.requestAudioFocus(null, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun abandonAlarmAudioFocus() {
+        val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                audioFocusRequest?.let { am.abandonAudioFocusRequest(it) }
+                audioFocusRequest = null
+            } else {
+                @Suppress("DEPRECATION")
+                am.abandonAudioFocus(null)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun playRawAudio(rawResId: Int, removeNotifOnComplete: Boolean) {
         releasePlayer()
+        requestAlarmAudioFocus()
         try {
             val afd = resources.openRawResourceFd(rawResId)
             val player = MediaPlayer().apply {
@@ -156,9 +379,9 @@ class AdhanPlaybackService : Service() {
                         .build(),
                 )
                 setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                setOnCompletionListener { stopPlaybackAndFinish() }
+                setOnCompletionListener { stopPlaybackAndFinish(removeNotification = removeNotifOnComplete) }
                 setOnErrorListener { _, _, _ ->
-                    stopPlaybackAndFinish()
+                    stopPlaybackAndFinish(removeNotification = removeNotifOnComplete)
                     true
                 }
                 prepare()
@@ -167,7 +390,7 @@ class AdhanPlaybackService : Service() {
             afd.close()
             mediaPlayer = player
         } catch (_: Exception) {
-            stopPlaybackAndFinish()
+            stopPlaybackAndFinish(removeNotification = removeNotifOnComplete)
         }
     }
 
@@ -195,6 +418,20 @@ class AdhanPlaybackService : Service() {
         }
     }
 
+    private fun cancelVibration() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                vm.defaultVibrator.cancel()
+            } else {
+                @Suppress("DEPRECATION")
+                val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                v.cancel()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
@@ -204,6 +441,7 @@ class AdhanPlaybackService : Service() {
             ).apply {
                 description = "إشعارات الأذان، تنبيه ربع الساعة، الورد اليومي، وآية الكرسي"
                 enableVibration(true)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.createNotificationChannel(channel)
@@ -211,6 +449,7 @@ class AdhanPlaybackService : Service() {
     }
 
     private fun releasePlayer() {
+        abandonAlarmAudioFocus()
         try {
             mediaPlayer?.stop()
         } catch (_: Exception) {
@@ -222,20 +461,39 @@ class AdhanPlaybackService : Service() {
         mediaPlayer = null
     }
 
-    private fun stopPlaybackAndFinish() {
+    private fun stopPlaybackAndFinish(removeNotification: Boolean) {
         mainHandler.removeCallbacksAndMessages(null)
+        unregisterVolumeButtonStopWatcher()
+        cancelVibration()
         releasePlayer()
+        if (isAdhanActive) {
+            updateAdhanState(false, "")
+        }
+        currentIsAdhan = false
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            stopForeground(STOP_FOREGROUND_DETACH)
+            stopForeground(if (removeNotification) STOP_FOREGROUND_REMOVE else STOP_FOREGROUND_DETACH)
         } else {
             @Suppress("DEPRECATION")
-            stopForeground(false)
+            stopForeground(removeNotification)
+        }
+        if (removeNotification) {
+            try {
+                val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                manager.cancel(NOTIF_ID_ADHAN)
+            } catch (_: Exception) {
+            }
         }
         stopSelf()
     }
 
     override fun onDestroy() {
+        unregisterVolumeButtonStopWatcher()
+        cancelVibration()
         releasePlayer()
+        if (isAdhanActive) {
+            updateAdhanState(false, "")
+        }
         super.onDestroy()
     }
 }

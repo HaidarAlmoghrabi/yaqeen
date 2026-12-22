@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import arabicMessages from "../../messages/ar.json";
 import englishMessages from "../../messages/en.json";
 import {
   DEFAULT_CITY,
+  getCachedFormatter,
   getCityById,
+  getCityDateParts,
   getNextPrayer,
   getPrayerDay,
   PRAYER_CITIES,
@@ -20,16 +23,18 @@ import { OFFLINE_WISDOM } from "./lib/wisdom-fallback";
 import { useThemeMode } from "./lib/use-theme-mode";
 import "./lib/native-bridge";
 import type { InstallPrompt } from "./lib/install-prompt";
-import { QiblaView } from "./qibla-view";
-import { QuranSection, type QuranBookmark } from "./quran-section";
-import { AdhkarModal } from "./adhkar-modal";
-import { KhatmaCard } from "./khatma-card";
-import { ShareCardModal } from "./share-card-modal";
+import type { QuranBookmark } from "./quran-section";
 import { PermissionsModal } from "./permissions-modal";
 import { AmbientBackdrop } from "./ambient-backdrop";
 import { InstallGate } from "./install-gate";
 import { CardRosetteOrnament, CelestialPrayerArt, IslamicHeroAtmosphere, PrayerTimeIcon, SpiritualIcon } from "./prayer-art";
 import { ThemeSegmentedControl, ThemeToggleButton } from "./theme-toggle";
+
+const QiblaView = dynamic(() => import("./qibla-view").then((m) => m.QiblaView), { ssr: false });
+const QuranSection = dynamic(() => import("./quran-section").then((m) => m.QuranSection), { ssr: false });
+const AdhkarModal = dynamic(() => import("./adhkar-modal").then((m) => m.AdhkarModal), { ssr: false });
+const ShareCardModal = dynamic(() => import("./share-card-modal").then((m) => m.ShareCardModal), { ssr: false });
+const AyatKursiModal = dynamic(() => import("./ayat-kursi-modal").then((m) => m.AyatKursiModal), { ssr: false });
 
 type Locale = "ar" | "en";
 type Section = "home" | "quran" | "qibla" | "settings";
@@ -61,6 +66,16 @@ const ALERTS_STORAGE_KEY = "yaqeen:prayer-alerts:v2";
 const BOOKMARK_STORAGE_KEY = "yaqeen:quran:bookmark";
 const LEGACY_BOOKMARK_KEY = "al-maher:quran:bookmark";
 const PERMISSIONS_SEEN_KEY = "yaqeen:permissions:seen:v1";
+
+const VOLUME_SILENCE_KEYS = new Set([
+  "AudioVolumeUp",
+  "AudioVolumeDown",
+  "AudioVolumeMute",
+  "VolumeUp",
+  "VolumeDown",
+  "VolumeMute",
+]);
+const VOLUME_SILENCE_KEYCODES = new Set([24, 25, 173, 174, 175]);
 
 function findNearestCityId(latitude: number, longitude: number): string {
   let best = DEFAULT_CITY;
@@ -176,7 +191,7 @@ async function playGentleChime(): Promise<void> {
 }
 
 function formatPrayerTime24Or12(date: Date, locale: Locale, timeZone: string) {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-SY" : "en-US", {
+  return getCachedFormatter(locale === "ar" ? "ar-SY" : "en-US", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
@@ -282,9 +297,10 @@ export default function YaqeenHome() {
   const [installPrompt, setInstallPrompt] = useState<InstallPrompt | null>(null);
   const [message, setMessage] = useState("");
 
-  // Adhkar, Tasbih & 99 Names modal
+  // Adhkar, Tasbih & 99 Names modal + Ayat al-Kursi modal
   const [adhkarOpen, setAdhkarOpen] = useState(false);
   const [adhkarMode, setAdhkarMode] = useState<"adhkar" | "tasbih" | "names">("adhkar");
+  const [kursiOpen, setKursiOpen] = useState(false);
 
   // Shareable Image Card Studio modal
   const [shareCard, setShareCard] = useState<{ eyebrow: string; text: string; subtitle: string } | null>(null);
@@ -292,12 +308,18 @@ export default function YaqeenHome() {
   // First-launch permissions onboarding & live Adhan alert banner
   const [showPermissionsModal, setShowPermissionsModal] = useState(false);
   const [activePrayerAlert, setActivePrayerAlert] = useState<string | null>(null);
+  const activePrayerAlertRef = useRef<string | null>(null);
+  useEffect(() => {
+    activePrayerAlertRef.current = activePrayerAlert;
+  }, [activePrayerAlert]);
   const [prePrayerNotice, setPrePrayerNotice] = useState<{
     prayer: PrayerKey;
     label: string;
     timeText: string;
   } | null>(null);
   const prePrayerTimerRef = useRef<number | null>(null);
+  const nativeFallbackTimerRef = useRef<number | null>(null);
+  const adhanDurationTimerRef = useRef<number | null>(null);
   const adhanAudioRef = useRef<HTMLAudioElement>(null);
   const audioUnlockedRef = useRef(false);
 
@@ -319,12 +341,13 @@ export default function YaqeenHome() {
     tRef.current = t;
   }, [t]);
 
-  const backDepthKey = `${section}:${showExitConfirm}:${Boolean(shareCard)}:${showPermissionsModal}:${Boolean(activeAd)}:${showAllAds}:${adhkarOpen}:${showDatePicker}`;
+  const backDepthKey = `${section}:${showExitConfirm}:${Boolean(shareCard)}:${showPermissionsModal}:${Boolean(activeAd)}:${showAllAds}:${adhkarOpen}:${kursiOpen}:${showDatePicker}`;
 
   const { confirmExit } = useBackNavigation(
     () => {
       if (showExitConfirm) { setShowExitConfirm(false); return true; }
       if (shareCard) { setShareCard(null); return true; }
+      if (kursiOpen) { setKursiOpen(false); return true; }
       if (showPermissionsModal) { dismissPermissionsModal(); return true; }
       if (activeAd) { setActiveAd(null); return true; }
       if (showAllAds) { setShowAllAds(false); return true; }
@@ -370,9 +393,7 @@ export default function YaqeenHome() {
       // Deep-link from notifications (e.g. Ayat al-Kursi or Daily Quran Wird)
       const openTarget = params.get("open");
       if (openTarget === "kursi") {
-        setOpenSurahDirect(2);
-        setOpenAyahDirect(255);
-        setSection("quran");
+        setKursiOpen(true);
       } else if (openTarget === "quran") {
         setSection("quran");
       }
@@ -382,17 +403,13 @@ export default function YaqeenHome() {
     // Allow Android onNewIntent to deep-link directly into Ayat al-Kursi or Quran while app is already open
     window.__yaqeenOpenTarget = (target: string) => {
       if (target === "kursi") {
-        setOpenSurahDirect(2);
-        setOpenAyahDirect(255);
-        setSection("quran");
+        setKursiOpen(true);
       } else if (target === "quran") {
         setSection("quran");
       } else if (target === "home") {
         setSection("home");
       }
     };
-
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
 
     try {
       if (!localStorage.getItem(PERMISSIONS_SEEN_KEY)) {
@@ -496,13 +513,34 @@ export default function YaqeenHome() {
     if (window.__deferredPrompt) setInstallPrompt(window.__deferredPrompt);
 
     return () => {
-      window.clearInterval(timer);
       delete window.__yaqeenOpenTarget;
       window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
       window.removeEventListener("yaqeen-install-prompt", onPromptAvailable);
       window.removeEventListener("appinstalled", onAppInstalled);
     };
   }, []);
+
+  // Only tick the 1-second live countdown clock when on the Home section and page is visible,
+  // avoiding full-tree re-renders while reading Quran, rotating Qibla, or editing Settings.
+  useEffect(() => {
+    if (section !== "home") return;
+    setNow(new Date());
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        setNow(new Date());
+      }
+    }, 1000);
+    const onVisibility = () => {
+      if (!document.hidden) {
+        setNow(new Date());
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [section]);
 
   const persistAlerts = useCallback((value: AlertPreferences) => {
     setAlerts(value);
@@ -589,11 +627,182 @@ export default function YaqeenHome() {
     return () => window.removeEventListener("pointerdown", onFirstTap);
   }, [unlockAdhanAudio]);
 
+  const dismissPrePrayerNotice = useCallback(() => {
+    if (prePrayerTimerRef.current !== null) {
+      window.clearTimeout(prePrayerTimerRef.current);
+      prePrayerTimerRef.current = null;
+    }
+    setPrePrayerNotice(null);
+  }, []);
+
+  const stopAdhanAudio = useCallback(() => {
+    if (nativeFallbackTimerRef.current !== null) {
+      window.clearTimeout(nativeFallbackTimerRef.current);
+      nativeFallbackTimerRef.current = null;
+    }
+    if (adhanDurationTimerRef.current !== null) {
+      window.clearTimeout(adhanDurationTimerRef.current);
+      adhanDurationTimerRef.current = null;
+    }
+    const audio = adhanAudioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    try {
+      if ("vibrate" in navigator) {
+        navigator.vibrate(0);
+      }
+    } catch {}
+    try {
+      window.YaqeenNative?.setWebAdhanActive?.(false);
+      window.YaqeenNative?.stopAdhan?.();
+    } catch {}
+    setActivePrayerAlert(null);
+  }, []);
+
+  // Bidirectional sync with Android native AdhanPlaybackService (including alarms started while phone was locked)
+  useEffect(() => {
+    window.__yaqeenStopAdhan = () => {
+      if (nativeFallbackTimerRef.current !== null) {
+        window.clearTimeout(nativeFallbackTimerRef.current);
+        nativeFallbackTimerRef.current = null;
+      }
+      if (adhanDurationTimerRef.current !== null) {
+        window.clearTimeout(adhanDurationTimerRef.current);
+        adhanDurationTimerRef.current = null;
+      }
+      const audio = adhanAudioRef.current;
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+      try {
+        if ("vibrate" in navigator) navigator.vibrate(0);
+      } catch {}
+      setActivePrayerAlert(null);
+    };
+
+    window.__yaqeenSyncNativeAdhan = (active: boolean, prayerLabel: string) => {
+      if (active) {
+        if (nativeFallbackTimerRef.current !== null) {
+          window.clearTimeout(nativeFallbackTimerRef.current);
+          nativeFallbackTimerRef.current = null;
+        }
+        const audio = adhanAudioRef.current;
+        if (audio && !audio.paused) {
+          audio.pause();
+          audio.currentTime = 0;
+        }
+        dismissPrePrayerNotice();
+        setActivePrayerAlert(prayerLabel || (isArabic ? "الصلاة" : "Prayer"));
+      } else {
+        const audio = adhanAudioRef.current;
+        if (!audio || audio.paused) {
+          setActivePrayerAlert(null);
+        }
+      }
+    };
+
+    try {
+      if (window.YaqeenNative?.isAdhanPlaying?.()) {
+        const nativeLabel = window.YaqeenNative.getActiveAdhanLabel?.() || (isArabic ? "الصلاة" : "Prayer");
+        setActivePrayerAlert(nativeLabel);
+      }
+    } catch {}
+
+    return () => {
+      delete window.__yaqeenStopAdhan;
+      delete window.__yaqeenSyncNativeAdhan;
+    };
+  }, [dismissPrePrayerNotice, isArabic]);
+
+  // Allow stopping Adhan immediately via Volume Up / Volume Down / Mute keys & MediaSession controls
+  useEffect(() => {
+    if (!activePrayerAlert) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        VOLUME_SILENCE_KEYS.has(event.key) ||
+        VOLUME_SILENCE_KEYS.has(event.code) ||
+        VOLUME_SILENCE_KEYCODES.has(event.keyCode)
+      ) {
+        event.preventDefault();
+        stopAdhanAudio();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown, { capture: true });
+
+    const mediaSession = typeof navigator !== "undefined" ? navigator.mediaSession : undefined;
+    if (mediaSession) {
+      try {
+        mediaSession.setActionHandler("stop", stopAdhanAudio);
+        mediaSession.setActionHandler("pause", stopAdhanAudio);
+      } catch {}
+    }
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, { capture: true });
+      if (mediaSession) {
+        try {
+          mediaSession.setActionHandler("stop", null);
+          mediaSession.setActionHandler("pause", null);
+        } catch {}
+      }
+    };
+  }, [activePrayerAlert, stopAdhanAudio]);
+
+  const playWebAdhanElement = useCallback(async (voice: string) => {
+    try {
+      if (window.YaqeenNative?.isAdhanPlaying?.()) {
+        return;
+      }
+    } catch {}
+    const audio = adhanAudioRef.current;
+    try {
+      window.YaqeenNative?.setWebAdhanActive?.(true);
+    } catch {}
+    try {
+      if (audio) {
+        audio.pause();
+        audio.muted = false;
+        audio.src = `/audio/adhan_${voice}.mp3`;
+        audio.currentTime = 0;
+        await audio.play();
+        if (adhanDurationTimerRef.current !== null) {
+          window.clearTimeout(adhanDurationTimerRef.current);
+        }
+        adhanDurationTimerRef.current = window.setTimeout(() => {
+          adhanDurationTimerRef.current = null;
+          stopAdhanAudio();
+        }, 30_000);
+      }
+    } catch {
+      try {
+        window.YaqeenNative?.setWebAdhanActive?.(false);
+      } catch {}
+      setMessage(tRef.current.browserAudioNotice);
+    }
+  }, [stopAdhanAudio]);
+
   const triggerPrayerAlert = useCallback(
-    async (prayerLabel: string, mode: PrayerAlertMode, voice: string, notify: boolean) => {
+    async (
+      prayerLabel: string,
+      mode: PrayerAlertMode,
+      voice: string,
+      notify: boolean,
+      options?: { preferNativeAlarm?: boolean },
+    ) => {
+      dismissPrePrayerNotice();
       setActivePrayerAlert(prayerLabel);
 
-      if (mode === "vibrate" || mode === "sound") {
+      const hasNativeAlarmScheduler =
+        Boolean(options?.preferNativeAlarm) &&
+        typeof window !== "undefined" &&
+        Boolean(window.YaqeenNative?.schedulePrayerAlarms);
+
+      if (!hasNativeAlarmScheduler && (mode === "vibrate" || mode === "sound")) {
         try {
           if ("vibrate" in navigator) {
             navigator.vibrate([320, 160, 320, 160, 320]);
@@ -603,7 +812,7 @@ export default function YaqeenHome() {
         }
       }
 
-      if (notify) {
+      if (notify && !hasNativeAlarmScheduler) {
         await dispatchSystemNotification(
           `${tRef.current.prayerAlertNotice}: ${prayerLabel}`,
           `${tRef.current.title} — ${prayerLabel}`,
@@ -612,44 +821,29 @@ export default function YaqeenHome() {
       }
 
       if (mode === "sound") {
-        const audio = adhanAudioRef.current;
-        try {
-          if (audio) {
-            audio.muted = false;
-            audio.src = `/audio/adhan_${voice}.mp3`;
-            audio.currentTime = 0;
-            await audio.play();
-          } else {
-            const fallback = new Audio(`/audio/adhan_${voice}.mp3`);
-            await fallback.play();
+        if (hasNativeAlarmScheduler) {
+          // Native AlarmScheduler -> AdhanPlaybackService handles background & foreground audio;
+          // only fall back to WebView <audio> if native service has not started within 2.5s.
+          if (nativeFallbackTimerRef.current !== null) {
+            window.clearTimeout(nativeFallbackTimerRef.current);
           }
-        } catch {
-          setMessage(tRef.current.browserAudioNotice);
+          nativeFallbackTimerRef.current = window.setTimeout(() => {
+            nativeFallbackTimerRef.current = null;
+            try {
+              if (!window.YaqeenNative?.isAdhanPlaying?.()) {
+                void playWebAdhanElement(voice);
+              }
+            } catch {
+              void playWebAdhanElement(voice);
+            }
+          }, 2_500);
+        } else {
+          await playWebAdhanElement(voice);
         }
       }
     },
-    [],
+    [dismissPrePrayerNotice, playWebAdhanElement],
   );
-
-  function stopAdhanAudio() {
-    const audio = adhanAudioRef.current;
-    if (audio) {
-      audio.pause();
-      audio.currentTime = 0;
-    }
-    try {
-      window.YaqeenNative?.stopAdhan?.();
-    } catch {}
-    setActivePrayerAlert(null);
-  }
-
-  const dismissPrePrayerNotice = useCallback(() => {
-    if (prePrayerTimerRef.current !== null) {
-      window.clearTimeout(prePrayerTimerRef.current);
-      prePrayerTimerRef.current = null;
-    }
-    setPrePrayerNotice(null);
-  }, []);
 
   const triggerPrePrayerReminder = useCallback(
     async (prayer: PrayerKey, prayerLabel: string, timeText: string, notify: boolean) => {
@@ -696,6 +890,9 @@ export default function YaqeenHome() {
       if (prePrayerTimerRef.current !== null) {
         window.clearTimeout(prePrayerTimerRef.current);
       }
+      if (nativeFallbackTimerRef.current !== null) {
+        window.clearTimeout(nativeFallbackTimerRef.current);
+      }
     };
   }, []);
 
@@ -730,7 +927,21 @@ export default function YaqeenHome() {
         const marker = `${dateStamp}:${city.id}:${prayer}`;
         if (localStorage.getItem("yaqeen:last-prayer-alert") === marker) continue;
         localStorage.setItem("yaqeen:last-prayer-alert", marker);
-        void triggerPrayerAlert(labels[prayer], mode, alerts.voice, alerts.notifications);
+
+        // If native Android AdhanPlaybackService is already ringing (e.g. user tapped notification),
+        // never start a second Adhan — just ensure the top tab is synced.
+        try {
+          if (window.YaqeenNative?.isAdhanPlaying?.()) {
+            const nativeLabel = window.YaqeenNative.getActiveAdhanLabel?.() || labels[prayer];
+            setActivePrayerAlert(nativeLabel);
+            continue;
+          }
+        } catch {}
+        if (activePrayerAlertRef.current) continue;
+
+        void triggerPrayerAlert(labels[prayer], mode, alerts.voice, alerts.notifications, {
+          preferNativeAlarm: true,
+        });
       }
     };
     const timer = window.setInterval(checkPrayerTime, 5_000);
@@ -960,12 +1171,13 @@ export default function YaqeenHome() {
   }
 
   async function previewAlertSound() {
-    try {
-      const preview = new Audio(`/audio/adhan_${alerts.voice}.mp3`);
-      await preview.play();
-    } catch {
-      setMessage(t.prayerSoundUnavailable);
+    if (activePrayerAlert) {
+      stopAdhanAudio();
+      return;
     }
+    dismissPrePrayerNotice();
+    setActivePrayerAlert(isArabic ? "معاينة الأذان" : "Adhan Preview");
+    await playWebAdhanElement(alerts.voice);
   }
 
   // Unique daily wisdom keyed by absolute day index (changes automatically every single day, 90 unique entries)
@@ -973,33 +1185,6 @@ export default function YaqeenHome() {
     Date.UTC(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()) / 86_400_000,
   );
   const wisdom = OFFLINE_WISDOM[((absoluteDayIndex % OFFLINE_WISDOM.length) + OFFLINE_WISDOM.length) % OFFLINE_WISDOM.length];
-
-  async function copyWisdom() {
-    try {
-      await navigator.clipboard.writeText(isArabic ? wisdom.ar : wisdom.en);
-      setMessage(t.copied);
-    } catch {
-      setMessage(t.error);
-    }
-  }
-
-  async function shareWisdom() {
-    const text = isArabic ? wisdom.ar : wisdom.en;
-    if (window.YaqeenNative?.shareText) {
-      window.YaqeenNative.shareText(t.dailyWisdom, text);
-      return;
-    }
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: t.dailyWisdom, text });
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setMessage(t.error);
-      }
-      return;
-    }
-    await copyWisdom();
-  }
 
   async function sharePrayerTimes() {
     const summary = ALL_PRAYERS.map(
@@ -1038,9 +1223,19 @@ export default function YaqeenHome() {
     setShowDatePicker(true);
   }
 
-  const prayerToday = getPrayerDay(now, city);
+  const handleCloseAdhkar = useCallback(() => setAdhkarOpen(false), []);
+  const handleCreateShareCard = useCallback(
+    (card: { eyebrow: string; text: string; subtitle: string }) => setShareCard(card),
+    [],
+  );
+  const handleCloseShareCard = useCallback(() => setShareCard(null), []);
+
+  const todayCityParts = getCityDateParts(now, city.timeZone);
+  const todayCityKey = `${city.id}:${todayCityParts.year}-${todayCityParts.month}-${todayCityParts.day}`;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const prayerToday = useMemo(() => getPrayerDay(now, city), [todayCityKey, city]);
   const nextPrayer = getNextPrayer(now, prayerToday, city);
-  const selectedPrayers = getPrayerDay(selectedDate, city);
+  const selectedPrayers = useMemo(() => getPrayerDay(selectedDate, city), [selectedDate, city]);
   const selectedIsToday = selectedDate.toDateString() === now.toDateString();
 
   const remainingSeconds = Math.max(0, Math.floor((nextPrayer.time.getTime() - now.getTime()) / 1000));
@@ -1063,28 +1258,48 @@ export default function YaqeenHome() {
     Math.max(4, Math.round(((now.getTime() - prevPrayerMs) / Math.max(1, nextPrayer.time.getTime() - prevPrayerMs)) * 100)),
   );
 
-  const selectedWeekday = new Intl.DateTimeFormat(isArabic ? "ar-SY" : "en-US", {
-    weekday: "long",
-    timeZone: city.timeZone,
-  }).format(selectedDate);
+  const {
+    selectedWeekday,
+    hijriDayNum,
+    hijriMonthName,
+    hijriYearNum,
+    gregDayNum,
+    gregMonthName,
+    gregYearNum,
+    selectedHijriDate,
+  } = useMemo(() => {
+    const weekday = getCachedFormatter(isArabic ? "ar-SY" : "en-US", {
+      weekday: "long",
+      timeZone: city.timeZone,
+    }).format(selectedDate);
 
-  const hijriParts = new Intl.DateTimeFormat(
-    isArabic ? "ar-SY-u-ca-islamic" : "en-US-u-ca-islamic",
-    { day: "numeric", month: "long", year: "numeric", numberingSystem: "latn", timeZone: city.timeZone },
-  ).formatToParts(selectedDate);
-  const hijriDayNum = hijriParts.find((p) => p.type === "day")?.value ?? "";
-  const hijriMonthName = hijriParts.find((p) => p.type === "month")?.value ?? "";
-  const hijriYearNum = hijriParts.find((p) => p.type === "year")?.value ?? "";
+    const hParts = getCachedFormatter(
+      isArabic ? "ar-SY-u-ca-islamic" : "en-US-u-ca-islamic",
+      { day: "numeric", month: "long", year: "numeric", numberingSystem: "latn", timeZone: city.timeZone },
+    ).formatToParts(selectedDate);
+    const hDay = hParts.find((p) => p.type === "day")?.value ?? "";
+    const hMonth = hParts.find((p) => p.type === "month")?.value ?? "";
+    const hYear = hParts.find((p) => p.type === "year")?.value ?? "";
 
-  const gregorianParts = new Intl.DateTimeFormat(
-    isArabic ? "ar-SY" : "en-US",
-    { day: "numeric", month: "long", year: "numeric", numberingSystem: "latn", timeZone: city.timeZone },
-  ).formatToParts(selectedDate);
-  const gregDayNum = gregorianParts.find((p) => p.type === "day")?.value ?? "";
-  const gregMonthName = gregorianParts.find((p) => p.type === "month")?.value ?? "";
-  const gregYearNum = gregorianParts.find((p) => p.type === "year")?.value ?? "";
+    const gParts = getCachedFormatter(
+      isArabic ? "ar-SY" : "en-US",
+      { day: "numeric", month: "long", year: "numeric", numberingSystem: "latn", timeZone: city.timeZone },
+    ).formatToParts(selectedDate);
+    const gDay = gParts.find((p) => p.type === "day")?.value ?? "";
+    const gMonth = gParts.find((p) => p.type === "month")?.value ?? "";
+    const gYear = gParts.find((p) => p.type === "year")?.value ?? "";
 
-  const selectedHijriDate = `${hijriDayNum} ${hijriMonthName} ${hijriYearNum}`;
+    return {
+      selectedWeekday: weekday,
+      hijriDayNum: hDay,
+      hijriMonthName: hMonth,
+      hijriYearNum: hYear,
+      gregDayNum: gDay,
+      gregMonthName: gMonth,
+      gregYearNum: gYear,
+      selectedHijriDate: `${hDay} ${hMonth} ${hYear}`,
+    };
+  }, [selectedDate, isArabic, city.timeZone]);
 
   const currentHour = now.getHours();
   const adhkarPromptText =
@@ -1114,6 +1329,7 @@ export default function YaqeenHome() {
         isArabic={isArabic}
         installPrompt={installPrompt}
         onInstall={installPwa}
+        onContinueInBrowser={() => setIsInstalled(true)}
         onToggleTheme={toggleTheme}
         onToggleLocale={() => setLocale(isArabic ? "en" : "ar")}
       />
@@ -1132,8 +1348,56 @@ export default function YaqeenHome() {
   return (
     <main className={dark ? "shell dark public-shell" : "shell light public-shell"} dir={isArabic ? "rtl" : "ltr"}>
       <AmbientBackdrop />
+
+      {/* Sleek Floating Compact Top Adhan Tab (visible across all pages & scroll positions) */}
+      {activePrayerAlert && (
+        <aside
+          className="adhan-top-tab"
+          role="alert"
+          aria-live="assertive"
+          data-testid="adhan-top-tab"
+        >
+          <div className="adhan-top-tab-inner">
+            <span className="adhan-top-wave-badge" aria-hidden="true">
+              <span className="adhan-wave-bar bar-1" />
+              <span className="adhan-wave-bar bar-2" />
+              <span className="adhan-wave-bar bar-3" />
+              <span className="adhan-wave-bar bar-4" />
+            </span>
+            <div className="adhan-top-copy">
+              <div className="adhan-top-title-row">
+                <span className="adhan-top-dot" aria-hidden="true" />
+                <strong>
+                  {activePrayerAlert === "معاينة الأذان" || activePrayerAlert === "Adhan Preview"
+                    ? activePrayerAlert
+                    : isArabic
+                      ? `يؤذن الآن • صلاة ${activePrayerAlert}`
+                      : `Adhan • ${activePrayerAlert} Prayer`}
+                </strong>
+              </div>
+              <small>
+                {isArabic
+                  ? `${city.nameAr} • اضغط إيقاف أو زر الصوت للإنهاء`
+                  : `${city.nameEn} • Tap Stop or press Volume key`}
+              </small>
+            </div>
+            <button
+              type="button"
+              className="adhan-top-stop-btn"
+              onClick={stopAdhanAudio}
+              aria-label={isArabic ? "إيقاف الأذان" : "Stop Adhan"}
+            >
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+                <rect x="5" y="5" width="14" height="14" rx="3" />
+              </svg>
+              <span>{isArabic ? "إيقاف" : "Stop"}</span>
+            </button>
+          </div>
+        </aside>
+      )}
+
       {/* Floating Luxury Top Pre-Prayer Reminder Notification (15 min before Adhan) */}
-      {prePrayerNotice && (
+      {prePrayerNotice && !activePrayerAlert && (
         <aside className="pre-prayer-toast" role="status" aria-live="polite">
           <div className="pre-prayer-toast-body">
             <span className="pre-prayer-toast-orb" aria-hidden="true">
@@ -1277,18 +1541,6 @@ export default function YaqeenHome() {
                 {isArabic ? "لاحقاً" : "Later"}
               </button>
             </div>
-          </div>
-        )}
-
-        {activePrayerAlert && (
-          <div className="adhan-live-banner" role="alert">
-            <div>
-              <strong>🕌 {isArabic ? `حان الآن موعد أذان ${activePrayerAlert}` : `Time for ${activePrayerAlert} prayer`}</strong>
-              <small>{isArabic ? city.nameAr : city.nameEn}</small>
-            </div>
-            <button type="button" className="primary-button" onClick={stopAdhanAudio}>
-              {isArabic ? "إيقاف الأذان" : "Stop Adhan"}
-            </button>
           </div>
         )}
 
@@ -1525,15 +1777,6 @@ export default function YaqeenHome() {
               </button>
             </div>
 
-            {/* Smart Khatma & Daily Wird Tracker */}
-            <KhatmaCard
-              isArabic={isArabic}
-              onOpenQuran={() => {
-                setOpenSurahDirect(bookmark?.surah ?? 1);
-                setSection("quran");
-              }}
-            />
-
             {/* Announcements Section (إعلانات يقين) */}
             <section className="ads-section">
               <div className="ads-header">
@@ -1567,8 +1810,8 @@ export default function YaqeenHome() {
               </div>
             </section>
 
-            {/* Quick Feature Shortcuts */}
-            <div className="home-shortcuts three-col">
+            {/* Quick Feature Shortcuts (2x2 Grid) */}
+            <div className="home-shortcuts two-col">
               <button type="button" onClick={() => { setOpenSurahDirect(null); setSection("quran"); }}>
                 <span className="shortcut-orb" aria-hidden="true">
                   <SpiritualIcon kind="quran" size={24} />
@@ -1600,6 +1843,13 @@ export default function YaqeenHome() {
                 <strong>{isArabic ? "اتجاه القبلة" : "Qibla Compass"}</strong>
                 <small>{isArabic ? "بوصلة دقيقة عبر الموقع الجغرافي" : "Live GPS Qibla direction"}</small>
               </button>
+              <button type="button" onClick={() => setKursiOpen(true)}>
+                <span className="shortcut-orb" aria-hidden="true">
+                  <SpiritualIcon kind="names" size={24} />
+                </span>
+                <strong>{isArabic ? "آية الكرسي" : "Ayat al-Kursi"}</strong>
+                <small>{isArabic ? "قراءة، استماع، وفضل الآية العظيمة" : "Read, listen & virtue"}</small>
+              </button>
             </div>
 
             {/* Daily Wisdom Card */}
@@ -1621,13 +1871,7 @@ export default function YaqeenHome() {
                     })
                   }
                 >
-                  {isArabic ? "بطاقة صورة" : "Image Card"}
-                </button>
-                <button type="button" className="secondary-button" onClick={() => void copyWisdom()}>
-                  {t.copyWisdom}
-                </button>
-                <button type="button" className="secondary-button" onClick={() => void shareWisdom()}>
-                  {t.shareWisdom}
+                  {isArabic ? "بطاقة الصور" : "Image Card"}
                 </button>
               </div>
             </section>
@@ -1642,7 +1886,8 @@ export default function YaqeenHome() {
             initialOpenAyah={openAyahDirect}
             onSaveBookmark={saveBookmark}
             onNotify={setMessage}
-            onCreateShareCard={(card) => setShareCard(card)}
+            onOpenKursi={() => setKursiOpen(true)}
+            onCreateShareCard={handleCreateShareCard}
           />
         )}
 
@@ -1783,50 +2028,11 @@ export default function YaqeenHome() {
                     <option value="basit">{t.voiceBasit}</option>
                   </select>
                   <button type="button" className="secondary-button" onClick={() => void previewAlertSound()}>
-                    {t.previewSound}
+                    {activePrayerAlert ? (isArabic ? "إيقاف" : "Stop") : t.previewSound}
                   </button>
                 </div>
               </div>
               <div className="settings-test-row">
-                <button
-                  type="button"
-                  className="primary-button"
-                  onClick={() => void triggerPrayerAlert(labels[nextPrayer.key], "sound", alerts.voice, alerts.notifications)}
-                >
-                  {isArabic ? "تجربة تنبيه الأذان والاهتزاز الآن" : "Test Adhan, Vibration & Notification"}
-                </button>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => {
-                    const testPrayer: PrayerKey = nextPrayer.key === "sunrise" ? "dhuhr" : nextPrayer.key;
-                    void triggerPrePrayerReminder(
-                      testPrayer,
-                      labels[testPrayer],
-                      formatPrayerTime24Or12(prayerToday[testPrayer], locale, city.timeZone),
-                      alerts.notifications,
-                    );
-                  }}
-                >
-                  {isArabic ? "تجربة تنبيه ربع الساعة (3 طنّات)" : "Test 15-Min Triple Chime"}
-                </button>
-                {typeof window !== "undefined" && Boolean(window.YaqeenNative?.testBackgroundAlarm) && (
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    onClick={() => {
-                      const testPrayer: PrayerKey = nextPrayer.key === "sunrise" ? "dhuhr" : nextPrayer.key;
-                      window.YaqeenNative?.testBackgroundAlarm?.("adhan", alerts.voice, labels[testPrayer]);
-                      setMessage(
-                        isArabic
-                          ? "تم جدولة أذان تجريبي بعد 6 ثوانٍ — يمكنك إغلاق التطبيق أو قفل الشاشة الآن للتجربة!"
-                          : "Test Adhan scheduled in 6s — you may close the app or lock screen now!",
-                      );
-                    }}
-                  >
-                    {isArabic ? "تجربة الأذان بالخلفية (بعد 6 ثوانٍ)" : "Test Background Adhan (6s)"}
-                  </button>
-                )}
                 <button
                   type="button"
                   className="secondary-button"
@@ -1838,12 +2044,11 @@ export default function YaqeenHome() {
               <p className="muted settings-footnote">{t.browserAudioNotice}</p>
             </div>
 
-            {/* Subtle Link to Lightweight Ads Dashboard */}
+            {/* Ads Dashboard Link */}
             <div className="settings-card settings-links-card">
               <Link href="/admin-ads" className="settings-link-row">
                 <div>
                   <strong>{isArabic ? "إدارة الإعلانات" : "Manage announcements"}</strong>
-                  <small>{isArabic ? "لوحة خفيفة لإضافة أو حذف الإعلانات والصور" : "Lightweight dashboard to publish ads or banners"}</small>
                 </div>
                 <span aria-hidden="true">{isArabic ? "‹" : "›"}</span>
               </Link>
@@ -1958,10 +2163,33 @@ export default function YaqeenHome() {
         open={adhkarOpen}
         initialMode={adhkarMode}
         isArabic={isArabic}
-        onClose={() => setAdhkarOpen(false)}
+        onClose={handleCloseAdhkar}
       />
 
-      <audio ref={adhanAudioRef} preload="auto" hidden onEnded={() => setActivePrayerAlert(null)} />
+      <AyatKursiModal
+        open={kursiOpen}
+        isArabic={isArabic}
+        onClose={() => setKursiOpen(false)}
+        onOpenInSurah={() => {
+          setOpenSurahDirect(2);
+          setOpenAyahDirect(255);
+          setSection("quran");
+        }}
+        onCreateShareCard={handleCreateShareCard}
+        onNotify={setMessage}
+      />
+
+      <audio
+        ref={adhanAudioRef}
+        preload="none"
+        hidden
+        onEnded={() => {
+          try {
+            window.YaqeenNative?.setWebAdhanActive?.(false);
+          } catch {}
+          setActivePrayerAlert(null);
+        }}
+      />
 
       <PermissionsModal
         open={showPermissionsModal}
@@ -2021,7 +2249,7 @@ export default function YaqeenHome() {
         text={shareCard?.text ?? ""}
         subtitle={shareCard?.subtitle ?? ""}
         isArabic={isArabic}
-        onClose={() => setShareCard(null)}
+        onClose={handleCloseShareCard}
       />
 
       <footer className="public-footer">
