@@ -30,6 +30,25 @@ jobs:
         with:
           gradle-version: "8.7"
 
+      - name: Optimize bundled Adhan audio (30s, compact) to shrink APK
+        working-directory: apps/android/app/src/main/res/raw
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          for f in adhan_haram.mp3 adhan_nabawi.mp3 adhan_aqsa.mp3 adhan_basit.mp3; do
+            ffmpeg -y -loglevel error -i "$f" -t 30 -af "afade=t=out:st=28.5:d=1.5" -ac 1 -ar 22050 -b:a 48k "${f}.tmp.mp3"
+            mv "${f}.tmp.mp3" "$f"
+          done
+          ls -lh
+
+      - name: Restore cached release keystore (consistent signing key)
+        if: env.KEYSTORE_B64 == ''
+        env:
+          KEYSTORE_B64: ${{ secrets.YAQEEN_KEYSTORE_BASE64 }}
+        uses: actions/cache@v4
+        with:
+          path: apps/android/app/release.keystore
+          key: yaqeen-release-keystore-v1
+
       - name: Prepare release signing keystore
         working-directory: apps/android/app
         env:
@@ -37,7 +56,7 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > release.keystore
-          else
+          elif [ ! -f release.keystore ]; then
             keytool -genkeypair -v \
               -keystore release.keystore \
               -alias yaqeen \

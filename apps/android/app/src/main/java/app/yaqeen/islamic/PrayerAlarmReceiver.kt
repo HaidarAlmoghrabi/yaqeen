@@ -7,6 +7,11 @@ import androidx.core.content.ContextCompat
 
 class PrayerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val triggerAtMs = intent.getLongExtra(AdhanPlaybackService.EXTRA_TRIGGER_AT_MS, 0L)
+        // Ignore stale alarms delivered more than 3 minutes late (e.g. after device wake/doze)
+        if (triggerAtMs > 0L && System.currentTimeMillis() - triggerAtMs > 3 * 60_000L) {
+            return
+        }
         val serviceIntent = Intent(context, AdhanPlaybackService::class.java).apply {
             action = AdhanPlaybackService.ACTION_PLAY
             putExtra(

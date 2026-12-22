@@ -43,6 +43,7 @@ class AdhanPlaybackService : Service() {
         const val EXTRA_CUSTOM_TITLE = "customTitle"
         const val EXTRA_CUSTOM_BODY = "customBody"
         const val EXTRA_OPEN_TARGET = "openTarget"
+        const val EXTRA_TRIGGER_AT_MS = "triggerAtMs"
         private const val CHANNEL_ID = "yaqeen_prayer_alerts"
         private const val NOTIF_ID_ADHAN = 3001
         private const val NOTIF_ID_REMINDER = 3002

@@ -25,6 +25,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import android.util.Base64
 import android.view.KeyEvent
 import android.view.View
@@ -695,6 +696,21 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         @JavascriptInterface
         fun downloadAndInstallApk(url: String) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                runOnUiThread {
+                    try {
+                        val settingsIntent = Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:$packageName"),
+                        ).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(settingsIntent)
+                    } catch (_: Exception) {
+                    }
+                }
+                return
+            }
             Thread {
                 try {
                     val dir = File(cacheDir, "updates").apply { mkdirs() }
@@ -706,8 +722,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                         conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                             instanceFollowRedirects = true
                             connectTimeout = 20_000
-                            readTimeout = 30_000
-                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.2")
+                            readTimeout = 45_000
+                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.3")
                         }
                         val code = conn.responseCode
                         if (code in 300..399 && redirects < 5) {
@@ -719,12 +735,19 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                             break
                         }
                     }
+                    if (conn.responseCode !in 200..299) {
+                        conn.disconnect()
+                        throw IllegalStateException("HTTP ${conn.responseCode}")
+                    }
                     conn.inputStream.use { input ->
                         apkFile.outputStream().use { output ->
                             input.copyTo(output)
                         }
                     }
                     conn.disconnect()
+                    if (apkFile.length() < 100_000L) {
+                        throw IllegalStateException("Invalid APK size")
+                    }
 
                     val apkUri = FileProvider.getUriForFile(
                         this@MainActivity,

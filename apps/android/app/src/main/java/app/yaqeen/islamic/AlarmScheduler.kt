@@ -51,7 +51,7 @@ object AlarmScheduler {
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
                 val id = obj.optInt("id", 2000 + i)
-                val pi = buildPendingIntent(context, id, "", "", "", "", "", "", "", "")
+                val pi = buildPendingIntent(context, id, "", "", "", "", "", "", "", "", 0L)
                 alarmManager.cancel(pi)
             }
         } catch (_: Exception) {
@@ -109,6 +109,7 @@ object AlarmScheduler {
             customTitle = customTitle,
             customBody = customBody,
             openTarget = openTarget,
+            triggerAtMs = triggerAtMs,
         )
         try {
             val showIntent = PendingIntent.getActivity(
@@ -143,6 +144,7 @@ object AlarmScheduler {
         customTitle: String,
         customBody: String,
         openTarget: String,
+        triggerAtMs: Long,
     ): PendingIntent {
         val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
             action = "app.yaqeen.islamic.PRAYER_ALARM_$requestCode"
@@ -154,6 +156,7 @@ object AlarmScheduler {
             putExtra(AdhanPlaybackService.EXTRA_CUSTOM_TITLE, customTitle)
             putExtra(AdhanPlaybackService.EXTRA_CUSTOM_BODY, customBody)
             putExtra(AdhanPlaybackService.EXTRA_OPEN_TARGET, openTarget)
+            putExtra(AdhanPlaybackService.EXTRA_TRIGGER_AT_MS, triggerAtMs)
         }
         return PendingIntent.getBroadcast(
             context,
