@@ -716,7 +716,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        fun getAppVersionCode(): Int = 10
+        fun getAppVersionCode(): Int = 11
 
         @JavascriptInterface
         fun schedulePrayerAlarms(payloadJson: String) {

@@ -228,14 +228,31 @@ class AdhanPlaybackService : Service() {
             startForeground(notifId, notification)
         }
 
-        vibrate(strong = isAdhan)
+        val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val ringerMode = am?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL
+        val systemVol = try {
+            am?.getStreamVolume(AudioManager.STREAM_NOTIFICATION) ?: 1
+        } catch (_: Exception) {
+            1
+        }
+        val mediaVol = try {
+            am?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 1
+        } catch (_: Exception) {
+            1
+        }
+        val canPlaySound = ringerMode == AudioManager.RINGER_MODE_NORMAL && systemVol > 0 && mediaVol > 0
+        val canVibrate = ringerMode != AudioManager.RINGER_MODE_SILENT
+
+        if (canVibrate) {
+            vibrate(strong = isAdhan)
+        }
 
         if (isAdhan) {
             updateAdhanState(true, prayerLabel)
             registerVolumeButtonStopWatcher()
         }
 
-        if (isAdhan && mode == "sound") {
+        if (isAdhan && mode == "sound" && canPlaySound) {
             val rawRes = when (voice) {
                 "nabawi" -> R.raw.adhan_nabawi
                 "aqsa" -> R.raw.adhan_aqsa
@@ -244,7 +261,7 @@ class AdhanPlaybackService : Service() {
             }
             playRawAudio(rawRes, removeNotifOnComplete = true)
             mainHandler.postDelayed({ stopPlaybackAndFinish(removeNotification = true) }, ADHAN_MAX_DURATION_MS)
-        } else if (isPre || kind == "wird" || kind == "kursi") {
+        } else if ((isPre || kind == "wird" || kind == "kursi") && canPlaySound) {
             playRawAudio(R.raw.pre_prayer_chime, removeNotifOnComplete = false)
         } else {
             mainHandler.postDelayed({ stopPlaybackAndFinish(removeNotification = isAdhan) }, 6_000L)
@@ -257,22 +274,7 @@ class AdhanPlaybackService : Service() {
         unregisterVolumeButtonStopWatcher()
         val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         if (am != null) {
-            try {
-                val maxAlarm = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-                val curAlarm = am.getStreamVolume(AudioManager.STREAM_ALARM)
-                // If alarm stream is pinned at 100% max, step down by 1 notch while ringing
-                // so pressing Volume Up with the screen locked still emits a volume delta,
-                // then restore original volume on stop.
-                if (curAlarm == maxAlarm && maxAlarm > 2) {
-                    savedAlarmVolume = curAlarm
-                    am.setStreamVolume(AudioManager.STREAM_ALARM, maxAlarm - 1, 0)
-                }
-            } catch (_: Exception) {
-                savedAlarmVolume = null
-            }
-
             val streams = listOf(
-                AudioManager.STREAM_ALARM,
                 AudioManager.STREAM_MUSIC,
                 AudioManager.STREAM_RING,
                 AudioManager.STREAM_NOTIFICATION,
@@ -335,10 +337,10 @@ class AdhanPlaybackService : Service() {
         val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
                     .setAudioAttributes(
                         AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                             .build(),
                     )
@@ -347,7 +349,7 @@ class AdhanPlaybackService : Service() {
                 am.requestAudioFocus(req)
             } else {
                 @Suppress("DEPRECATION")
-                am.requestAudioFocus(null, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                am.requestAudioFocus(null, AudioManager.STREAM_NOTIFICATION, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             }
         } catch (_: Exception) {
         }
@@ -375,7 +377,7 @@ class AdhanPlaybackService : Service() {
             val player = MediaPlayer().apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build(),
                 )
