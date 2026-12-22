@@ -1962,6 +1962,29 @@ export default function YaqeenHome() {
 
         {section === "settings" && (
           <section className="settings-stack section-enter">
+            {/* Profile Welcome Card */}
+            <div className="settings-card">
+              <div className="theme-settings-box inline">
+                <div className="theme-settings-copy">
+                  <h2>
+                    {isArabic
+                      ? `أهلاً وسهلاً${userProfile?.firstName ? `، ${userProfile.firstName}` : ""}`
+                      : `Welcome${userProfile?.firstName ? `, ${userProfile.firstName}` : ""}`}
+                  </h2>
+                  <p className="muted">
+                    {isArabic ? "يمكنك تعديل اسمك في أي وقت" : "You can edit your name anytime"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => setShowProfileModal(true)}
+                >
+                  {isArabic ? "تعديل الاسم" : "Edit Name"}
+                </button>
+              </div>
+            </div>
+
             {/* Appearance Card */}
             <div className="settings-card">
               <div className="theme-settings-box inline">
@@ -2320,7 +2343,9 @@ export default function YaqeenHome() {
       <ProfileModal
         open={isInstalled && showProfileModal && !showPermissionsModal}
         isArabic={isArabic}
+        existingProfile={userProfile}
         onSave={handleSaveProfile}
+        onClose={userProfile ? () => setShowProfileModal(false) : undefined}
       />
 
       <footer className="public-footer">
