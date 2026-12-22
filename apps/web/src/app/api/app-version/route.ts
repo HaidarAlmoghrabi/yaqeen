@@ -3,15 +3,15 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export const LATEST_ANDROID_RELEASE = {
-  latestVersionCode: 9,
-  latestVersionName: "2.3.4",
+  latestVersionCode: 10,
+  latestVersionName: "2.3.5",
   apkUrl:
     process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim() ||
     "https://github.com/HaidarAlmoghrabi/yaqeen/releases/latest/download/yaqeen.apk",
   notesAr:
-    "الانتقال التلقائي لأعلى الصفحة عند تبديل التبويبات، ومنع تكرار إشعار التحديث أثناء تجهيز النسخة الجديدة.",
+    "قراءة دقيقة وفورية لإحداثيات GPS من نظام أندرويد مباشرة للخريطة وعرض حالة الدقة لكل مستخدم.",
   notesEn:
-    "Auto scroll-to-top when switching tabs and safeguard against stale APK update loops.",
+    "Instant high-accuracy native Android GPS coordinates for the map with GPS status indicator.",
 };
 
 export async function GET() {

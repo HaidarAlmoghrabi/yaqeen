@@ -4,6 +4,7 @@ export interface YaqeenNativeBridge {
   shareText?: (title: string, text: string) => void;
   shareImageToWhatsApp?: (base64DataUrl: string, title: string, text: string) => void;
   saveImageToGallery?: (base64DataUrl: string, fileName: string) => boolean;
+  getLastKnownLocationJson?: () => string;
   notify?: (title: string, body: string, strongVibrate: boolean) => void;
   requestPermissions?: () => void;
   getAppVersionCode?: () => number;

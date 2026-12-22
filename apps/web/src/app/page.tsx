@@ -352,11 +352,23 @@ export default function YaqeenHome() {
     }
   }, []);
 
-  // Send live presence heartbeat to Syria map every 60s with accurate GPS when available
+  // Send live presence heartbeat to Syria map every 60s with accurate native + browser GPS
   useEffect(() => {
     if (!userProfile) return;
     let cachedCoords: { lat: number; lon: number } | null = null;
+    const readNativeCoords = () => {
+      try {
+        const raw = window.YaqeenNative?.getLastKnownLocationJson?.();
+        if (raw) {
+          const parsed = JSON.parse(raw) as { lat?: number; lon?: number };
+          if (typeof parsed.lat === "number" && typeof parsed.lon === "number") {
+            cachedCoords = { lat: parsed.lat, lon: parsed.lon };
+          }
+        }
+      } catch {}
+    };
     const sendHeartbeat = () => {
+      if (!cachedCoords) readNativeCoords();
       void fetch("/api/presence", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -369,24 +381,29 @@ export default function YaqeenHome() {
         }),
       }).catch(() => {});
     };
-    const refreshGps = () => {
-      if (!("geolocation" in navigator)) return;
-      navigator.geolocation.getCurrentPosition(
+    readNativeCoords();
+    sendHeartbeat();
+    let watchId: number | null = null;
+    if ("geolocation" in navigator) {
+      watchId = navigator.geolocation.watchPosition(
         (pos) => {
           cachedCoords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
           sendHeartbeat();
         },
         () => {},
-        { enableHighAccuracy: true, maximumAge: 60_000, timeout: 10_000 },
+        { enableHighAccuracy: true, maximumAge: 30_000, timeout: 15_000 },
       );
-    };
-    sendHeartbeat();
-    refreshGps();
+    }
     const timer = window.setInterval(() => {
-      refreshGps();
+      readNativeCoords();
       sendHeartbeat();
     }, 60_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      if (watchId !== null && "geolocation" in navigator) {
+        navigator.geolocation.clearWatch(watchId);
+      }
+    };
   }, [userProfile]);
 
   const handleSaveProfile = useCallback((profile: UserProfile) => {

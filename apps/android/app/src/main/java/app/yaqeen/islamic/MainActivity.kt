@@ -17,6 +17,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.location.Location
+import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
@@ -679,7 +681,42 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        fun getAppVersionCode(): Int = 9
+        fun getLastKnownLocationJson(): String {
+            if (!hasLocationPermission()) return ""
+            return try {
+                val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return ""
+                val providers = listOf(
+                    LocationManager.GPS_PROVIDER,
+                    LocationManager.NETWORK_PROVIDER,
+                    LocationManager.PASSIVE_PROVIDER,
+                )
+                var best: Location? = null
+                for (p in providers) {
+                    val loc = try {
+                        lm.getLastKnownLocation(p)
+                    } catch (_: SecurityException) {
+                        null
+                    }
+                    if (loc != null && (best == null || loc.accuracy < best.accuracy || (loc.time > best.time + 120_000L))) {
+                        best = loc
+                    }
+                }
+                if (best != null) {
+                    JSONObject()
+                        .put("lat", best.latitude)
+                        .put("lon", best.longitude)
+                        .put("accuracy", best.accuracy.toDouble())
+                        .toString()
+                } else {
+                    ""
+                }
+            } catch (_: Exception) {
+                ""
+            }
+        }
+
+        @JavascriptInterface
+        fun getAppVersionCode(): Int = 10
 
         @JavascriptInterface
         fun schedulePrayerAlarms(payloadJson: String) {

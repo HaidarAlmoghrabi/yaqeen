@@ -14,6 +14,7 @@ export type PresenceUser = {
   zoneNameAr: string;
   lat: number;
   lon: number;
+  hasGps?: boolean;
   lastSeenAt: number;
 };
 
@@ -84,6 +85,7 @@ export async function POST(request: NextRequest) {
     zoneId?: string;
     lat?: number;
     lon?: number;
+    hasGps?: boolean;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -123,6 +125,7 @@ export async function POST(request: NextRequest) {
   const zone = getSyriaZoneById(body.zoneId);
   let lat = zone.lat;
   let lon = zone.lon;
+  let hasGps = false;
   if (
     typeof body.lat === "number" &&
     typeof body.lon === "number" &&
@@ -130,6 +133,7 @@ export async function POST(request: NextRequest) {
   ) {
     lat = body.lat;
     lon = body.lon;
+    hasGps = true;
   }
 
   const record: PresenceUser = {
@@ -140,6 +144,7 @@ export async function POST(request: NextRequest) {
     zoneNameAr: zone.nameAr,
     lat,
     lon,
+    hasGps,
     lastSeenAt: Date.now(),
   };
 

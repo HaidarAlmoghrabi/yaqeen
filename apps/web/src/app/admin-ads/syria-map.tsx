@@ -13,6 +13,7 @@ export type MapUserItem = {
   zoneNameAr: string;
   lat: number;
   lon: number;
+  hasGps?: boolean;
   lastSeenAt: number;
   online: boolean;
 };
@@ -244,6 +245,7 @@ export function SyriaLiveMap({
       const zoneName = escapeHtml(u.zoneNameAr);
       const statusText = u.online ? "متصل الآن" : `آخر ظهور: ${formatRelativeTime(u.lastSeenAt, serverTime)}`;
       const exactTime = formatExactTime(u.lastSeenAt);
+      const gpsLabel = u.hasGps ? "📍 موقع GPS دقيق" : "🏙️ موقع تقريبي (مركز المحافظة)";
       const gmapsUrl = `https://www.google.com/maps?q=${u.lat.toFixed(6)},${u.lon.toFixed(6)}`;
 
       const marker = L.marker([pos.lat, pos.lon], { icon })
@@ -251,6 +253,7 @@ export function SyriaLiveMap({
           `<div dir="rtl" style="font-family:Cairo,sans-serif;text-align:right;min-width:170px;">
             <strong style="font-size:14px;color:#0f172a;display:block;">${fullName}</strong>
             <span style="font-size:12px;color:#475569;display:block;">${zoneName}</span>
+            <span style="font-size:11px;color:${u.hasGps ? "#059669" : "#64748b"};display:block;margin-top:2px;">${gpsLabel}</span>
             <span style="font-size:11.5px;font-weight:700;color:${u.online ? "#059669" : "#d97706"};display:block;margin-top:3px;">${statusText}</span>
             ${exactTime ? `<span style="font-size:11px;color:#64748b;display:block;margin-top:2px;">آخر تحديث: ${exactTime}</span>` : ""}
             <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;padding:4px 8px;border-radius:6px;background:#0d5b46;color:#ffffff;font-size:11px;font-weight:700;text-decoration:none;">
@@ -407,7 +410,7 @@ export function SyriaLiveMap({
               <span className={`syria-status-dot ${u.online ? "online" : "offline"}`} aria-hidden="true" />
               <div className="syria-user-info">
                 <strong>{`${u.firstName} ${u.lastName}`.trim()}</strong>
-                <small>{u.zoneNameAr}</small>
+                <small>{u.zoneNameAr} • {u.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة"}</small>
               </div>
               <span className="syria-user-time">
                 {u.online ? "متصل الآن" : formatRelativeTime(u.lastSeenAt, serverTime)}
