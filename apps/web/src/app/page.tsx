@@ -335,13 +335,13 @@ export default function YaqeenHome() {
     notes: string;
   } | null>(null);
 
-  // Load saved user profile (first name, last name, Syrian zone) or prompt on first entry
+  // Load saved v2 user profile — prompt ALL users without v2 profile to enter their name before using the app
   useEffect(() => {
     try {
-      const raw = localStorage.getItem("yaqeen:user-profile");
+      const raw = localStorage.getItem("yaqeen:user-profile:v2");
       if (raw) {
         const parsed = JSON.parse(raw) as UserProfile;
-        if (parsed && parsed.id && parsed.firstName) {
+        if (parsed && parsed.id && parsed.firstName?.trim()) {
           setUserProfile(parsed);
           return;
         }
@@ -423,6 +423,7 @@ export default function YaqeenHome() {
 
   const handleSaveProfile = useCallback((profile: UserProfile) => {
     try {
+      localStorage.setItem("yaqeen:user-profile:v2", JSON.stringify(profile));
       localStorage.setItem("yaqeen:user-profile", JSON.stringify(profile));
     } catch {}
     setUserProfile(profile);
@@ -2356,7 +2357,7 @@ export default function YaqeenHome() {
       />
 
       <ProfileModal
-        open={isInstalled && showProfileModal && !showPermissionsModal}
+        open={isInstalled && showProfileModal}
         isArabic={isArabic}
         existingProfile={userProfile}
         onSave={handleSaveProfile}
