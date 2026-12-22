@@ -77,6 +77,28 @@ export default function AdminAdsPage() {
     }
   }, []);
 
+  const deleteMapUser = useCallback(async (id: string) => {
+    const trimmed = password.trim();
+    if (!trimmed || !id) return;
+    setMapLoading(true);
+    try {
+      const res = await fetch("/api/presence", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete", password: trimmed, id }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { items?: MapUserItem[]; serverTime?: number };
+      setMapUsers(data.items ?? []);
+      setMapServerTime(data.serverTime ?? Date.now());
+    } catch {
+      // Ignore network errors while deleting.
+    } finally {
+      setMapLoading(false);
+    }
+  }, [password]);
+
   useEffect(() => {
     if (!unlocked || adminTab !== "map") return;
     void loadPresenceMap(password);
@@ -321,6 +343,7 @@ export default function AdminAdsPage() {
                   serverTime={mapServerTime}
                   loading={mapLoading}
                   onRefresh={() => void loadPresenceMap(password)}
+                  onDeleteUser={(id) => void deleteMapUser(id)}
                 />
               </section>
             ) : (

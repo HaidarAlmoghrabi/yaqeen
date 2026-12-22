@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { getSyriaZoneById, isInsideSyriaBounds } from "../../lib/syria-zones";
+import { SYRIA_ZONES, getSyriaZoneById, isInsideSyriaBounds } from "../../lib/syria-zones";
 
 export const dynamic = "force-dynamic";
 
@@ -75,6 +75,21 @@ async function persistUsers(map: Map<string, PresenceUser>): Promise<void> {
   }
 }
 
+function findNearestSyriaZone(lat: number, lon: number) {
+  let best = SYRIA_ZONES[0];
+  let bestDist = Infinity;
+  for (const z of SYRIA_ZONES) {
+    const dLat = lat - z.lat;
+    const dLon = lon - z.lon;
+    const d = dLat * dLat + dLon * dLon;
+    if (d < bestDist) {
+      bestDist = d;
+      best = z;
+    }
+  }
+  return best;
+}
+
 export async function POST(request: NextRequest) {
   let body: {
     action?: string;
@@ -114,15 +129,39 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Admin action: delete a user from the Syria live map
+  if (body.action === "delete") {
+    if (!verifyPasswordValue(body.password ?? "")) {
+      return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
+    }
+    const targetId = (body.id ?? "").trim();
+    if (!targetId) {
+      return NextResponse.json({ error: "معرّف المستخدم مفقود" }, { status: 400 });
+    }
+    users.delete(targetId);
+    void persistUsers(users);
+    const now = Date.now();
+    const items = Array.from(users.values())
+      .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
+      .map((u) => ({
+        ...u,
+        online: now - u.lastSeenAt <= ONLINE_WINDOW_MS,
+      }));
+    return NextResponse.json(
+      { ok: true, items, totalCount: items.length, onlineCount: items.filter((i) => i.online).length, serverTime: now },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   // Public user registration / live heartbeat
   const id = (body.id ?? "").trim().slice(0, 64);
-  const firstName = (body.firstName ?? "").trim().slice(0, 40);
+  const firstName = (body.firstName ?? "").trim().slice(0, 60);
   const lastName = (body.lastName ?? "").trim().slice(0, 40);
   if (!id || !firstName) {
     return NextResponse.json({ error: "يرجى إدخال الاسم" }, { status: 400 });
   }
 
-  const zone = getSyriaZoneById(body.zoneId);
+  let zone = getSyriaZoneById(body.zoneId);
   let lat = zone.lat;
   let lon = zone.lon;
   let hasGps = false;
@@ -134,6 +173,7 @@ export async function POST(request: NextRequest) {
     lat = body.lat;
     lon = body.lon;
     hasGps = true;
+    zone = findNearestSyriaZone(lat, lon);
   }
 
   const record: PresenceUser = {

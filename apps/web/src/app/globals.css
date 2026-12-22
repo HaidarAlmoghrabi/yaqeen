@@ -3560,16 +3560,125 @@ body[data-theme="light"],
   color: var(--heading);
 }
 
+.syria-selected-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.syria-users-header {
+  display: grid;
+  gap: 8px;
+}
+
+.syria-search-input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface2);
+  color: var(--text);
+  font-size: 13.5px;
+}
+
 .syria-user-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 11px 13px;
+  gap: 8px;
+  padding: 8px 10px;
   border-radius: 14px;
   border: 1px solid var(--border);
   background-color: var(--surface2);
   color: var(--text);
   text-align: start;
+}
+
+.syria-user-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  padding: 2px;
+}
+
+.syria-delete-btn {
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background-color: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+  font-size: 11.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.profile-setup-modal {
+  max-width: 370px;
+  width: min(100% - 28px, 370px);
+  padding: 28px 22px 24px;
+  border-radius: 26px;
+  border: 1.5px solid var(--gold-soft);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(226, 194, 117, 0.12);
+  display: grid;
+  gap: 16px;
+}
+
+.profile-modal-hero {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.profile-modal-icon-wrap {
+  padding: 6px;
+  border-radius: 22px;
+  background: radial-gradient(circle, rgba(226, 194, 117, 0.25) 0%, rgba(226, 194, 117, 0) 70%);
+}
+
+.profile-modal-hero h2 {
+  margin: 0;
+  font-family: var(--font-quran), "Amiri", serif;
+  font-size: 28px;
+  color: var(--gold);
+}
+
+.profile-modal-hero p {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.profile-modal-field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.profile-modal-field input {
+  width: 100%;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--surface2);
+  color: var(--text);
+  font-size: 15px;
+  text-align: center;
+}
+
+.profile-modal-submit {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 800;
 }
 
 .syria-user-row.selected {

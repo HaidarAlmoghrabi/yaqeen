@@ -108,14 +108,17 @@ export function SyriaLiveMap({
   users,
   serverTime,
   onRefresh,
+  onDeleteUser,
   loading,
 }: {
   users: MapUserItem[];
   serverTime: number;
   onRefresh: () => void;
+  onDeleteUser: (id: string) => void;
   loading: boolean;
 }) {
   const [selectedZoneId, setSelectedZoneId] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [tileMode, setTileMode] = useState<TileMode>("hybrid");
   const mapElRef = useRef<HTMLDivElement>(null);
@@ -127,9 +130,16 @@ export function SyriaLiveMap({
   const markerMapRef = useRef<Map<string, LeafletTypes.Marker>>(new Map());
 
   const filteredUsers = useMemo(() => {
-    if (selectedZoneId === "all") return users;
-    return users.filter((u) => u.zoneId === selectedZoneId);
-  }, [users, selectedZoneId]);
+    const q = searchQuery.trim().toLowerCase();
+    return users.filter((u) => {
+      if (selectedZoneId !== "all" && u.zoneId !== selectedZoneId) return false;
+      if (q) {
+        const full = `${u.firstName} ${u.lastName}`.trim().toLowerCase();
+        return full.includes(q);
+      }
+      return true;
+    });
+  }, [users, selectedZoneId, searchQuery]);
 
   const exactCoords = useMemo(() => computeExactDisplayCoords(filteredUsers), [filteredUsers]);
 
@@ -375,14 +385,27 @@ export function SyriaLiveMap({
                   : `آخر ظهور: ${formatRelativeTime(selectedUser.lastSeenAt, serverTime)}`}
                 {` (${formatExactTime(selectedUser.lastSeenAt)})`}
               </small>
-              <a
-                href={`https://www.google.com/maps?q=${selectedUser.lat.toFixed(6)},${selectedUser.lon.toFixed(6)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="syria-gmaps-link"
-              >
-                فتح في خرائط جوجل ↗
-              </a>
+              <div className="syria-selected-actions">
+                <a
+                  href={`https://www.google.com/maps?q=${selectedUser.lat.toFixed(6)},${selectedUser.lon.toFixed(6)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="syria-gmaps-link"
+                >
+                  فتح في خرائط جوجل ↗
+                </a>
+                <button
+                  type="button"
+                  className="syria-delete-btn"
+                  disabled={loading}
+                  onClick={() => {
+                    onDeleteUser(selectedUser.id);
+                    setSelectedUserId(null);
+                  }}
+                >
+                  حذف
+                </button>
+              </div>
             </div>
             <button type="button" className="sheet-close" onClick={() => setSelectedUserId(null)}>
               ✕
@@ -391,34 +414,60 @@ export function SyriaLiveMap({
         )}
       </div>
 
-      {/* Users Directory List */}
+      {/* Users Directory List + Name Search */}
       <div className="syria-users-list">
-        <h3>
-          المستخدمون ({filteredUsers.length})
-          {selectedZoneId !== "all" && ` — ${SYRIA_ZONES.find((z) => z.id === selectedZoneId)?.nameAr ?? ""}`}
-        </h3>
+        <div className="syria-users-header">
+          <h3>
+            المستخدمون ({filteredUsers.length})
+            {selectedZoneId !== "all" && ` — ${SYRIA_ZONES.find((z) => z.id === selectedZoneId)?.nameAr ?? ""}`}
+          </h3>
+          <input
+            type="search"
+            className="syria-search-input"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="🔍 ابحث حسب الاسم…"
+            aria-label="ابحث حسب الاسم"
+          />
+        </div>
         {filteredUsers.length === 0 ? (
-          <p className="muted">لا يوجد مستخدمون مسجلون في هذه المنطقة حتى الآن.</p>
+          <p className="muted">لا يوجد مستخدمون مطابقون للبحث.</p>
         ) : (
           filteredUsers.map((u) => (
-            <button
-              type="button"
+            <div
               key={u.id}
               className={`syria-user-row ${selectedUserId === u.id ? "selected" : ""}`}
-              onClick={() => handleFocusUser(u)}
             >
-              <span className={`syria-status-dot ${u.online ? "online" : "offline"}`} aria-hidden="true" />
-              <div className="syria-user-info">
-                <strong>{`${u.firstName} ${u.lastName}`.trim()}</strong>
-                <small>{u.zoneNameAr} • {u.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة"}</small>
-              </div>
-              <span className="syria-user-time">
-                {u.online ? "متصل الآن" : formatRelativeTime(u.lastSeenAt, serverTime)}
-                <small style={{ display: "block", fontSize: "10px", opacity: 0.8 }}>
-                  {formatExactTime(u.lastSeenAt)}
-                </small>
-              </span>
-            </button>
+              <button
+                type="button"
+                className="syria-user-row-main"
+                onClick={() => handleFocusUser(u)}
+              >
+                <span className={`syria-status-dot ${u.online ? "online" : "offline"}`} aria-hidden="true" />
+                <div className="syria-user-info">
+                  <strong>{`${u.firstName} ${u.lastName}`.trim()}</strong>
+                  <small>{u.zoneNameAr} • {u.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة"}</small>
+                </div>
+                <span className="syria-user-time">
+                  {u.online ? "متصل الآن" : formatRelativeTime(u.lastSeenAt, serverTime)}
+                  <small style={{ display: "block", fontSize: "10px", opacity: 0.8 }}>
+                    {formatExactTime(u.lastSeenAt)}
+                  </small>
+                </span>
+              </button>
+              <button
+                type="button"
+                className="syria-delete-btn"
+                disabled={loading}
+                aria-label={`حذف ${u.firstName}`}
+                onClick={() => {
+                  onDeleteUser(u.id);
+                  if (selectedUserId === u.id) setSelectedUserId(null);
+                }}
+              >
+                حذف
+              </button>
+            </div>
           ))
         )}
       </div>

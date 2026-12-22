@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { SYRIA_ZONES } from "./lib/syria-zones";
+import Image from "next/image";
 
 export type UserProfile = {
   id: string;
@@ -19,22 +19,19 @@ export function ProfileModal({
   isArabic: boolean;
   onSave: (profile: UserProfile) => void;
 }) {
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [zoneId, setZoneId] = useState("damascus");
+  const [name, setName] = useState("");
 
   if (!open) return null;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const fn = firstName.trim();
-    const ln = lastName.trim();
-    if (!fn || !ln) return;
+    const cleaned = name.trim();
+    if (!cleaned) return;
     const id =
       typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
         : `u_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-    onSave({ id, firstName: fn, lastName: ln, zoneId });
+    onSave({ id, firstName: cleaned, lastName: "", zoneId: "damascus" });
   }
 
   return (
@@ -46,56 +43,45 @@ export function ProfileModal({
         aria-labelledby="profile-modal-title"
         onSubmit={handleSubmit}
       >
-        <h2 id="profile-modal-title">
-          {isArabic ? "أهلاً بك في تطبيق يقين" : "Welcome to Yaqeen"}
-        </h2>
-        <p className="muted">
-          {isArabic
-            ? "يرجى إدخال اسمك وكنيتك واختيار محافظتك لنخصّص لك الإعلانات والخدمات حسب منطقتك."
-            : "Please enter your name and governorate so we can tailor local announcements for your area."}
-        </p>
+        <div className="profile-modal-hero">
+          <div className="profile-modal-icon-wrap">
+            <Image
+              src="/yaqeen-emblem-512.png"
+              width={72}
+              height={72}
+              alt="يقين"
+              className="app-icon-rounded"
+            />
+          </div>
+          <h2 id="profile-modal-title">
+            {isArabic ? "أهلاً بك في يقين" : "Welcome to Yaqeen"}
+          </h2>
+          <p className="muted">
+            {isArabic
+              ? "اكتب اسمك للبدء وتخصيص تجربتك داخل التطبيق"
+              : "Enter your name to get started"}
+          </p>
+        </div>
 
-        <label>
-          {isArabic ? "الاسم" : "First Name"}
+        <label className="profile-modal-field">
+          <span>{isArabic ? "اسمك" : "Your Name"}</span>
           <input
             type="text"
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-            placeholder={isArabic ? "مثال: محمد" : "e.g. Ahmad"}
-            maxLength={40}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={isArabic ? "أدخل اسمك هنا…" : "Enter your name…"}
+            maxLength={60}
+            autoFocus
             required
           />
-        </label>
-
-        <label>
-          {isArabic ? "الكنية" : "Last Name"}
-          <input
-            type="text"
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
-            placeholder={isArabic ? "مثال: العلي" : "e.g. Al-Ali"}
-            maxLength={40}
-            required
-          />
-        </label>
-
-        <label>
-          {isArabic ? "المحافظة / المنطقة (سوريا)" : "Governorate / Zone (Syria)"}
-          <select value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
-            {SYRIA_ZONES.map((z) => (
-              <option key={z.id} value={z.id}>
-                {isArabic ? z.nameAr : z.nameEn}
-              </option>
-            ))}
-          </select>
         </label>
 
         <button
           type="submit"
-          className="primary-button"
-          disabled={!firstName.trim() || !lastName.trim()}
+          className="primary-button profile-modal-submit"
+          disabled={!name.trim()}
         >
-          {isArabic ? "حفظ والمتابعة" : "Save & Continue"}
+          {isArabic ? "دخول إلى التطبيق" : "Continue to App"}
         </button>
       </form>
     </div>
