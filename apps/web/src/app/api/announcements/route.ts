@@ -3,6 +3,12 @@ import { dirname, join } from "node:path";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { DEFAULT_ANNOUNCEMENTS, type AnnouncementItem } from "../../lib/announcements";
+import {
+  dbDeleteAnnouncement,
+  dbInsertAnnouncement,
+  dbListAnnouncements,
+  isSupabaseConfigured,
+} from "../../lib/supabase-store";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +46,11 @@ function getAdminSecret(): string {
 }
 
 async function readAnnouncements(): Promise<AnnouncementItem[]> {
+  if (isSupabaseConfigured()) {
+    const dbItems = await dbListAnnouncements();
+    if (dbItems && dbItems.length > 0) return dbItems;
+    if (dbItems) return DEFAULT_ANNOUNCEMENTS;
+  }
   try {
     const raw = await readFile(DATA_FILE, "utf8");
     const parsed = JSON.parse(raw) as unknown;
@@ -166,7 +177,10 @@ export async function POST(request: NextRequest) {
     createdAt: new Date().toISOString(),
   };
   const updated = [nextItem, ...existing.filter((item) => item.id !== "welcome-yaqeen")].slice(0, 30);
-  await writeAnnouncements(updated);
+  if (isSupabaseConfigured()) {
+    await dbInsertAnnouncement(nextItem);
+  }
+  await writeAnnouncements(updated).catch(() => {});
 
   return NextResponse.json({ item: nextItem, items: updated }, { status: 201 });
 }
@@ -201,6 +215,9 @@ export async function DELETE(request: NextRequest) {
 
   const existing = await readAnnouncements();
   const updated = existing.filter((item) => item.id !== id);
-  await writeAnnouncements(updated);
+  if (isSupabaseConfigured()) {
+    await dbDeleteAnnouncement(id);
+  }
+  await writeAnnouncements(updated).catch(() => {});
   return NextResponse.json({ items: updated });
 }

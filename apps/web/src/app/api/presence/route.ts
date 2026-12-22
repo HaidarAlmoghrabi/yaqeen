@@ -3,6 +3,12 @@ import { dirname, join } from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { SYRIA_ZONES, getSyriaZoneById, isInsideSyriaBounds } from "../../lib/syria-zones";
+import {
+  dbDeletePresenceUser,
+  dbListPresenceUsers,
+  dbUpsertPresenceUser,
+  isSupabaseConfigured,
+} from "../../lib/supabase-store";
 
 export const dynamic = "force-dynamic";
 
@@ -148,15 +154,15 @@ export async function POST(request: NextRequest) {
     }
     failedAuthMap.delete(ip);
     const now = Date.now();
-    const items = Array.from(users.values())
-      .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
-      .map((u) => ({
-        ...u,
-        online: now - u.lastSeenAt <= ONLINE_WINDOW_MS,
-      }));
+    const dbItems = isSupabaseConfigured() ? await dbListPresenceUsers() : null;
+    const sourceList = dbItems ?? Array.from(users.values()).sort((a, b) => b.lastSeenAt - a.lastSeenAt);
+    const items = sourceList.map((u) => ({
+      ...u,
+      online: now - u.lastSeenAt <= ONLINE_WINDOW_MS,
+    }));
     const onlineCount = items.filter((i) => i.online).length;
     return NextResponse.json(
-      { items, totalCount: items.length, onlineCount, serverTime: now },
+      { items, totalCount: items.length, onlineCount, serverTime: now, persistent: dbItems !== null },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
@@ -177,13 +183,16 @@ export async function POST(request: NextRequest) {
     }
     users.delete(targetId);
     void persistUsers(users);
+    if (isSupabaseConfigured()) {
+      await dbDeletePresenceUser(targetId);
+    }
     const now = Date.now();
-    const items = Array.from(users.values())
-      .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
-      .map((u) => ({
-        ...u,
-        online: now - u.lastSeenAt <= ONLINE_WINDOW_MS,
-      }));
+    const dbItems = isSupabaseConfigured() ? await dbListPresenceUsers() : null;
+    const sourceList = dbItems ?? Array.from(users.values()).sort((a, b) => b.lastSeenAt - a.lastSeenAt);
+    const items = sourceList.map((u) => ({
+      ...u,
+      online: now - u.lastSeenAt <= ONLINE_WINDOW_MS,
+    }));
     return NextResponse.json(
       { ok: true, items, totalCount: items.length, onlineCount: items.filter((i) => i.online).length, serverTime: now },
       { headers: { "Cache-Control": "no-store" } },
@@ -232,5 +241,8 @@ export async function POST(request: NextRequest) {
   }
 
   void persistUsers(users);
+  if (isSupabaseConfigured()) {
+    await dbUpsertPresenceUser({ ...record, hasGps });
+  }
   return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }
