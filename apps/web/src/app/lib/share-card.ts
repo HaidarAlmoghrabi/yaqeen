@@ -1,5 +1,27 @@
 export type CardStyle = "emerald" | "midnight" | "ivory";
 
+let cachedLogoPromise: Promise<HTMLImageElement | null> | null = null;
+const renderedCardCache = new Map<string, string>();
+
+function loadCachedLogo(): Promise<HTMLImageElement | null> {
+  if (cachedLogoPromise) return cachedLogoPromise;
+  cachedLogoPromise = new Promise<HTMLImageElement | null>((resolve) => {
+    const timer = window.setTimeout(() => resolve(null), 1200);
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      window.clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      resolve(null);
+    };
+    img.src = "/yaqeen-emblem-512.png";
+  });
+  return cachedLogoPromise;
+}
+
 const PALETTES: Record<
   CardStyle,
   { bg1: string; bg2: string; border: string; text: string; accent: string; muted: string }
@@ -57,6 +79,10 @@ export async function renderShareCardDataUrl(options: {
   eyebrow: string;
   style: CardStyle;
 }): Promise<string> {
+  const cacheKey = `${options.style}|${options.eyebrow}|${options.subtitle}|${options.text}`;
+  const cached = renderedCardCache.get(cacheKey);
+  if (cached) return cached;
+
   const size = 1080;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -142,36 +168,30 @@ export async function renderShareCardDataUrl(options: {
   ctx.font = '700 30px "Cairo", "Segoe UI", Tahoma, sans-serif';
   ctx.fillText(options.subtitle, size / 2, Math.min(size - 210, y + 36));
 
-  // Brand footer with Yaqeen logo (with timeout so offline/slow WebViews never hang)
-  try {
-    const logoImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const timer = window.setTimeout(() => reject(new Error("Logo timeout")), 1500);
-      const img = new window.Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => {
-        window.clearTimeout(timer);
-        resolve(img);
-      };
-      img.onerror = () => {
-        window.clearTimeout(timer);
-        reject(new Error("Logo load failed"));
-      };
-      img.src = "/yaqeen-emblem-512.png";
-    });
-    const logoSize = 68;
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(size / 2, size - 135, logoSize / 2, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(logoImg, size / 2 - logoSize / 2, size - 135 - logoSize / 2, logoSize, logoSize);
-    ctx.restore();
-  } catch {
-    // Render cleanly even if logo fails to load.
+  // Brand footer with cached Yaqeen logo (instant on style switch)
+  const logoImg = await loadCachedLogo();
+  if (logoImg) {
+    try {
+      const logoSize = 68;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(size / 2, size - 135, logoSize / 2, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(logoImg, size / 2 - logoSize / 2, size - 135 - logoSize / 2, logoSize, logoSize);
+      ctx.restore();
+    } catch {
+      // Render cleanly even if logo draw fails.
+    }
   }
 
   ctx.fillStyle = p.muted;
   ctx.font = '700 24px "Cairo", "Segoe UI", Tahoma, sans-serif';
   ctx.fillText("تطبيق يقين  •  القرآن الكريم والقبلة والصلاة", size / 2, size - 78);
 
-  return canvas.toDataURL("image/png");
+  const dataUrl = canvas.toDataURL("image/png");
+  if (renderedCardCache.size > 24) {
+    renderedCardCache.clear();
+  }
+  renderedCardCache.set(cacheKey, dataUrl);
+  return dataUrl;
 }

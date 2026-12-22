@@ -24,7 +24,6 @@ export function ShareCardModal({ open, eyebrow, text, subtitle, isArabic, onClos
     let active = true;
     setStatus("");
     setError("");
-    setPreviewUrl("");
     void renderShareCardDataUrl({ text, subtitle, eyebrow, style })
       .then((url) => {
         if (active) setPreviewUrl(url);
@@ -43,6 +42,15 @@ export function ShareCardModal({ open, eyebrow, text, subtitle, isArabic, onClos
 
   async function downloadPng() {
     if (!previewUrl) return;
+    if (window.YaqeenNative?.saveImageToGallery) {
+      const ok = window.YaqeenNative.saveImageToGallery(previewUrl, `yaqeen-card-${Date.now()}.png`);
+      setStatus(
+        ok
+          ? isArabic ? "تم حفظ البطاقة في الاستديو (Pictures/Yaqeen) ✓" : "Saved to Gallery (Pictures/Yaqeen) ✓"
+          : isArabic ? "تعذر حفظ الصورة في الاستديو" : "Could not save image to Gallery",
+      );
+      return;
+    }
     const link = document.createElement("a");
     link.href = previewUrl;
     link.download = "yaqeen-card.png";

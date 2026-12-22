@@ -6,6 +6,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -21,10 +22,12 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Base64
 import android.view.KeyEvent
@@ -134,7 +137,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         settings.allowFileAccess = false
         settings.allowContentAccess = true
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-        settings.userAgentString = "${settings.userAgentString} YaqeenAndroidApp/2.3"
+        settings.userAgentString = "${settings.userAgentString} YaqeenAndroidApp/2.3.2"
 
         // Explicitly disable Chromium WebView algorithmic darkening & force-dark
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
@@ -253,8 +256,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         splashOverlay = splash
         rootLayout.addView(splash)
         setContentView(rootLayout)
-        // Safety timeout: never keep native splash longer than 1.6s
-        webView.postDelayed({ hideNativeSplash() }, 1600L)
+        // Safety timeout: never keep native splash longer than 0.7s
+        webView.postDelayed({ hideNativeSplash() }, 700L)
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         rotationSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
             ?: sensorManager?.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
@@ -327,7 +330,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         splashOverlay = null
         overlay.animate()
             .alpha(0f)
-            .setDuration(180L)
+            .setDuration(100L)
             .withEndAction {
                 (overlay.parent as? ViewGroup)?.removeView(overlay)
             }
@@ -645,7 +648,37 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        fun getAppVersionCode(): Int = 6
+        fun saveImageToGallery(base64DataUrl: String, fileName: String): Boolean {
+            return try {
+                val base64 = base64DataUrl.substringAfter("base64,", base64DataUrl)
+                val bytes = Base64.decode(base64, Base64.DEFAULT)
+                val safeName = if (fileName.endsWith(".png")) fileName else "$fileName.png"
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, safeName)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Yaqeen")
+                        put(MediaStore.Images.Media.IS_PENDING, 1)
+                    }
+                }
+                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: return false
+                contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(bytes)
+                } ?: return false
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    values.clear()
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    contentResolver.update(uri, values, null, null)
+                }
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun getAppVersionCode(): Int = 7
 
         @JavascriptInterface
         fun schedulePrayerAlarms(payloadJson: String) {

@@ -3,15 +3,15 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export const LATEST_ANDROID_RELEASE = {
-  latestVersionCode: 6,
-  latestVersionName: "2.3.1",
+  latestVersionCode: 7,
+  latestVersionName: "2.3.2",
   apkUrl:
     process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim() ||
     "https://github.com/HaidarAlmoghrabi/yaqeen/releases/latest/download/yaqeen.apk",
   notesAr:
-    "إصلاح فوري للقرآن الكريم وبوصلة القبلة وبطاقة الصور وإدارة الإعلانات، تكبير اسم اليوم بوضوح، وتخفيف كبير لحجم التطبيق للسرعة.",
+    "حفظ بطاقات الصور مباشرة في الاستديو، تبديل فوري لألوان البطاقة، إصلاح فتح إدارة الإعلانات، تسريع الإقلاع، وتثبيت كلمة اليوم أثناء التمرير.",
   notesEn:
-    "Fixes for Quran, Qibla compass, image cards, and ads management, larger weekday heading, and significantly smaller APK size.",
+    "Direct Gallery save for image cards, instant card theme switching, reliable ads admin link, faster startup, and flicker-free weekday heading.",
 };
 
 export async function GET() {

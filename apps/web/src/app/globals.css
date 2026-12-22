@@ -833,6 +833,9 @@ a {
   display: grid;
   place-items: center;
   cursor: pointer;
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 .roznama-weekday-cell h1 {
@@ -842,6 +845,9 @@ a {
   font-weight: 700;
   line-height: 1.15;
   color: var(--gold);
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 .roznama-months-row {

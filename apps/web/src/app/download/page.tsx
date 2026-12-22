@@ -8,8 +8,6 @@ import arabicMessages from "../../../messages/ar.json";
 import englishMessages from "../../../messages/en.json";
 import type { InstallPrompt } from "../lib/install-prompt";
 import { ANDROID_APK_URL } from "../lib/native-bridge";
-import { useThemeMode } from "../lib/use-theme-mode";
-import { ThemeToggleButton } from "../theme-toggle";
 
 type Locale = "ar" | "en";
 type Platform = "android" | "ios" | "other";
@@ -24,10 +22,8 @@ export default function DownloadPage() {
   const [isInstalled, setIsInstalled] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState("");
   const [message, setMessage] = useState("");
-  const { dark, toggleTheme } = useThemeMode();
   const isArabic = locale === "ar";
   const t = translations[locale];
-  const themeToggleLabel = dark ? t.switchToLight : t.switchToDark;
 
   useEffect(() => {
     const userAgent = navigator.userAgent;
@@ -126,7 +122,7 @@ export default function DownloadPage() {
       ];
 
   return (
-    <main className={`dl-page ${dark ? "dl-dark" : "dl-light"}`} dir={isArabic ? "rtl" : "ltr"}>
+    <main className="dl-page dl-dark" dir={isArabic ? "rtl" : "ltr"}>
       <div className="dl-container">
         {/* Minimal Top Navigation Bar */}
         <header className="dl-topbar">
@@ -135,7 +131,6 @@ export default function DownloadPage() {
             <span>{t.backToApp}</span>
           </Link>
           <div className="dl-topbar-actions">
-            <ThemeToggleButton dark={dark} label={themeToggleLabel} compact onToggle={toggleTheme} />
             <button type="button" className="dl-lang-btn" onClick={() => setLocale(isArabic ? "en" : "ar")}>
               {isArabic ? t.englishShort : t.arabicShort}
             </button>

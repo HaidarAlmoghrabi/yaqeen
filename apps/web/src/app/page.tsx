@@ -2044,20 +2044,20 @@ export default function YaqeenHome() {
 
             {/* Ads Dashboard Link */}
             <div className="settings-card settings-links-card">
-              <Link href="/admin-ads" className="settings-link-row">
+              <a href="/admin-ads" className="settings-link-row">
                 <div>
                   <strong>{isArabic ? "إدارة الإعلانات" : "Manage announcements"}</strong>
                 </div>
                 <span aria-hidden="true">{isArabic ? "‹" : "›"}</span>
-              </Link>
+              </a>
               {!isInstalled && (
-                <Link href="/download" className="settings-link-row">
+                <a href="/download" className="settings-link-row">
                   <div>
                     <strong>{t.downloadApp}</strong>
                     <small>{isArabic ? "رمز QR ودليل التثبيت على Android وiPhone" : "QR code & install guide for Android and iPhone"}</small>
                   </div>
                   <span aria-hidden="true">{isArabic ? "‹" : "›"}</span>
-                </Link>
+                </a>
               )}
             </div>
           </section>
