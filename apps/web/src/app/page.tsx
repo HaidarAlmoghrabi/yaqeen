@@ -1697,31 +1697,10 @@ export default function YaqeenHome() {
               <div className="roznama-prayers-grid">
                 {ALL_PRAYERS.map((prayer) => {
                   const isNext = selectedIsToday && nextPrayer.key === prayer;
-                  const alertMode = prayer === "sunrise" ? null : alerts.modes[prayer];
                   return (
-                    <button
-                      type="button"
+                    <div
                       className={`prayer-tile ${isNext ? "active" : ""}`}
                       key={prayer}
-                      onClick={() => {
-                        if (prayer === "sunrise") {
-                          setMessage(
-                            isArabic
-                              ? `وقت الشروق: ${formatPrayerTime24Or12(selectedPrayers[prayer], locale, city.timeZone)}`
-                              : `Sunrise: ${formatPrayerTime24Or12(selectedPrayers[prayer], locale, city.timeZone)}`,
-                          );
-                          return;
-                        }
-                        const modeText =
-                          alertMode === "sound"
-                            ? isArabic ? "تنبيه بالصوت" : "Adhan sound"
-                            : alertMode === "vibrate"
-                              ? isArabic ? "تنبيه بالاهتزاز" : "Vibration"
-                              : isArabic ? "صامت" : "Silent";
-                        setMessage(
-                          `${labels[prayer]} • ${formatPrayerTime24Or12(selectedPrayers[prayer], locale, city.timeZone)} (${modeText})`,
-                        );
-                      }}
                     >
                       {isNext && (
                         <span className="prayer-next-tag">{isArabic ? "القادمة" : "Next"}</span>
@@ -1733,7 +1712,7 @@ export default function YaqeenHome() {
                       <b className="prayer-tile-time">
                         {formatPrayerTime24Or12(selectedPrayers[prayer], locale, city.timeZone)}
                       </b>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
