@@ -1,4 +1,4 @@
-const CACHE_NAME = "yaqeen-shell-v22";
+const CACHE_NAME = "yaqeen-shell-v23";
 const SHELL_URLS = [
   "/",
   "/manifest.json",
@@ -38,26 +38,32 @@ self.addEventListener("message", (event) => {
 async function networkFirstNavigation(request) {
   const cache = await caches.open(CACHE_NAME);
   const url = new URL(request.url);
-  try {
-    const response = await fetch(request, { cache: "no-store" });
-    if (response.ok) {
-      await cache.put(request, response.clone());
-      if (url.pathname === "/" && url.search) {
-        await cache.put("/", response.clone());
+  const cached =
+    (await cache.match(request)) ??
+    (await cache.match(url.pathname)) ??
+    (url.pathname === "/" ? await cache.match("/") : undefined);
+
+  const networkPromise = fetch(request, { cache: "no-store" })
+    .then(async (response) => {
+      if (response.ok) {
+        await cache.put(request, response.clone());
+        if (url.pathname === "/" && url.search) {
+          await cache.put("/", response.clone());
+        }
       }
-    }
-    return response;
-  } catch {
-    const exact = await cache.match(request);
-    if (exact) return exact;
-    const byPath = await cache.match(url.pathname);
-    if (byPath) return byPath;
-    if (url.pathname === "/") {
-      const home = await cache.match("/");
-      if (home) return home;
-    }
-    return new Response("Offline", { status: 503 });
+      return response;
+    })
+    .catch(() => null);
+
+  if (!cached) {
+    const res = await networkPromise;
+    return res ?? new Response("Offline", { status: 503 });
   }
+
+  // On slow networks (>1.8s), return cached HTML immediately while refreshing in background
+  const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve(null), 1800));
+  const fastResponse = await Promise.race([networkPromise, timeoutPromise]);
+  return fastResponse ?? cached;
 }
 
 self.addEventListener("fetch", (event) => {

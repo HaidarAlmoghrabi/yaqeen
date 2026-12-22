@@ -9,7 +9,6 @@ import englishMessages from "../../../messages/en.json";
 import type { InstallPrompt } from "../lib/install-prompt";
 import { ANDROID_APK_URL } from "../lib/native-bridge";
 import { useThemeMode } from "../lib/use-theme-mode";
-import { CardRosetteOrnament } from "../prayer-art";
 import { ThemeToggleButton } from "../theme-toggle";
 
 type Locale = "ar" | "en";
@@ -100,160 +99,170 @@ export default function DownloadPage() {
 
   const features = isArabic
     ? [
-        { icon: "۞", title: "المصحف المزخرف", desc: "114 سورة و30 جزءاً مع 5 قرّاء" },
-        { icon: "🧭", title: "بوصلة القبلة", desc: "تحديد دقيق لاتجاه الكعبة" },
-        { icon: "🕌", title: "مواقيت الصلاة", desc: "روزنامة وأذان دون إنترنت" },
-        { icon: "📿", title: "الأذكار والمسبحة", desc: "حصن المسلم ومسبحة رقمية" },
+        { icon: "📖", title: "القرآن الكريم", desc: "114 سورة • 30 جزءاً • 5 قرّاء" },
+        { icon: "🧭", title: "اتجاه القبلة", desc: "بوصلة دقيقة عبر الموقع" },
+        { icon: "🕌", title: "مواقيت الصلاة", desc: "روزنامة وأذان بدون إنترنت" },
+        { icon: "📿", title: "الأذكار والمسبحة", desc: "أذكار يومية ومسبحة رقمية" },
       ]
     : [
-        { icon: "۞", title: "Ornate Mushaf", desc: "114 Surahs, 30 Ajza & 5 reciters" },
-        { icon: "🧭", title: "Live Qibla", desc: "Accurate Kaaba compass via GPS" },
-        { icon: "🕌", title: "Prayer Times", desc: "Offline calendar & Adhan alerts" },
-        { icon: "📿", title: "Adhkar & Tasbih", desc: "Daily remembrance & counter" },
+        { icon: "📖", title: "Noble Quran", desc: "114 Surahs • 30 Ajza • 5 reciters" },
+        { icon: "🧭", title: "Qibla Compass", desc: "Accurate live GPS direction" },
+        { icon: "🕌", title: "Prayer Times", desc: "Offline calendar & Adhan" },
+        { icon: "📿", title: "Adhkar & Tasbih", desc: "Daily dhikr & counter" },
       ];
 
-  const metaChips = isArabic
-    ? ["الإصدار v2.3.1", "خفيف وسريع", "مجاني تماماً"]
-    : ["Version v2.3.1", "Fast & Light", "100% Free"];
+  const stats = isArabic
+    ? [
+        { label: "الإصدار", value: "2.3.1" },
+        { label: "الحجم", value: "1.36 MB" },
+        { label: "السعر", value: "مجاني" },
+        { label: "بدون نت", value: "مدعوم" },
+      ]
+    : [
+        { label: "Version", value: "2.3.1" },
+        { label: "Size", value: "1.36 MB" },
+        { label: "Price", value: "Free" },
+        { label: "Offline", value: "Yes" },
+      ];
 
   return (
-    <main className={`download-shell ${dark ? "dark" : "light"}`} dir={isArabic ? "rtl" : "ltr"}>
-      <article className="install-showcase-card ornament-surface">
-        <CardRosetteOrnament position="corner-start" size={160} />
-        <CardRosetteOrnament position="corner-end" size={160} />
-
-        <div className="download-header-bar">
-          <Link href="/" className="secondary-button download-back-btn">
-            {isArabic ? `→ ${t.backToApp}` : `← ${t.backToApp}`}
+    <main className={`dl-page ${dark ? "dl-dark" : "dl-light"}`} dir={isArabic ? "rtl" : "ltr"}>
+      <div className="dl-container">
+        {/* Minimal Top Navigation Bar */}
+        <header className="dl-topbar">
+          <Link href="/" className="dl-back-link">
+            <span aria-hidden="true">{isArabic ? "→" : "←"}</span>
+            <span>{t.backToApp}</span>
           </Link>
-          <div className="download-controls">
+          <div className="dl-topbar-actions">
             <ThemeToggleButton dark={dark} label={themeToggleLabel} compact onToggle={toggleTheme} />
-            <button type="button" className="language-button" onClick={() => setLocale(isArabic ? "en" : "ar")}>
+            <button type="button" className="dl-lang-btn" onClick={() => setLocale(isArabic ? "en" : "ar")}>
               {isArabic ? t.englishShort : t.arabicShort}
             </button>
           </div>
-        </div>
+        </header>
 
-        <section className="install-hero-arch">
-          <div className="install-icon-glow">
+        {/* Clean Modern App Store Hero */}
+        <section className="dl-hero">
+          <div className="dl-hero-ambient" aria-hidden="true" />
+          <div className="dl-app-icon-wrap">
             <Image
               src="/yaqeen-emblem-512.png"
-              width={96}
-              height={96}
+              width={88}
+              height={88}
               alt={t.downloadPageTitle}
-              className="app-icon-rounded install-app-logo"
+              className="dl-app-icon"
               priority
             />
           </div>
 
-          <span className="install-badge-pill">
-            {isArabic ? "التطبيق الرسمي • يعمل دون إنترنت" : "Official App • Works Offline"}
-          </span>
+          <div className="dl-title-row">
+            <h1 className="dl-title">{t.downloadPageTitle}</h1>
+            <span className="dl-verified-badge" aria-label={isArabic ? "إصدار رسمي" : "Official"}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M9 12.75 11.25 15 15 9.75M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9Z" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+          </div>
 
-          <h1 className="install-hero-title">{t.downloadPageTitle}</h1>
-          <p className="install-hero-subtitle">
+          <p className="dl-subtitle">
             {isArabic
-              ? "القرآن الكريم المزخرف، الروزنامة الهجرية، بوصلة القبلة، ومواقيت الصلاة في تطبيق واحد أنيق."
-              : "Ornate Noble Quran, Hijri calendar, Qibla compass, and prayer times in one refined app."}
+              ? "رفيقك الإسلامي اليومي — القرآن الكريم، الروزنامة الهجرية، بوصلة القبلة، ومواقيت الصلاة في تطبيق واحد سريع وأنيق."
+              : "Your daily Islamic companion — Noble Quran, Hijri calendar, Qibla compass, and prayer times in one sleek, fast app."}
           </p>
 
-          <div className="install-cta-stack">
+          {/* Compact Stats Strip */}
+          <div className="dl-stats-strip">
+            {stats.map((s) => (
+              <div className="dl-stat-cell" key={s.label}>
+                <strong>{s.value}</strong>
+                <span>{s.label}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Primary Download CTA */}
+          <div className="dl-cta-group">
             {isInstalled ? (
-              <Link href="/" className="primary-button install-main-cta">
-                <span className="install-cta-label">
-                  {isArabic ? "التطبيق مثبّت بالفعل — افتح يقين ✓" : "Already installed — Open Yaqeen ✓"}
-                </span>
+              <Link href="/" className="dl-primary-btn">
+                <span>{isArabic ? "التطبيق مثبّت — افتح يقين ✓" : "Already installed — Open Yaqeen ✓"}</span>
               </Link>
             ) : (
               <>
                 {platform !== "ios" && apkUrl && (
-                  <>
-                    <a className="primary-button install-main-cta" href={apkUrl} download="yaqeen.apk">
-                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5" />
-                        <path d="M4 19h16" />
-                      </svg>
-                      <span className="install-cta-label">
-                        {isArabic ? "تحميل تطبيق يقين للأندرويد (APK)" : "Download Yaqeen for Android (APK)"}
-                      </span>
-                    </a>
-                    <div className="install-meta-chips" aria-label={isArabic ? "مزايا النسخة" : "Release highlights"}>
-                      {metaChips.map((chip) => (
-                        <span key={chip} className="install-meta-chip">
-                          <span aria-hidden="true">✓</span> {chip}
-                        </span>
-                      ))}
-                    </div>
-                  </>
+                  <a className="dl-primary-btn" href={apkUrl} download="yaqeen.apk">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5" />
+                      <path d="M4 19h16" />
+                    </svg>
+                    <span>{isArabic ? "تحميل تطبيق يقين (APK)" : "Download Yaqeen (APK)"}</span>
+                  </a>
                 )}
                 {platform !== "ios" && installPrompt && (
-                  <button
-                    type="button"
-                    className="secondary-button install-main-cta"
-                    onClick={() => void installPwa()}
-                  >
-                    {isArabic ? "أو التثبيت السريع عبر المتصفح (PWA)" : `Or Quick Web Install (${t.installPwa})`}
+                  <button type="button" className="dl-secondary-btn" onClick={() => void installPwa()}>
+                    {isArabic ? "أو التثبيت السريع عبر المتصفح" : "Or Quick Install via Browser"}
                   </button>
                 )}
                 {platform === "ios" && (
-                  <div className="ios-visual-steps">
+                  <div className="dl-ios-box">
                     <h2>{t.installIos}</h2>
-                    <small className="muted">
-                      {isArabic
-                        ? "ملاحظة للآيفون: ثبّت التطبيق مباشرة من متصفح Safari عبر «إضافة إلى الشاشة الرئيسية»."
-                        : "iPhone note: Install directly from Safari via “Add to Home Screen”."}
-                    </small>
+                    <p>{isArabic ? "على آيفون، افتح الرابط في Safari واختر «إضافة إلى الشاشة الرئيسية»." : "On iPhone, open this page in Safari and tap “Add to Home Screen”."}</p>
                     <ol>
                       <li><span>1</span><p>{t.iosStepOne}</p></li>
                       <li><span>2</span><p>{t.iosStepTwo}</p></li>
                       <li><span>3</span><p>{t.iosStepThree}</p></li>
                     </ol>
-                    <Link href="/?preview=1" className="primary-button install-main-cta">
-                      <span className="install-cta-label">
-                        {isArabic ? "تشغيل التطبيق الآن في Safari" : "Launch Yaqeen Now in Safari"}
-                      </span>
+                    <Link href="/?preview=1" className="dl-primary-btn">
+                      <span>{isArabic ? "تشغيل التطبيق في Safari" : "Launch Yaqeen in Safari"}</span>
                     </Link>
                   </div>
                 )}
               </>
             )}
           </div>
+          {platform !== "ios" && !isInstalled && (
+            <p className="dl-hint">
+              {isArabic
+                ? "بعد التحميل اضغط «فتح» ثم «تثبيت» — يعمل بسرعة فائقة وبدون إعلانات."
+                : "After downloading, tap Open then Install — ultra fast & ad-free."}
+            </p>
+          )}
         </section>
 
-        <div className="install-features-grid compact-two-col">
+        {/* Clean 2x2 Features Grid */}
+        <section className="dl-features-grid" aria-label={isArabic ? "مميزات التطبيق" : "App features"}>
           {features.map((feat) => (
-            <div className="install-feature-tile" key={feat.title}>
-              <span className="install-feature-icon" aria-hidden="true">{feat.icon}</span>
-              <div>
-                <strong>{feat.title}</strong>
-                <small>{feat.desc}</small>
-              </div>
+            <div className="dl-feature-card" key={feat.title}>
+              <span className="dl-feature-emoji" aria-hidden="true">{feat.icon}</span>
+              <strong>{feat.title}</strong>
+              <small>{feat.desc}</small>
             </div>
           ))}
-        </div>
+        </section>
 
-        <section className="download-qr-card" aria-labelledby="download-qr-title">
-          <div className="download-qr-copy">
-            <h2 id="download-qr-title">{t.downloadQr}</h2>
+        {/* QR & Share Card */}
+        <section className="dl-qr-section" aria-labelledby="dl-qr-title">
+          <div className="dl-qr-head">
+            <h2 id="dl-qr-title">{t.downloadQr}</h2>
             <p>{t.downloadQrHint}</p>
           </div>
           {downloadUrl && (
-            <div className="download-qr-frame">
-              <QRCodeSVG value={downloadUrl} size={160} level="M" includeMargin bgColor="#FBF8EE" fgColor="#061A15" aria-label={t.downloadQr} />
+            <div className="dl-qr-box">
+              <QRCodeSVG value={downloadUrl} size={148} level="M" includeMargin bgColor="#FFFFFF" fgColor="#0F172A" aria-label={t.downloadQr} />
             </div>
           )}
-          <div className="download-share-actions">
-            <button type="button" className="secondary-button" onClick={() => void copyDownloadLink()} disabled={!downloadUrl}>
+          <div className="dl-qr-actions">
+            <button type="button" className="dl-secondary-btn" onClick={() => void copyDownloadLink()} disabled={!downloadUrl}>
               {t.copyDownloadLink}
             </button>
-            <button type="button" className="primary-button" onClick={() => void shareDownloadLink()} disabled={!downloadUrl}>
+            <button type="button" className="dl-primary-btn dl-btn-sm" onClick={() => void shareDownloadLink()} disabled={!downloadUrl}>
               {t.shareDownloadLink}
             </button>
           </div>
         </section>
 
-        {message && <p className="download-message" role="status">{message}</p>}
-      </article>
+        {message && <p className="dl-status-msg" role="status">{message}</p>}
+      </div>
     </main>
   );
 }
