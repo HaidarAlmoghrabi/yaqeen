@@ -895,6 +895,12 @@ export default function YaqeenHome() {
   }, []);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [section]);
+
+  useEffect(() => {
     const checkPrayerTime = () => {
       const date = new Date();
       const day = getPrayerDay(date, city);

@@ -679,7 +679,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        fun getAppVersionCode(): Int = 8
+        fun getAppVersionCode(): Int = 9
 
         @JavascriptInterface
         fun schedulePrayerAlarms(payloadJson: String) {
@@ -789,6 +789,30 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     conn.disconnect()
                     if (apkFile.length() < 100_000L) {
                         throw IllegalStateException("Invalid APK size")
+                    }
+
+                    // Guard against update loops if GitHub Releases is still finishing the new build
+                    val archiveInfo = packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
+                    val downloadedCode = if (archiveInfo != null) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            archiveInfo.longVersionCode.toInt()
+                        } else {
+                            @Suppress("DEPRECATION")
+                            archiveInfo.versionCode
+                        }
+                    } else {
+                        0
+                    }
+                    if (downloadedCode > 0 && downloadedCode <= getAppVersionCode()) {
+                        apkFile.delete()
+                        runOnUiThread {
+                            Toast.makeText(
+                                this@MainActivity,
+                                "التحديث الجديد قيد التجهيز، يرجى المحاولة بعد دقائق قليلة",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                        return@Thread
                     }
 
                     val apkUri = FileProvider.getUriForFile(

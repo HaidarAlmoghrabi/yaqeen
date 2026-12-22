@@ -3,15 +3,15 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export const LATEST_ANDROID_RELEASE = {
-  latestVersionCode: 8,
-  latestVersionName: "2.3.3",
+  latestVersionCode: 9,
+  latestVersionName: "2.3.4",
   apkUrl:
     process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim() ||
     "https://github.com/HaidarAlmoghrabi/yaqeen/releases/latest/download/yaqeen.apk",
   notesAr:
-    "إصلاح جذري لظهور اسم اليوم في بطاقة الروزنامة، تطوير بصري فاخر لبطاقة مواقيت الصلاة، وتنبيه فوري لحظة بدء تنزيل التحديث.",
+    "الانتقال التلقائي لأعلى الصفحة عند تبديل التبويبات، ومنع تكرار إشعار التحديث أثناء تجهيز النسخة الجديدة.",
   notesEn:
-    "Permanent fix for weekday heading visibility, upgraded luxury prayer times card design, and instant in-app update download feedback.",
+    "Auto scroll-to-top when switching tabs and safeguard against stale APK update loops.",
 };
 
 export async function GET() {
