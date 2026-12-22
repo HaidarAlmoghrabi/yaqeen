@@ -33,6 +33,7 @@ import android.util.Base64
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -678,7 +679,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        fun getAppVersionCode(): Int = 7
+        fun getAppVersionCode(): Int = 8
 
         @JavascriptInterface
         fun schedulePrayerAlarms(payloadJson: String) {
@@ -731,6 +732,11 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         fun downloadAndInstallApk(url: String) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
                 runOnUiThread {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "اسمح بتثبيت التحديثات من يقين ثم أعد المحاولة",
+                        Toast.LENGTH_LONG,
+                    ).show()
                     try {
                         val settingsIntent = Intent(
                             Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -744,6 +750,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 }
                 return
             }
+            runOnUiThread {
+                Toast.makeText(this@MainActivity, "جارٍ تنزيل التحديث الآن…", Toast.LENGTH_SHORT).show()
+            }
             Thread {
                 try {
                     val dir = File(cacheDir, "updates").apply { mkdirs() }
@@ -754,9 +763,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     while (true) {
                         conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                             instanceFollowRedirects = true
-                            connectTimeout = 20_000
-                            readTimeout = 45_000
-                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.3")
+                            connectTimeout = 15_000
+                            readTimeout = 30_000
+                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.3.3")
                         }
                         val code = conn.responseCode
                         if (code in 300..399 && redirects < 5) {
@@ -774,7 +783,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     }
                     conn.inputStream.use { input ->
                         apkFile.outputStream().use { output ->
-                            input.copyTo(output)
+                            input.copyTo(output, bufferSize = 32_768)
                         }
                     }
                     conn.disconnect()

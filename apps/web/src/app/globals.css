@@ -796,8 +796,10 @@ a {
 }
 
 .roznama-header-row {
+  position: relative;
+  z-index: 3;
   display: grid;
-  grid-template-columns: 62px 1fr 62px;
+  grid-template-columns: 54px 1fr 54px;
   align-items: stretch;
   border-bottom: 1px solid var(--border);
 }
@@ -827,27 +829,30 @@ a {
 }
 
 .roznama-weekday-cell {
+  position: relative;
+  z-index: 3;
   border: 0;
   background: transparent;
-  padding: 12px 12px 14px;
-  display: grid;
-  place-items: center;
+  padding: 12px 10px 14px;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  transform: translateZ(0);
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
 }
 
 .roznama-weekday-cell h1 {
+  position: relative;
+  z-index: 4;
   margin: 0;
-  font-family: var(--font-quran), "Amiri", serif;
-  font-size: clamp(48px, 13vw, 72px);
-  font-weight: 700;
-  line-height: 1.15;
+  font-family: var(--font-sans), "Cairo", sans-serif;
+  font-size: clamp(36px, 10.5vw, 52px);
+  font-weight: 800;
+  line-height: 1.2;
   color: var(--gold);
-  transform: translateZ(0);
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
+  text-shadow: 0 2px 18px rgba(226, 194, 117, 0.28);
+  opacity: 1;
+  visibility: visible;
 }
 
 .roznama-months-row {
@@ -1062,10 +1067,12 @@ a {
 
 /* Large Flagship 3x2 Prayer Times Grid */
 .roznama-prayers-grid {
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 11px;
-  padding: 16px 15px 18px;
+  gap: 10px;
+  padding: 14px 13px 16px;
 }
 
 .prayer-tile {
@@ -1073,14 +1080,15 @@ a {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 7px;
-  padding: 16px 10px 15px;
-  border: 1.5px solid var(--border);
+  gap: 6px;
+  padding: 14px 8px 13px;
+  border: 1px solid rgba(226, 194, 117, 0.18);
   border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 100%);
   background-color: var(--tile-bg);
   color: var(--text);
   text-align: center;
-  box-shadow: var(--shadow-sm);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 16px rgba(0, 0, 0, 0.14);
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -1090,29 +1098,30 @@ a {
 }
 
 .prayer-tile:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .prayer-tile-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
   display: grid;
   place-items: center;
-  background-color: var(--gold-bg);
+  background: linear-gradient(145deg, rgba(226, 194, 117, 0.16), rgba(226, 194, 117, 0.06));
   color: var(--gold);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(226, 194, 117, 0.25);
 }
 
 .prayer-tile-name {
-  font-size: 14.5px;
-  font-weight: 800;
+  font-size: 13.5px;
+  font-weight: 700;
   color: var(--heading);
   line-height: 1.2;
+  opacity: 0.92;
 }
 
 .prayer-tile-time {
-  font-size: clamp(17.5px, 4.2vw, 21px);
+  font-size: clamp(16.5px, 4.1vw, 20px);
   font-weight: 800;
   color: var(--text);
   font-variant-numeric: tabular-nums;
@@ -1123,20 +1132,24 @@ a {
 .prayer-next-tag {
   position: absolute;
   top: -9px;
-  inset-inline-end: 10px;
-  padding: 2px 9px;
+  inset-inline-end: 50%;
+  transform: translateX(50%);
+  padding: 2px 10px;
   border-radius: 999px;
   background: var(--btn-primary-bg);
   color: var(--btn-primary-text);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
-  box-shadow: var(--shadow-gold);
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 12px rgba(226, 194, 117, 0.4);
+  white-space: nowrap;
 }
 
 .prayer-tile.active {
-  border-color: var(--gold);
-  background: var(--tile-active-bg);
-  box-shadow: var(--shadow-gold);
+  border: 1.5px solid var(--gold);
+  background: radial-gradient(circle at 50% 0%, rgba(226, 194, 117, 0.22) 0%, rgba(226, 194, 117, 0.04) 72%);
+  background-color: var(--tile-active-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.28), 0 10px 26px rgba(226, 194, 117, 0.22);
   animation: activePrayerGlow 3.2s ease-in-out infinite;
 }
 
@@ -5381,7 +5394,7 @@ body[data-theme="light"],
     grid-template-columns: 44px 1fr 44px;
   }
   .roznama-weekday-cell h1 {
-    font-size: clamp(48px, 13.5vw, 66px);
+    font-size: clamp(34px, 10vw, 46px);
   }
   .roznama-year-cell {
     font-size: 14px;
