@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { AnnouncementItem } from "../lib/announcements";
 import { useThemeMode } from "../lib/use-theme-mode";
 import { ThemeToggleButton } from "../theme-toggle";
+import { SyriaLiveMap, type MapUserItem } from "./syria-map";
 
 const PASS_STORAGE_KEY = "yaqeen:ads-admin-pass";
 
@@ -49,6 +50,41 @@ export default function AdminAdsPage() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [adminTab, setAdminTab] = useState<"ads" | "map">("ads");
+  const [mapUsers, setMapUsers] = useState<MapUserItem[]>([]);
+  const [mapServerTime, setMapServerTime] = useState<number>(0);
+  const [mapLoading, setMapLoading] = useState(false);
+
+  const loadPresenceMap = useCallback(async (pwd: string) => {
+    const trimmed = pwd.trim();
+    if (!trimmed) return;
+    setMapLoading(true);
+    try {
+      const res = await fetch("/api/presence", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "list", password: trimmed }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { items?: MapUserItem[]; serverTime?: number };
+      setMapUsers(data.items ?? []);
+      setMapServerTime(data.serverTime ?? Date.now());
+    } catch {
+      // Ignore network errors while polling map.
+    } finally {
+      setMapLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!unlocked || adminTab !== "map") return;
+    void loadPresenceMap(password);
+    const id = window.setInterval(() => {
+      void loadPresenceMap(password);
+    }, 15_000);
+    return () => window.clearInterval(id);
+  }, [unlocked, adminTab, password, loadPresenceMap]);
 
   const loadAnnouncements = useCallback(async () => {
     try {
@@ -251,6 +287,44 @@ export default function AdminAdsPage() {
           </form>
         ) : (
           <>
+            <div className="index-segmented admin-main-tabs" role="tablist" aria-label="أقسام لوحة التحكم">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminTab === "ads"}
+                className={adminTab === "ads" ? "active" : ""}
+                onClick={() => setAdminTab("ads")}
+              >
+                📢 إدارة الإعلانات
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminTab === "map"}
+                className={adminTab === "map" ? "active" : ""}
+                onClick={() => setAdminTab("map")}
+              >
+                🗺️ خريطة سوريا والمستخدمين
+              </button>
+            </div>
+
+            {adminTab === "map" ? (
+              <section className="admin-ads-card">
+                <div className="settings-card-head">
+                  <h1>خريطة سوريا — التتبع اللحظي</h1>
+                  <button type="button" className="secondary-button" onClick={handleLogout}>
+                    تسجيل الخروج
+                  </button>
+                </div>
+                <SyriaLiveMap
+                  users={mapUsers}
+                  serverTime={mapServerTime}
+                  loading={mapLoading}
+                  onRefresh={() => void loadPresenceMap(password)}
+                />
+              </section>
+            ) : (
+              <>
             <form className="admin-ads-card" onSubmit={publishAnnouncement}>
               <div className="settings-card-head">
                 <h1>نشر إعلان جديد</h1>
@@ -357,6 +431,8 @@ export default function AdminAdsPage() {
                 </div>
               )}
             </section>
+              </>
+            )}
           </>
         )}
       </section>

@@ -33,6 +33,7 @@ import { QuranSection } from "./quran-section";
 import { AdhkarModal } from "./adhkar-modal";
 import { ShareCardModal } from "./share-card-modal";
 import { AyatKursiModal } from "./ayat-kursi-modal";
+import { ProfileModal, type UserProfile } from "./profile-modal";
 
 type Locale = "ar" | "en";
 type Section = "home" | "quran" | "qibla" | "settings";
@@ -326,11 +327,58 @@ export default function YaqeenHome() {
   const [showAllAds, setShowAllAds] = useState(false);
   const [activeAd, setActiveAd] = useState<AnnouncementItem | null>(null);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [showProfileModal, setShowProfileModal] = useState(false);
   const [appUpdate, setAppUpdate] = useState<{
     versionName: string;
     apkUrl: string;
     notes: string;
   } | null>(null);
+
+  // Load saved user profile (first name, last name, Syrian zone) or prompt on first entry
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("yaqeen:user-profile");
+      if (raw) {
+        const parsed = JSON.parse(raw) as UserProfile;
+        if (parsed && parsed.id && parsed.firstName) {
+          setUserProfile(parsed);
+          return;
+        }
+      }
+      setShowProfileModal(true);
+    } catch {
+      setShowProfileModal(true);
+    }
+  }, []);
+
+  // Send live presence heartbeat to Syria map every 60s
+  useEffect(() => {
+    if (!userProfile) return;
+    const sendHeartbeat = () => {
+      void fetch("/api/presence", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: userProfile.id,
+          firstName: userProfile.firstName,
+          lastName: userProfile.lastName,
+          zoneId: userProfile.zoneId,
+        }),
+      }).catch(() => {});
+    };
+    sendHeartbeat();
+    const timer = window.setInterval(sendHeartbeat, 60_000);
+    return () => window.clearInterval(timer);
+  }, [userProfile]);
+
+  const handleSaveProfile = useCallback((profile: UserProfile) => {
+    try {
+      localStorage.setItem("yaqeen:user-profile", JSON.stringify(profile));
+    } catch {}
+    setUserProfile(profile);
+    setShowProfileModal(false);
+  }, []);
 
   const isArabic = locale === "ar";
   const t = useMemo(() => translations[locale], [locale]);
@@ -2233,6 +2281,12 @@ export default function YaqeenHome() {
         subtitle={shareCard?.subtitle ?? ""}
         isArabic={isArabic}
         onClose={handleCloseShareCard}
+      />
+
+      <ProfileModal
+        open={isInstalled && showProfileModal && !showPermissionsModal}
+        isArabic={isArabic}
+        onSave={handleSaveProfile}
       />
 
       <footer className="public-footer">

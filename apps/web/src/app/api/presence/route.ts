@@ -1,0 +1,154 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { timingSafeEqual } from "node:crypto";
+import { NextResponse, type NextRequest } from "next/server";
+import { getSyriaZoneById, isInsideSyriaBounds } from "../../lib/syria-zones";
+
+export const dynamic = "force-dynamic";
+
+export type PresenceUser = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  zoneId: string;
+  zoneNameAr: string;
+  lat: number;
+  lon: number;
+  lastSeenAt: number;
+};
+
+const DATA_FILE = join(process.cwd(), "data", "presence.json");
+const ONLINE_WINDOW_MS = 3 * 60_000; // 3 minutes
+const MAX_USERS = 500;
+
+let memoryCache: Map<string, PresenceUser> | null = null;
+
+function getAdminSecret(): string {
+  return (process.env.ADMIN_ADS_PASSWORD ?? "yaqeen2026").trim();
+}
+
+function verifyPasswordValue(provided: string): boolean {
+  const secret = getAdminSecret();
+  if (!provided || !secret) return false;
+  const a = Buffer.from(provided.trim(), "utf8");
+  const b = Buffer.from(secret, "utf8");
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+async function loadUsers(): Promise<Map<string, PresenceUser>> {
+  if (memoryCache) return memoryCache;
+  const map = new Map<string, PresenceUser>();
+  try {
+    const raw = await readFile(DATA_FILE, "utf8");
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) {
+      for (const item of parsed) {
+        if (
+          item &&
+          typeof item === "object" &&
+          typeof (item as PresenceUser).id === "string" &&
+          typeof (item as PresenceUser).firstName === "string"
+        ) {
+          const u = item as PresenceUser;
+          map.set(u.id, u);
+        }
+      }
+    }
+  } catch {
+    // First run before any presence records exist.
+  }
+  memoryCache = map;
+  return map;
+}
+
+async function persistUsers(map: Map<string, PresenceUser>): Promise<void> {
+  try {
+    const list = Array.from(map.values())
+      .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
+      .slice(0, MAX_USERS);
+    await mkdir(dirname(DATA_FILE), { recursive: true });
+    await writeFile(DATA_FILE, JSON.stringify(list, null, 2), "utf8");
+  } catch {
+    // Ignore read-only filesystem errors; in-memory map still works.
+  }
+}
+
+export async function POST(request: NextRequest) {
+  let body: {
+    action?: string;
+    password?: string;
+    id?: string;
+    firstName?: string;
+    lastName?: string;
+    zoneId?: string;
+    lat?: number;
+    lon?: number;
+  };
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return NextResponse.json({ error: "بيانات غير صالحة" }, { status: 400 });
+  }
+
+  const users = await loadUsers();
+
+  // Admin action: list all users + online status for Syria live map
+  if (body.action === "list") {
+    if (!verifyPasswordValue(body.password ?? "")) {
+      return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
+    }
+    const now = Date.now();
+    const items = Array.from(users.values())
+      .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
+      .map((u) => ({
+        ...u,
+        online: now - u.lastSeenAt <= ONLINE_WINDOW_MS,
+      }));
+    const onlineCount = items.filter((i) => i.online).length;
+    return NextResponse.json(
+      { items, totalCount: items.length, onlineCount, serverTime: now },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  // Public user registration / live heartbeat
+  const id = (body.id ?? "").trim().slice(0, 64);
+  const firstName = (body.firstName ?? "").trim().slice(0, 40);
+  const lastName = (body.lastName ?? "").trim().slice(0, 40);
+  if (!id || !firstName) {
+    return NextResponse.json({ error: "يرجى إدخال الاسم" }, { status: 400 });
+  }
+
+  const zone = getSyriaZoneById(body.zoneId);
+  let lat = zone.lat;
+  let lon = zone.lon;
+  if (
+    typeof body.lat === "number" &&
+    typeof body.lon === "number" &&
+    isInsideSyriaBounds(body.lat, body.lon)
+  ) {
+    lat = body.lat;
+    lon = body.lon;
+  }
+
+  const record: PresenceUser = {
+    id,
+    firstName,
+    lastName,
+    zoneId: zone.id,
+    zoneNameAr: zone.nameAr,
+    lat,
+    lon,
+    lastSeenAt: Date.now(),
+  };
+
+  users.set(id, record);
+  if (users.size > MAX_USERS) {
+    const oldestKey = Array.from(users.values()).sort((a, b) => a.lastSeenAt - b.lastSeenAt)[0]?.id;
+    if (oldestKey) users.delete(oldestKey);
+  }
+
+  void persistUsers(users);
+  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+}
