@@ -53,6 +53,20 @@ function formatRelativeTime(ts: number, serverTime: number): string {
   return `منذ ${days} ي`;
 }
 
+function formatExactTime(ts: number): string {
+  try {
+    return new Intl.DateTimeFormat("ar-SY", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+      day: "numeric",
+      month: "short",
+    }).format(new Date(ts));
+  } catch {
+    return "";
+  }
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -229,14 +243,16 @@ export function SyriaLiveMap({
       const fullName = escapeHtml(`${u.firstName} ${u.lastName}`.trim());
       const zoneName = escapeHtml(u.zoneNameAr);
       const statusText = u.online ? "متصل الآن" : `آخر ظهور: ${formatRelativeTime(u.lastSeenAt, serverTime)}`;
+      const exactTime = formatExactTime(u.lastSeenAt);
       const gmapsUrl = `https://www.google.com/maps?q=${u.lat.toFixed(6)},${u.lon.toFixed(6)}`;
 
       const marker = L.marker([pos.lat, pos.lon], { icon })
         .bindPopup(
-          `<div dir="rtl" style="font-family:Cairo,sans-serif;text-align:right;min-width:165px;">
+          `<div dir="rtl" style="font-family:Cairo,sans-serif;text-align:right;min-width:170px;">
             <strong style="font-size:14px;color:#0f172a;display:block;">${fullName}</strong>
             <span style="font-size:12px;color:#475569;display:block;">${zoneName}</span>
             <span style="font-size:11.5px;font-weight:700;color:${u.online ? "#059669" : "#d97706"};display:block;margin-top:3px;">${statusText}</span>
+            ${exactTime ? `<span style="font-size:11px;color:#64748b;display:block;margin-top:2px;">آخر تحديث: ${exactTime}</span>` : ""}
             <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;padding:4px 8px;border-radius:6px;background:#0d5b46;color:#ffffff;font-size:11px;font-weight:700;text-decoration:none;">
               فتح في خرائط جوجل ↗
             </a>
@@ -354,6 +370,7 @@ export function SyriaLiveMap({
                 {selectedUser.online
                   ? "متصل الآن"
                   : `آخر ظهور: ${formatRelativeTime(selectedUser.lastSeenAt, serverTime)}`}
+                {` (${formatExactTime(selectedUser.lastSeenAt)})`}
               </small>
               <a
                 href={`https://www.google.com/maps?q=${selectedUser.lat.toFixed(6)},${selectedUser.lon.toFixed(6)}`}
@@ -394,6 +411,9 @@ export function SyriaLiveMap({
               </div>
               <span className="syria-user-time">
                 {u.online ? "متصل الآن" : formatRelativeTime(u.lastSeenAt, serverTime)}
+                <small style={{ display: "block", fontSize: "10px", opacity: 0.8 }}>
+                  {formatExactTime(u.lastSeenAt)}
+                </small>
               </span>
             </button>
           ))
