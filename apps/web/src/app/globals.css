@@ -4994,10 +4994,10 @@ body[data-theme="light"],
   text-align: center;
 }
 
-/* Support buttons in Settings */
+/* Support & Social buttons in Settings */
 .settings-support-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-top: 10px;
 }
@@ -5006,22 +5006,81 @@ body[data-theme="light"],
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   min-height: 42px;
-  padding: 8px 12px;
+  padding: 8px 8px;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   text-decoration: none;
   border: 1px solid var(--border-strong);
   background: var(--surface-muted);
   color: var(--heading);
+  white-space: nowrap;
+}
+
+.settings-support-btn svg {
+  flex-shrink: 0;
+}
+
+.settings-support-btn.instagram {
+  border-color: rgba(225, 48, 108, 0.45);
+  background: linear-gradient(135deg, rgba(131, 58, 180, 0.16), rgba(225, 48, 108, 0.16), rgba(247, 119, 55, 0.14));
+  color: #f472b6;
 }
 
 .settings-support-btn.whatsapp {
-  border-color: rgba(46, 204, 143, 0.45);
-  background: rgba(46, 204, 143, 0.12);
+  border-color: rgba(37, 211, 102, 0.45);
+  background: rgba(37, 211, 102, 0.12);
   color: #3cd89c;
+}
+
+.settings-support-btn.telegram {
+  border-color: rgba(42, 171, 238, 0.45);
+  background: rgba(42, 171, 238, 0.12);
+  color: #38bdf8;
+}
+
+/* Social icon row in Footer */
+.footer-social-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.social-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  text-decoration: none;
+  transition: transform 0.18s ease;
+}
+
+.social-icon-btn:active {
+  transform: scale(0.92);
+}
+
+.social-icon-btn.instagram {
+  border-color: rgba(225, 48, 108, 0.48);
+  background: linear-gradient(135deg, rgba(131, 58, 180, 0.2), rgba(225, 48, 108, 0.2), rgba(247, 119, 55, 0.16));
+  color: #f472b6;
+}
+
+.social-icon-btn.whatsapp {
+  border-color: rgba(37, 211, 102, 0.48);
+  background: rgba(37, 211, 102, 0.14);
+  color: #3cd89c;
+}
+
+.social-icon-btn.telegram {
+  border-color: rgba(42, 171, 238, 0.48);
+  background: rgba(42, 171, 238, 0.14);
+  color: #38bdf8;
 }
 
 /* Hijri Occasions Modal */
