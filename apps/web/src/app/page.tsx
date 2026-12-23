@@ -35,6 +35,7 @@ import { ShareCardModal } from "./share-card-modal";
 import { renderPrayerTimesCardDataUrl } from "./lib/share-card";
 import { AyatKursiModal } from "./ayat-kursi-modal";
 import { IslamicOccasionsModal } from "./islamic-occasions-modal";
+import { PrivacyModal } from "./privacy-modal";
 import { ProfileModal, type UserProfile } from "./profile-modal";
 import {
   IstighfarChallengeCard,
@@ -343,6 +344,7 @@ export default function YaqeenHome() {
   const [adhkarMode, setAdhkarMode] = useState<"adhkar" | "tasbih" | "names">("adhkar");
   const [kursiOpen, setKursiOpen] = useState(false);
   const [occasionsOpen, setOccasionsOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
 
   // Shareable Image Card Studio modal
@@ -794,7 +796,7 @@ export default function YaqeenHome() {
     tRef.current = t;
   }, [t]);
 
-  const backDepthKey = `${section}:${showExitConfirm}:${Boolean(shareCard)}:${showPermissionsModal}:${Boolean(activeAd)}:${showAllAds}:${adhkarOpen}:${kursiOpen}:${occasionsOpen}:${showDatePicker}`;
+  const backDepthKey = `${section}:${showExitConfirm}:${Boolean(shareCard)}:${showPermissionsModal}:${Boolean(activeAd)}:${showAllAds}:${adhkarOpen}:${kursiOpen}:${occasionsOpen}:${privacyOpen}:${showDatePicker}`;
 
   useEffect(() => {
     const syncOnline = () => setIsOffline(!navigator.onLine);
@@ -813,6 +815,7 @@ export default function YaqeenHome() {
       if (shareCard) { setShareCard(null); return true; }
       if (kursiOpen) { setKursiOpen(false); return true; }
       if (occasionsOpen) { setOccasionsOpen(false); return true; }
+      if (privacyOpen) { setPrivacyOpen(false); return true; }
       if (showPermissionsModal) { dismissPermissionsModal(); return true; }
       if (activeAd) { setActiveAd(null); return true; }
       if (showAllAds) { setShowAllAds(false); return true; }
@@ -2653,12 +2656,17 @@ export default function YaqeenHome() {
                 </div>
                 <span aria-hidden="true">{isArabic ? "‹" : "›"}</span>
               </button>
-              <a href="/privacy" className="settings-link-row">
+              <button
+                type="button"
+                className="settings-link-row"
+                style={{ width: "100%", textAlign: "start", background: "transparent", border: 0, cursor: "pointer" }}
+                onClick={() => setPrivacyOpen(true)}
+              >
                 <div>
                   <strong>{isArabic ? "🛡️ سياسة الخصوصية وشروط الاستخدام" : "🛡️ Privacy Policy & Terms"}</strong>
                 </div>
                 <span aria-hidden="true">{isArabic ? "‹" : "›"}</span>
-              </a>
+              </button>
               {!isInstalled && (
                 <a href="/download" className="settings-link-row">
                   <div>
@@ -2812,6 +2820,12 @@ export default function YaqeenHome() {
         onClose={() => setOccasionsOpen(false)}
       />
 
+      <PrivacyModal
+        open={privacyOpen}
+        isArabic={isArabic}
+        onClose={() => setPrivacyOpen(false)}
+      />
+
       <audio
         ref={adhanAudioRef}
         preload="none"
@@ -2947,7 +2961,13 @@ export default function YaqeenHome() {
         </div>
 
         <div className="footer-links-row">
-          <a href="/privacy">{isArabic ? "سياسة الخصوصية وشروط الاستخدام" : "Privacy Policy & Terms"}</a>
+          <button
+            type="button"
+            style={{ background: "none", border: 0, padding: 0, color: "var(--gold)", font: "inherit", fontWeight: 700, cursor: "pointer" }}
+            onClick={() => setPrivacyOpen(true)}
+          >
+            {isArabic ? "سياسة الخصوصية وشروط الاستخدام" : "Privacy Policy & Terms"}
+          </button>
           <span aria-hidden="true">•</span>
           <button
             type="button"

@@ -5086,6 +5086,49 @@ body[data-theme="light"],
   color: #3cd89c;
 }
 
+/* In-app Privacy Policy & Terms Modal */
+.privacy-modal {
+  width: min(100%, 480px);
+  max-height: 88dvh;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.privacy-modal-body {
+  display: grid;
+  gap: 10px;
+  max-height: 60dvh;
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+
+.privacy-block {
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  display: grid;
+  gap: 5px;
+}
+
+.privacy-block strong {
+  color: var(--heading);
+  font-size: 13px;
+}
+
+.privacy-block p,
+.privacy-block ul {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.privacy-block ul {
+  padding-inline-start: 18px;
+}
+
 .public-footer strong,
 .public-footer small {
   display: block;
