@@ -2621,6 +2621,7 @@ body[data-theme="light"],
   flex-shrink: 0;
 }
 
+/* Paper dot colors */
 .paper-chip-emerald .paper-dot {
   background: #0d2a23;
 }
@@ -2631,64 +2632,6 @@ body[data-theme="light"],
 .paper-chip-amoled .paper-dot {
   background: #080b0a;
   border-color: rgba(226, 194, 117, 0.55);
-}
-
-/* Calm, distraction-free backgrounds & comfortable line-height */
-.mushaf-ornate-frame[data-paper="emerald"] {
-  background: #0d2a23 !important;
-  background-image: none !important;
-}
-.mushaf-ornate-frame[data-paper="emerald"] .mushaf {
-  color: #ede9dd;
-  line-height: 2.22;
-}
-
-.mushaf-ornate-frame[data-paper="sepia"] {
-  background: #f5eedb !important;
-  background-image: none !important;
-  border-color: #c8a86a !important;
-  box-shadow: inset 0 0 0 1px rgba(154, 112, 32, 0.25), 0 12px 30px rgba(0, 0, 0, 0.16) !important;
-}
-.mushaf-ornate-frame[data-paper="sepia"] .ornate-corner {
-  border-color: #a98135 !important;
-}
-.mushaf-ornate-frame[data-paper="sepia"] .surah-banner.ornate {
-  background: #ebe0c4 !important;
-  border-color: #c4a059 !important;
-}
-.mushaf-ornate-frame[data-paper="sepia"] .surah-banner h3,
-.mushaf-ornate-frame[data-paper="sepia"] .banner-badge b,
-.mushaf-ornate-frame[data-paper="sepia"] .basmallah {
-  color: #2c2115 !important;
-}
-.mushaf-ornate-frame[data-paper="sepia"] .surah-banner small,
-.mushaf-ornate-frame[data-paper="sepia"] .banner-badge small {
-  color: #6b5332 !important;
-}
-.mushaf-ornate-frame[data-paper="sepia"] .mushaf {
-  color: #2a1f14 !important;
-  line-height: 2.22;
-}
-.mushaf-ornate-frame[data-paper="sepia"] .ayah-end {
-  color: #9a7020 !important;
-  border-color: #b58d3e !important;
-}
-
-.mushaf-ornate-frame[data-paper="amoled"] {
-  background: #0a0d0c !important;
-  background-image: none !important;
-  border-color: rgba(212, 175, 95, 0.45) !important;
-}
-.mushaf-ornate-frame[data-paper="amoled"] .surah-banner.ornate {
-  background: #121715 !important;
-  border-color: rgba(212, 175, 95, 0.35) !important;
-}
-.mushaf-ornate-frame[data-paper="amoled"] .mushaf {
-  color: #e4dfd0 !important;
-  line-height: 2.22;
-}
-.mushaf-ornate-frame[data-paper="amoled"] .ayah-end {
-  color: #d4b264 !important;
 }
 
 .bookmark-resume-banner {
@@ -7046,4 +6989,110 @@ body[data-theme="light"],
       transform: translateX(-50%) scale(1) translateY(0);
     }
   }
+}
+
+/* Final high-specificity Mushaf paper themes (beats .shell.dark/.light & ::before lattice) */
+.shell.dark .mushaf-ornate-frame[data-paper="emerald"],
+.shell.light .mushaf-ornate-frame[data-paper="emerald"] {
+  background-color: #0d2a23 !important;
+  background-image: none !important;
+  border-color: rgba(226, 194, 117, 0.45) !important;
+}
+.shell.dark .mushaf-ornate-frame[data-paper="emerald"]::before,
+.shell.light .mushaf-ornate-frame[data-paper="emerald"]::before,
+.shell.dark .mushaf-ornate-frame[data-paper="sepia"]::before,
+.shell.light .mushaf-ornate-frame[data-paper="sepia"]::before,
+.shell.dark .mushaf-ornate-frame[data-paper="amoled"]::before,
+.shell.light .mushaf-ornate-frame[data-paper="amoled"]::before {
+  display: none !important;
+  content: none !important;
+  background-image: none !important;
+}
+.shell .mushaf-ornate-frame[data-paper="emerald"] .mushaf,
+.shell .mushaf-ornate-frame[data-paper="emerald"] .mushaf .ayah {
+  color: #ede9dd !important;
+  line-height: 2.24 !important;
+}
+
+/* Warm Cream Parchment (Sepia) — authentic printed Mushaf feel */
+.shell.dark .mushaf-ornate-frame[data-paper="sepia"],
+.shell.light .mushaf-ornate-frame[data-paper="sepia"] {
+  background-color: #f6eedb !important;
+  background-image: none !important;
+  border-color: #b89249 !important;
+  box-shadow: inset 0 0 0 1px rgba(154, 112, 32, 0.25), 0 12px 30px rgba(0, 0, 0, 0.2) !important;
+}
+.shell .mushaf-ornate-frame[data-paper="sepia"] .ornate-corner {
+  border-color: #a98135 !important;
+}
+.shell .mushaf-ornate-frame[data-paper="sepia"] .surah-banner.ornate {
+  background: #ece0c2 !important;
+  border-color: #bfa059 !important;
+}
+.shell .mushaf-ornate-frame[data-paper="sepia"] .banner-badge {
+  background: #f8f2e4 !important;
+  border-color: #bfa059 !important;
+  box-shadow: none !important;
+}
+.shell .mushaf-ornate-frame[data-paper="sepia"] .surah-banner h3,
+.shell .mushaf-ornate-frame[data-paper="sepia"] .surah-banner-center h3,
+.shell .mushaf-ornate-frame[data-paper="sepia"] .banner-badge b,
+.shell .mushaf-ornate-frame[data-paper="sepia"] .basmallah {
+  color: #2c2115 !important;
+}
+.shell .mushaf-ornate-frame[data-paper="sepia"] .surah-banner small,
+.shell .mushaf-ornate-frame[data-paper="sepia"] .surah-banner-center small,
+.shell .mushaf-ornate-frame[data-paper="sepia"] .banner-badge small {
+  color: #6b5332 !important;
+}
+.shell .mushaf-ornate-frame[data-paper="sepia"] .mushaf,
+.shell .mushaf-ornate-frame[data-paper="sepia"] .mushaf .ayah {
+  color: #261b10 !important;
+  line-height: 2.24 !important;
+}
+.shell .mushaf-ornate-frame[data-paper="sepia"] .ayah-end {
+  color: #8f6416 !important;
+  border-color: #b58d3e !important;
+  background: rgba(181, 141, 62, 0.12) !important;
+}
+.shell .mushaf-ornate-frame[data-paper="sepia"] .secondary-button {
+  background: #ebe0c4 !important;
+  border-color: #bfa059 !important;
+  color: #2c2115 !important;
+}
+
+/* Pure Calm Night AMOLED */
+.shell.dark .mushaf-ornate-frame[data-paper="amoled"],
+.shell.light .mushaf-ornate-frame[data-paper="amoled"] {
+  background-color: #090b0a !important;
+  background-image: none !important;
+  border-color: rgba(212, 175, 95, 0.42) !important;
+}
+.shell .mushaf-ornate-frame[data-paper="amoled"] .surah-banner.ornate {
+  background: #121614 !important;
+  border-color: rgba(212, 175, 95, 0.35) !important;
+}
+.shell .mushaf-ornate-frame[data-paper="amoled"] .banner-badge {
+  background: #171c19 !important;
+  border-color: rgba(212, 175, 95, 0.38) !important;
+}
+.shell .mushaf-ornate-frame[data-paper="amoled"] .surah-banner h3,
+.shell .mushaf-ornate-frame[data-paper="amoled"] .surah-banner-center h3,
+.shell .mushaf-ornate-frame[data-paper="amoled"] .banner-badge b,
+.shell .mushaf-ornate-frame[data-paper="amoled"] .basmallah {
+  color: #f0e6cc !important;
+}
+.shell .mushaf-ornate-frame[data-paper="amoled"] .mushaf,
+.shell .mushaf-ornate-frame[data-paper="amoled"] .mushaf .ayah {
+  color: #e6e0d2 !important;
+  line-height: 2.24 !important;
+}
+.shell .mushaf-ornate-frame[data-paper="amoled"] .ayah-end {
+  color: #d4b264 !important;
+  border-color: rgba(212, 175, 95, 0.48) !important;
+}
+.shell .mushaf-ornate-frame[data-paper="amoled"] .secondary-button {
+  background: #141917 !important;
+  border-color: rgba(212, 175, 95, 0.35) !important;
+  color: #e6e0d2 !important;
 }
