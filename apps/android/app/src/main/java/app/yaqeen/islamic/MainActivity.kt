@@ -149,7 +149,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         settings.allowFileAccess = false
         settings.allowContentAccess = true
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-        settings.userAgentString = "${settings.userAgentString} YaqeenAndroidApp/2.3.8"
+        settings.userAgentString = "${settings.userAgentString} YaqeenAndroidApp/2.3.9"
 
         // Explicitly disable Chromium WebView algorithmic darkening & force-dark
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
@@ -293,8 +293,16 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         val initialTarget = intent?.getStringExtra("openTarget").orEmpty()
-        val launchUrl = if (initialTarget.isNotBlank() && initialTarget != "home") {
-            "$START_URL&open=$initialTarget"
+        val initialReceiptId = intent?.getStringExtra("receiptId").orEmpty()
+        val queryParts = mutableListOf<String>()
+        if (initialTarget.isNotBlank() && initialTarget != "home") {
+            queryParts.add("open=${Uri.encode(initialTarget)}")
+        }
+        if (initialReceiptId.isNotBlank()) {
+            queryParts.add("pr=${Uri.encode(initialReceiptId)}")
+        }
+        val launchUrl = if (queryParts.isNotEmpty()) {
+            "$START_URL&${queryParts.joinToString("&")}"
         } else {
             START_URL
         }
@@ -497,6 +505,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         super.onNewIntent(intent)
         setIntent(intent)
         val target = intent.getStringExtra("openTarget").orEmpty()
+        val receiptId = intent.getStringExtra("receiptId").orEmpty()
+        if (receiptId.isNotBlank() && ::webView.isInitialized) {
+            val safeReceipt = JSONObject.quote(receiptId)
+            webView.evaluateJavascript(
+                "if(typeof window.__yaqeenPushOpened==='function'){window.__yaqeenPushOpened($safeReceipt);}",
+                null,
+            )
+        }
         if (target.isNotBlank() && ::webView.isInitialized) {
             val safeTarget = JSONObject.quote(target)
             webView.evaluateJavascript(
@@ -775,7 +791,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        fun getAppVersionCode(): Int = 13
+        fun getAppVersionCode(): Int = 14
 
         @JavascriptInterface
         fun schedulePrayerAlarms(payloadJson: String) {
@@ -931,7 +947,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                             instanceFollowRedirects = true
                             connectTimeout = 12_000
                             readTimeout = 20_000
-                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.3.8")
+                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.3.9")
                         }
                         val code = conn.responseCode
                         if (code in 300..399 && redirects < 5) {

@@ -61,8 +61,12 @@ class YaqeenMessagingService : FirebaseMessagingService() {
             manager.createNotificationChannel(channel)
         }
 
+        val receiptId = message.data["receiptId"].orEmpty()
         val openIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            if (receiptId.isNotBlank()) {
+                putExtra("receiptId", receiptId)
+            }
         }
         val pi = PendingIntent.getActivity(
             this,

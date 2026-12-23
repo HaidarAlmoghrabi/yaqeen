@@ -558,23 +558,51 @@ export default function YaqeenHome() {
     };
   }, [userProfile]);
 
-  // Record push notification open/read receipt if app was opened via notification (?pr=...)
+  // Record push notification open/read receipt (from ?pr=..., SW message, or Android intent)
   useEffect(() => {
+    const reportOpened = (receiptId: string) => {
+      const id = receiptId.trim();
+      if (!id) return;
+      void fetch("/api/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "opened", receiptId: id }),
+        keepalive: true,
+      }).catch(() => {});
+    };
+
     try {
       const params = new URLSearchParams(window.location.search);
       const receiptId = params.get("pr")?.trim();
       if (receiptId) {
-        void fetch("/api/push", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "opened", receiptId }),
-        }).catch(() => {});
+        reportOpened(receiptId);
         params.delete("pr");
         const nextSearch = params.toString();
         const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
         window.history.replaceState({}, "", nextUrl);
       }
     } catch {}
+
+    const onSwMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; receiptId?: string } | null;
+      if (data?.type === "PUSH_OPENED" && typeof data.receiptId === "string") {
+        reportOpened(data.receiptId);
+      }
+    };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("message", onSwMessage);
+    }
+
+    const win = window as Window & { __yaqeenPushOpened?: (id: string) => void };
+    win.__yaqeenPushOpened = reportOpened;
+
+    return () => {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.removeEventListener("message", onSwMessage);
+      }
+      delete win.__yaqeenPushOpened;
+    };
   }, []);
 
   // Auto-register Web Push (iOS/browser) and Android FCM token for closed-app notifications

@@ -1,4 +1,4 @@
-const CACHE_NAME = "yaqeen-shell-v29";
+const CACHE_NAME = "yaqeen-shell-v30";
 const SHELL_URLS = [
   "/",
   "/manifest.json",
@@ -86,6 +86,7 @@ self.addEventListener("notificationclick", (event) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "opened", receiptId }),
+        keepalive: true,
       }).catch(() => undefined)
     : Promise.resolve();
   event.waitUntil(
@@ -93,6 +94,9 @@ self.addEventListener("notificationclick", (event) => {
       trackPromise,
       self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
         for (const client of clients) {
+          if (receiptId && "postMessage" in client) {
+            client.postMessage({ type: "PUSH_OPENED", receiptId });
+          }
           if ("focus" in client) {
             return client.focus();
           }

@@ -3,15 +3,15 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export const LATEST_ANDROID_RELEASE = {
-  latestVersionCode: 13,
-  latestVersionName: "2.3.8",
+  latestVersionCode: 14,
+  latestVersionName: "2.3.9",
   apkUrl:
     process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim() ||
     "https://github.com/HaidarAlmoghrabi/yaqeen/releases/latest/download/yaqeen.apk",
   notesAr:
-    "تفعيل إشعارات Firebase الفورية لتصل حتى عند إغلاق التطبيق، مع جميع إصلاحات الأداء والصوت.",
+    "تفعيل تأكيد قراءة الإشعارات الفورية عند الضغط عليها في أندرويد.",
   notesEn:
-    "Enabled Firebase Cloud Messaging (FCM) push notifications even when the app is closed.",
+    "Enabled instant notification open/read receipts on Android.",
 };
 
 export async function GET() {
