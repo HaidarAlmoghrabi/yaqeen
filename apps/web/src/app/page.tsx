@@ -491,6 +491,9 @@ export default function YaqeenHome() {
           firstName: userProfile.firstName,
           lastName: userProfile.lastName,
           zoneId: userProfile.zoneId,
+          ...(userProfile.phone ? { phone: userProfile.phone } : {}),
+          ...(userProfile.gender ? { gender: userProfile.gender } : {}),
+          ...(userProfile.ageGroup ? { ageGroup: userProfile.ageGroup } : {}),
           ...(cachedCoords
             ? {
                 lat: cachedCoords.lat,

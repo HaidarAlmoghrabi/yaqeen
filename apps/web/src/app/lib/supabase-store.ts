@@ -1,5 +1,8 @@
 import type { AnnouncementItem } from "./announcements";
 
+export type UserGender = "male" | "female";
+export type UserAgeGroup = "under_18" | "18_24" | "25_34" | "35_44" | "45_plus";
+
 export type StoredPresenceUser = {
   id: string;
   firstName: string;
@@ -10,6 +13,10 @@ export type StoredPresenceUser = {
   lon: number;
   hasGps: boolean;
   lastSeenAt: number;
+  phone?: string;
+  gender?: UserGender;
+  ageGroup?: UserAgeGroup;
+  createdAt?: string;
 };
 
 function getSupabaseConfig(): { url: string; key: string } | null {
@@ -59,6 +66,10 @@ export async function dbGetPresenceUser(id: string): Promise<StoredPresenceUser 
       lon: number;
       has_gps: boolean;
       last_seen_at: number;
+      phone?: string | null;
+      gender?: string | null;
+      age_group?: string | null;
+      created_at?: string | null;
     }[];
     const r = rows[0];
     if (!r) return null;
@@ -72,6 +83,13 @@ export async function dbGetPresenceUser(id: string): Promise<StoredPresenceUser 
       lon: Number(r.lon),
       hasGps: Boolean(r.has_gps),
       lastSeenAt: Number(r.last_seen_at),
+      ...(r.phone ? { phone: r.phone } : {}),
+      ...(r.gender === "male" || r.gender === "female" ? { gender: r.gender } : {}),
+      ...(r.age_group &&
+      ["under_18", "18_24", "25_34", "35_44", "45_plus"].includes(r.age_group)
+        ? { ageGroup: r.age_group as UserAgeGroup }
+        : {}),
+      ...(r.created_at ? { createdAt: r.created_at } : {}),
     };
   } catch (err) {
     lastSupabaseError = err instanceof Error ? err.message : "fetch failed";
@@ -104,6 +122,10 @@ export async function dbListPresenceUsers(): Promise<StoredPresenceUser[] | null
       lon: number;
       has_gps: boolean;
       last_seen_at: number;
+      phone?: string | null;
+      gender?: string | null;
+      age_group?: string | null;
+      created_at?: string | null;
     }[];
     return rows.map((r) => ({
       id: r.id,
@@ -115,6 +137,13 @@ export async function dbListPresenceUsers(): Promise<StoredPresenceUser[] | null
       lon: Number(r.lon),
       hasGps: Boolean(r.has_gps),
       lastSeenAt: Number(r.last_seen_at),
+      ...(r.phone ? { phone: r.phone } : {}),
+      ...(r.gender === "male" || r.gender === "female" ? { gender: r.gender } : {}),
+      ...(r.age_group &&
+      ["under_18", "18_24", "25_34", "35_44", "45_plus"].includes(r.age_group)
+        ? { ageGroup: r.age_group as UserAgeGroup }
+        : {}),
+      ...(r.created_at ? { createdAt: r.created_at } : {}),
     }));
   } catch (err) {
     lastSupabaseError = err instanceof Error ? err.message : "fetch failed";
@@ -143,6 +172,9 @@ export async function dbUpsertPresenceUser(user: StoredPresenceUser): Promise<bo
         has_gps: user.hasGps,
         last_seen_at: user.lastSeenAt,
         updated_at: new Date(user.lastSeenAt).toISOString(),
+        ...(user.phone !== undefined ? { phone: user.phone || null } : {}),
+        ...(user.gender !== undefined ? { gender: user.gender || null } : {}),
+        ...(user.ageGroup !== undefined ? { age_group: user.ageGroup || null } : {}),
       }),
     });
     if (!res.ok) {

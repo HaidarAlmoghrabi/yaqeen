@@ -17,7 +17,32 @@ export type MapUserItem = {
   lastSeenAt: number;
   online: boolean;
   status?: "online" | "recent" | "inactive";
+  phone?: string;
+  gender?: "male" | "female";
+  ageGroup?: "under_18" | "18_24" | "25_34" | "35_44" | "45_plus";
+  createdAt?: string;
 };
+
+const AGE_GROUP_LABELS: Record<string, string> = {
+  under_18: "أقل من 18",
+  "18_24": "18–24",
+  "25_34": "25–34",
+  "35_44": "35–44",
+  "45_plus": "45+",
+};
+
+const AGE_GROUP_ORDER = ["under_18", "18_24", "25_34", "35_44", "45_plus"] as const;
+
+function genderLabel(gender?: "male" | "female"): string {
+  if (gender === "male") return "ذكر";
+  if (gender === "female") return "أنثى";
+  return "غير محدد";
+}
+
+function csvCell(value: string | number | undefined | null): string {
+  const s = String(value ?? "");
+  return `"${s.replace(/"/g, '""')}"`;
+}
 
 function getUserStatus(u: MapUserItem, serverTime: number): "online" | "recent" | "inactive" {
   if (u.status === "online" || u.status === "recent" || u.status === "inactive") return u.status;
@@ -333,6 +358,82 @@ export function SyriaLiveMap({
   const recentCount = users.filter((u) => getUserStatus(u, serverTime) === "recent").length;
   const inactiveCount = users.filter((u) => getUserStatus(u, serverTime) === "inactive").length;
 
+  const audienceStats = useMemo(() => {
+    const total = users.length;
+    let male = 0;
+    let female = 0;
+    let withPhone = 0;
+    const ages: Record<string, number> = {
+      under_18: 0,
+      "18_24": 0,
+      "25_34": 0,
+      "35_44": 0,
+      "45_plus": 0,
+    };
+    const cities = new Map<string, number>();
+
+    for (const u of users) {
+      if (u.gender === "male") male += 1;
+      else if (u.gender === "female") female += 1;
+      if (u.phone && u.phone.trim()) withPhone += 1;
+      if (u.ageGroup && u.ageGroup in ages) ages[u.ageGroup] += 1;
+      cities.set(u.zoneNameAr, (cities.get(u.zoneNameAr) ?? 0) + 1);
+    }
+
+    const genderKnown = male + female;
+    const malePct = genderKnown > 0 ? Math.round((male / genderKnown) * 100) : 0;
+    const femalePct = genderKnown > 0 ? Math.round((female / genderKnown) * 100) : 0;
+    const ageKnown = Object.values(ages).reduce((sum, n) => sum + n, 0);
+    const topCities = Array.from(cities.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+
+    return { total, male, female, malePct, femalePct, withPhone, ages, ageKnown, topCities };
+  }, [users]);
+
+  const exportCsv = () => {
+    const header = [
+      "الاسم الكامل",
+      "الهاتف / واتساب",
+      "الجنس",
+      "الفئة العمرية",
+      "المدينة",
+      "الحالة",
+      "آخر ظهور",
+      "خط العرض (Lat)",
+      "خط الطول (Lon)",
+      "نوع الموقع",
+    ];
+    const rows = users.map((u) => {
+      const st = getUserStatus(u, serverTime);
+      const stLabel = st === "online" ? "متصل الآن" : st === "recent" ? "خرج قريباً" : "غائب منذ مدة";
+      return [
+        csvCell(`${u.firstName} ${u.lastName}`.trim()),
+        csvCell(u.phone ?? ""),
+        csvCell(genderLabel(u.gender)),
+        csvCell(u.ageGroup ? AGE_GROUP_LABELS[u.ageGroup] ?? "" : ""),
+        csvCell(u.zoneNameAr),
+        csvCell(stLabel),
+        csvCell(formatExactTime(u.lastSeenAt)),
+        csvCell(u.lat.toFixed(6)),
+        csvCell(u.lon.toFixed(6)),
+        csvCell(u.hasGps ? "GPS دقيق" : "مركز المحافظة"),
+      ].join(",");
+    });
+    const bom = "\uFEFF";
+    const csv = bom + [header.map(csvCell).join(","), ...rows].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    const dateTag = new Date().toISOString().slice(0, 10);
+    link.download = `yaqeen-users-${dateTag}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="syria-map-panel">
       {/* Live 3-State Summary Stats */}
@@ -361,6 +462,152 @@ export function SyriaLiveMap({
         <button type="button" className="secondary-button syria-refresh-btn" onClick={onRefresh} disabled={loading}>
           {loading ? "تحديث…" : "↻ تحديث"}
         </button>
+      </div>
+
+      {/* Audience Analytics Cards + Excel/CSV Export */}
+      <div
+        style={{
+          display: "grid",
+          gap: 12,
+          padding: 14,
+          borderRadius: 18,
+          border: "1px solid var(--border)",
+          background: "var(--surface-card)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+          }}
+        >
+          <div>
+            <strong style={{ color: "var(--gold)", fontSize: 15 }}>
+              📊 إحصائيات الجمهور والسحوبات
+            </strong>
+            <small className="muted" style={{ display: "block", fontSize: 12 }}>
+              إجمالي المستخدمين: {audienceStats.total} • مؤهّلون للسحب (لديهم هاتف): {audienceStats.withPhone}
+            </small>
+          </div>
+          <button
+            type="button"
+            className="primary-button"
+            onClick={exportCsv}
+            disabled={users.length === 0}
+            style={{ padding: "9px 14px", fontSize: 13 }}
+          >
+            ⬇ تصدير إلى Excel / CSV
+          </button>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+            gap: 10,
+          }}
+        >
+          {/* Gender Ratio Card */}
+          <div
+            style={{
+              padding: 12,
+              borderRadius: 14,
+              border: "1px solid var(--border)",
+              background: "var(--surface2)",
+              display: "grid",
+              gap: 6,
+            }}
+          >
+            <strong style={{ fontSize: 13, color: "var(--heading)" }}>نسبة الذكور والإناث</strong>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
+              <span>ذكر: <strong>{audienceStats.male}</strong> ({audienceStats.malePct}%)</span>
+              <span>أنثى: <strong>{audienceStats.female}</strong> ({audienceStats.femalePct}%)</span>
+            </div>
+            <div
+              style={{
+                height: 8,
+                borderRadius: 99,
+                overflow: "hidden",
+                background: "var(--input-bg)",
+                display: "flex",
+              }}
+            >
+              <div style={{ width: `${audienceStats.malePct}%`, background: "#3CD89C" }} />
+              <div style={{ width: `${audienceStats.femalePct}%`, background: "#E2C275" }} />
+            </div>
+          </div>
+
+          {/* Age Distribution Card */}
+          <div
+            style={{
+              padding: 12,
+              borderRadius: 14,
+              border: "1px solid var(--border)",
+              background: "var(--surface2)",
+              display: "grid",
+              gap: 5,
+            }}
+          >
+            <strong style={{ fontSize: 13, color: "var(--heading)" }}>توزيع الفئات العمرية</strong>
+            {AGE_GROUP_ORDER.map((ageKey) => {
+              const count = audienceStats.ages[ageKey] ?? 0;
+              const pct = audienceStats.ageKnown > 0 ? Math.round((count / audienceStats.ageKnown) * 100) : 0;
+              return (
+                <div
+                  key={ageKey}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "62px 1fr 48px",
+                    alignItems: "center",
+                    gap: 6,
+                    fontSize: 11.5,
+                  }}
+                >
+                  <span>{AGE_GROUP_LABELS[ageKey]}</span>
+                  <div style={{ height: 6, borderRadius: 99, background: "var(--input-bg)", overflow: "hidden" }}>
+                    <div style={{ width: `${pct}%`, height: "100%", background: "var(--gold)" }} />
+                  </div>
+                  <span style={{ textAlign: "end", color: "var(--muted)" }}>{count} ({pct}%)</span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Most Active Cities Card */}
+          <div
+            style={{
+              padding: 12,
+              borderRadius: 14,
+              border: "1px solid var(--border)",
+              background: "var(--surface2)",
+              display: "grid",
+              gap: 5,
+              alignContent: "start",
+            }}
+          >
+            <strong style={{ fontSize: 13, color: "var(--heading)" }}>المدن الأكثر نشاطاً</strong>
+            {audienceStats.topCities.length === 0 ? (
+              <small className="muted">لا توجد بيانات بعد.</small>
+            ) : (
+              audienceStats.topCities.map(([cityName, count]) => (
+                <div
+                  key={cityName}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: 12.5,
+                  }}
+                >
+                  <span>{cityName}</span>
+                  <strong style={{ color: "var(--gold)" }}>{count}</strong>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Color Legend */}
@@ -421,6 +668,15 @@ export function SyriaLiveMap({
                 {getStatusMeta(getUserStatus(selectedUser, serverTime), selectedUser.lastSeenAt, serverTime).label}
                 {` (${formatExactTime(selectedUser.lastSeenAt)})`}
               </small>
+              {(selectedUser.phone || selectedUser.gender || selectedUser.ageGroup) && (
+                <small style={{ color: "#E2C275", marginTop: 2 }}>
+                  {[
+                    selectedUser.phone ? `📞 ${selectedUser.phone}` : "",
+                    selectedUser.gender ? genderLabel(selectedUser.gender) : "",
+                    selectedUser.ageGroup ? AGE_GROUP_LABELS[selectedUser.ageGroup] : "",
+                  ].filter(Boolean).join(" • ")}
+                </small>
+              )}
               <div className="syria-selected-actions">
                 <a
                   href={`https://www.google.com/maps?q=${selectedUser.lat.toFixed(6)},${selectedUser.lon.toFixed(6)}`}
@@ -485,7 +741,15 @@ export function SyriaLiveMap({
                   <span className={`syria-status-dot ${st}`} aria-hidden="true" />
                   <div className="syria-user-info">
                     <strong>{`${u.firstName} ${u.lastName}`.trim()}</strong>
-                    <small>{u.zoneNameAr} • {u.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة"}</small>
+                    <small>
+                      {[
+                        u.zoneNameAr,
+                        u.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة",
+                        u.gender ? genderLabel(u.gender) : "",
+                        u.ageGroup ? AGE_GROUP_LABELS[u.ageGroup] : "",
+                        u.phone ? `📞 ${u.phone}` : "",
+                      ].filter(Boolean).join(" • ")}
+                    </small>
                   </div>
                   <span className={`syria-user-time ${st}`}>
                     {meta.label}

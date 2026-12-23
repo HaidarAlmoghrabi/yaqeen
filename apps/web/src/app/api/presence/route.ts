@@ -10,6 +10,8 @@ import {
   dbUpsertPresenceUser,
   getLastSupabaseError,
   isSupabaseConfigured,
+  type UserAgeGroup,
+  type UserGender,
 } from "../../lib/supabase-store";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +27,13 @@ export type PresenceUser = {
   accuracy?: number;
   hasGps?: boolean;
   lastSeenAt: number;
+  phone?: string;
+  gender?: UserGender;
+  ageGroup?: UserAgeGroup;
+  createdAt?: string;
 };
+
+const VALID_AGE_GROUPS = new Set<string>(["under_18", "18_24", "25_34", "35_44", "45_plus"]);
 
 const DATA_FILE = join(process.cwd(), "data", "presence.json");
 const ONLINE_WINDOW_MS = 2 * 60_000; // <= 2 minutes: green (online)
@@ -145,6 +153,9 @@ export async function POST(request: NextRequest) {
     lon?: number;
     accuracy?: number;
     hasGps?: boolean;
+    phone?: string;
+    gender?: string;
+    ageGroup?: string;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -298,6 +309,17 @@ export async function POST(request: NextRequest) {
     zone = findNearestSyriaZone(lat, lon);
   }
 
+  // Preserve optional demographic fields if heartbeat doesn't resend them
+  const rawPhone = typeof body.phone === "string" ? body.phone.trim().slice(0, 32) : "";
+  const phone = rawPhone || existingMem?.phone || existing?.phone || undefined;
+  const rawGender = body.gender === "male" || body.gender === "female" ? body.gender : undefined;
+  const gender = rawGender ?? existingMem?.gender ?? existing?.gender;
+  const rawAgeGroup =
+    typeof body.ageGroup === "string" && VALID_AGE_GROUPS.has(body.ageGroup)
+      ? (body.ageGroup as UserAgeGroup)
+      : undefined;
+  const ageGroup = rawAgeGroup ?? existingMem?.ageGroup ?? existing?.ageGroup;
+
   const record: PresenceUser = {
     id,
     firstName,
@@ -309,6 +331,9 @@ export async function POST(request: NextRequest) {
     ...(accuracy !== undefined ? { accuracy } : {}),
     hasGps,
     lastSeenAt: Date.now(),
+    ...(phone ? { phone } : {}),
+    ...(gender ? { gender } : {}),
+    ...(ageGroup ? { ageGroup } : {}),
   };
 
   users.set(id, record);

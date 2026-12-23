@@ -11,7 +11,11 @@ create table if not exists public.presence_users (
   lon double precision not null,
   has_gps boolean not null default false,
   last_seen_at bigint not null,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  phone text,
+  gender text,
+  age_group text,
+  created_at timestamptz default now()
 );
 
 create index if not exists idx_presence_users_last_seen
