@@ -369,6 +369,7 @@ export default function YaqeenHome() {
     versionName: string;
     apkUrl: string;
     notes: string;
+    requiresCleanReinstall?: boolean;
   } | null>(null);
   const [updatingApp, setUpdatingApp] = useState(false);
 
@@ -714,6 +715,7 @@ export default function YaqeenHome() {
                 versionName: info.latestVersionName ?? "2.0.0",
                 apkUrl: info.apkUrl,
                 notes: info.notesAr ?? "",
+                requiresCleanReinstall: currentCode <= 10,
               });
             }
           },
@@ -1694,31 +1696,42 @@ export default function YaqeenHome() {
 
         <div className="public-actions">
           {appUpdate && (
-            <button
-              type="button"
-              className="update-chip-pill"
-              disabled={updatingApp}
-              onClick={() => {
-                if (updatingApp) return;
-                setUpdatingApp(true);
-                window.setTimeout(() => setUpdatingApp(false), 12_000);
-                if (window.YaqeenNative?.downloadAndInstallApk) {
-                  setMessage(
-                    isArabic
-                      ? "جارٍ تنزيل التحديث الجديد وفتح التثبيت تلقائياً…"
-                      : "Downloading update and launching installer…",
-                  );
-                  window.YaqeenNative.downloadAndInstallApk(appUpdate.apkUrl);
-                } else {
-                  window.location.href = appUpdate.apkUrl;
-                }
-              }}
-            >
-              <span className="update-chip-dot" aria-hidden="true" />
-              {updatingApp
-                ? isArabic ? "جارٍ التنزيل…" : "Downloading…"
-                : isArabic ? `تحديث v${appUpdate.versionName}` : `Update v${appUpdate.versionName}`}
-            </button>
+            appUpdate.requiresCleanReinstall ? (
+              <Link
+                href="/download"
+                className="update-chip-pill"
+                style={{ textDecoration: "none" }}
+              >
+                <span className="update-chip-dot" aria-hidden="true" />
+                {isArabic ? `تحديث v${appUpdate.versionName}` : `Update v${appUpdate.versionName}`}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="update-chip-pill"
+                disabled={updatingApp}
+                onClick={() => {
+                  if (updatingApp) return;
+                  setUpdatingApp(true);
+                  window.setTimeout(() => setUpdatingApp(false), 12_000);
+                  if (window.YaqeenNative?.downloadAndInstallApk) {
+                    setMessage(
+                      isArabic
+                        ? "جارٍ تنزيل التحديث الجديد وفتح التثبيت تلقائياً…"
+                        : "Downloading update and launching installer…",
+                    );
+                    window.YaqeenNative.downloadAndInstallApk(appUpdate.apkUrl);
+                  } else {
+                    window.location.href = appUpdate.apkUrl;
+                  }
+                }}
+              >
+                <span className="update-chip-dot" aria-hidden="true" />
+                {updatingApp
+                  ? isArabic ? "جارٍ التنزيل…" : "Downloading…"
+                  : isArabic ? `تحديث v${appUpdate.versionName}` : `Update v${appUpdate.versionName}`}
+              </button>
+            )
           )}
           <ThemeToggleButton dark={dark} label={themeToggleLabel} compact onToggle={toggleTheme} />
           <button type="button" className="language-button" onClick={() => setLocale(isArabic ? "en" : "ar")}>
@@ -1761,36 +1774,57 @@ export default function YaqeenHome() {
             <div className="app-update-copy">
               <strong>
                 {isArabic
-                  ? `✨ يتوفر إصدار جديد من تطبيق يقين (v${appUpdate.versionName})`
-                  : `✨ New Yaqeen Update Available (v${appUpdate.versionName})`}
+                  ? appUpdate.requiresCleanReinstall
+                    ? `⚠️ تحديث رئيسي مطلوب (v${appUpdate.versionName})`
+                    : `✨ يتوفر إصدار جديد من تطبيق يقين (v${appUpdate.versionName})`
+                  : appUpdate.requiresCleanReinstall
+                    ? `⚠️ Required Major Update (v${appUpdate.versionName})`
+                    : `✨ New Yaqeen Update Available (v${appUpdate.versionName})`}
               </strong>
               <small>{appUpdate.notes}</small>
+              {appUpdate.requiresCleanReinstall && (
+                <small style={{ color: "var(--gold)", fontWeight: 700, marginTop: 4, display: "block" }}>
+                  {isArabic
+                    ? "لمرة واحدة فقط للنسخ القديمة: افتح رابط التحميل المباشر، احذف التطبيق القديم ثم ثبّت الملف الجديد (كل التحديثات القادمة ستُثبّت مباشرةً دون حذف)."
+                    : "One-time step for older versions: open the direct download link, uninstall the old app, then install the new APK (future updates will install directly)."}
+                </small>
+              )}
             </div>
             <div className="app-update-actions">
-              <button
-                type="button"
-                className="primary-button"
-                disabled={updatingApp}
-                onClick={() => {
-                  if (updatingApp) return;
-                  setUpdatingApp(true);
-                  window.setTimeout(() => setUpdatingApp(false), 12_000);
-                  if (window.YaqeenNative?.downloadAndInstallApk) {
-                    setMessage(
-                      isArabic
-                        ? "جارٍ تنزيل التحديث وفتح التثبيت تلقائياً…"
-                        : "Downloading update and launching installer…",
-                    );
-                    window.YaqeenNative.downloadAndInstallApk(appUpdate.apkUrl);
-                  } else {
-                    window.location.href = appUpdate.apkUrl;
-                  }
-                }}
-              >
-                {updatingApp
-                  ? isArabic ? "جارٍ تنزيل التحديث…" : "Downloading…"
-                  : isArabic ? "تحديث وتثبيت الآن" : "Update Now"}
-              </button>
+              {appUpdate.requiresCleanReinstall ? (
+                <Link
+                  href="/download"
+                  className="primary-button"
+                  style={{ textDecoration: "none", textAlign: "center" }}
+                >
+                  {isArabic ? "فتح صفحة التحميل المباشر" : "Open Direct Download"}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={updatingApp}
+                  onClick={() => {
+                    if (updatingApp) return;
+                    setUpdatingApp(true);
+                    window.setTimeout(() => setUpdatingApp(false), 12_000);
+                    if (window.YaqeenNative?.downloadAndInstallApk) {
+                      setMessage(
+                        isArabic
+                          ? "جارٍ تنزيل التحديث وفتح التثبيت تلقائياً…"
+                          : "Downloading update and launching installer…",
+                      );
+                      window.YaqeenNative.downloadAndInstallApk(appUpdate.apkUrl);
+                    } else {
+                      window.location.href = appUpdate.apkUrl;
+                    }
+                  }}
+                >
+                  {updatingApp
+                    ? isArabic ? "جارٍ تنزيل التحديث…" : "Downloading…"
+                    : isArabic ? "تحديث وتثبيت الآن" : "Update Now"}
+                </button>
+              )}
               <button
                 type="button"
                 className="secondary-button"
