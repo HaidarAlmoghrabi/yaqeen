@@ -14,6 +14,7 @@ create table if not exists public.presence_users (
   updated_at timestamptz not null default now(),
   phone text,
   gender text,
+  age integer,
   age_group text,
   address text,
   created_at timestamptz default now()

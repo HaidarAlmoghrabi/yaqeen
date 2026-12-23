@@ -502,6 +502,7 @@ export default function YaqeenHome() {
           zoneId: userProfile.zoneId,
           ...(userProfile.phone ? { phone: userProfile.phone } : {}),
           ...(userProfile.gender ? { gender: userProfile.gender } : {}),
+          ...(typeof userProfile.age === "number" ? { age: userProfile.age } : {}),
           ...(userProfile.ageGroup ? { ageGroup: userProfile.ageGroup } : {}),
           ...(userProfile.address ? { address: userProfile.address } : {}),
           ...(cachedCoords
@@ -569,6 +570,11 @@ export default function YaqeenHome() {
               zoneId: existing.zoneId,
               ...(profile.phone || existing.phone ? { phone: profile.phone || existing.phone } : {}),
               ...(profile.gender || existing.gender ? { gender: profile.gender || existing.gender } : {}),
+              ...(typeof profile.age === "number"
+                ? { age: profile.age }
+                : typeof existing.age === "number"
+                  ? { age: existing.age }
+                  : {}),
               ...(profile.ageGroup || existing.ageGroup
                 ? { ageGroup: profile.ageGroup || existing.ageGroup }
                 : {}),

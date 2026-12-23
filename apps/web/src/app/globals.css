@@ -304,6 +304,8 @@ a {
 
 .public-content {
   width: min(100% - 28px, 980px);
+  max-width: 100%;
+  min-width: 0;
   margin: 0 auto;
   padding: 20px 0 64px;
 }
@@ -740,20 +742,26 @@ a {
 
 .home-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .roznama-utility-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .hero-top-actions {
   display: flex;
   align-items: center;
   gap: 7px;
+  flex-shrink: 0;
 }
 
 .roznama-card {
@@ -1648,7 +1656,11 @@ body[data-theme="light"],
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 13px;
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 6px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
   background-color: var(--surface2);
@@ -1658,6 +1670,7 @@ body[data-theme="light"],
 .city-pill span {
   color: var(--gold);
   font-size: 12px;
+  flex-shrink: 0;
 }
 
 .city-pill select {
@@ -1668,6 +1681,10 @@ body[data-theme="light"],
   font-weight: 700;
   outline: none;
   cursor: pointer;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .city-pill select option {

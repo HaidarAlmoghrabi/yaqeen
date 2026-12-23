@@ -15,6 +15,7 @@ export type StoredPresenceUser = {
   lastSeenAt: number;
   phone?: string;
   gender?: UserGender;
+  age?: number;
   ageGroup?: UserAgeGroup;
   address?: string;
   createdAt?: string;
@@ -69,6 +70,7 @@ export async function dbGetPresenceUser(id: string): Promise<StoredPresenceUser 
       last_seen_at: number;
       phone?: string | null;
       gender?: string | null;
+      age?: number | null;
       age_group?: string | null;
       address?: string | null;
       created_at?: string | null;
@@ -87,6 +89,7 @@ export async function dbGetPresenceUser(id: string): Promise<StoredPresenceUser 
       lastSeenAt: Number(r.last_seen_at),
       ...(r.phone ? { phone: r.phone } : {}),
       ...(r.gender === "male" || r.gender === "female" ? { gender: r.gender } : {}),
+      ...(typeof r.age === "number" && Number.isFinite(r.age) ? { age: r.age } : {}),
       ...(r.age_group &&
       ["under_18", "18_24", "25_34", "35_44", "45_plus"].includes(r.age_group)
         ? { ageGroup: r.age_group as UserAgeGroup }
@@ -127,6 +130,7 @@ export async function dbListPresenceUsers(): Promise<StoredPresenceUser[] | null
       last_seen_at: number;
       phone?: string | null;
       gender?: string | null;
+      age?: number | null;
       age_group?: string | null;
       address?: string | null;
       created_at?: string | null;
@@ -143,6 +147,7 @@ export async function dbListPresenceUsers(): Promise<StoredPresenceUser[] | null
       lastSeenAt: Number(r.last_seen_at),
       ...(r.phone ? { phone: r.phone } : {}),
       ...(r.gender === "male" || r.gender === "female" ? { gender: r.gender } : {}),
+      ...(typeof r.age === "number" && Number.isFinite(r.age) ? { age: r.age } : {}),
       ...(r.age_group &&
       ["under_18", "18_24", "25_34", "35_44", "45_plus"].includes(r.age_group)
         ? { ageGroup: r.age_group as UserAgeGroup }
@@ -179,6 +184,7 @@ export async function dbUpsertPresenceUser(user: StoredPresenceUser): Promise<bo
         updated_at: new Date(user.lastSeenAt).toISOString(),
         ...(user.phone !== undefined ? { phone: user.phone || null } : {}),
         ...(user.gender !== undefined ? { gender: user.gender || null } : {}),
+        ...(user.age !== undefined ? { age: user.age ?? null } : {}),
         ...(user.ageGroup !== undefined ? { age_group: user.ageGroup || null } : {}),
         ...(user.address !== undefined ? { address: user.address || null } : {}),
       }),

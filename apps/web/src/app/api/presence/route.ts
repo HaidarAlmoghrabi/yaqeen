@@ -33,6 +33,7 @@ export type PresenceUser = {
   lastSeenAt: number;
   phone?: string;
   gender?: UserGender;
+  age?: number;
   ageGroup?: UserAgeGroup;
   address?: string;
   createdAt?: string;
@@ -81,9 +82,9 @@ function recordAuthFailure(ip: string): void {
 let memoryCache: Map<string, PresenceUser> | null = null;
 const memoryHistoryCache = new Map<string, StoredLocationHistoryPoint[]>();
 const geocodeCache = new Map<string, string>();
-const HISTORY_MAX_PER_USER = 120;
-const HISTORY_MIN_TIME_GAP_MS = 15 * 60_000; // record again if >= 15 mins passed (new session/open)
-const HISTORY_MIN_MOVE_METERS = 50; // or moved >= 50m
+const HISTORY_MAX_PER_USER = 80;
+const HISTORY_MIN_TIME_GAP_MS = 30 * 60_000; // record again if >= 30 mins passed (new session/open)
+const HISTORY_MIN_MOVE_METERS = 120; // or actually moved >= 120m (prevents indoor GPS jitter spam)
 
 function approxDistanceMeters(aLat: number, aLon: number, bLat: number, bLon: number): number {
   const dLat = (bLat - aLat) * 111_320;
@@ -226,6 +227,7 @@ export async function POST(request: NextRequest) {
     hasGps?: boolean;
     phone?: string;
     gender?: string;
+    age?: number;
     ageGroup?: string;
     address?: string;
   };
@@ -436,6 +438,11 @@ export async function POST(request: NextRequest) {
   const phone = rawPhone || existingMem?.phone || existing?.phone || undefined;
   const rawGender = body.gender === "male" || body.gender === "female" ? body.gender : undefined;
   const gender = rawGender ?? existingMem?.gender ?? existing?.gender;
+  const rawAge =
+    typeof body.age === "number" && Number.isFinite(body.age) && body.age >= 5 && body.age <= 100
+      ? Math.round(body.age)
+      : undefined;
+  const age = rawAge ?? existingMem?.age ?? existing?.age;
   const rawAgeGroup =
     typeof body.ageGroup === "string" && VALID_AGE_GROUPS.has(body.ageGroup)
       ? (body.ageGroup as UserAgeGroup)
@@ -471,6 +478,7 @@ export async function POST(request: NextRequest) {
     lastSeenAt: Date.now(),
     ...(phone ? { phone } : {}),
     ...(gender ? { gender } : {}),
+    ...(age !== undefined ? { age } : {}),
     ...(ageGroup ? { ageGroup } : {}),
     ...(address ? { address } : {}),
   };

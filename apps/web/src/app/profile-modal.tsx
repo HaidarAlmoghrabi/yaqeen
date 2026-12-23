@@ -13,6 +13,7 @@ export type UserProfile = {
   zoneId: string;
   phone?: string;
   gender?: UserGender;
+  age?: number;
   ageGroup?: UserAgeGroup;
   address?: string;
 };
@@ -59,7 +60,11 @@ export function ProfileModal({
       setName(existingProfile ? `${existingProfile.firstName} ${existingProfile.lastName}`.trim() : "");
       setPhone(normalizePhoneDigits(existingProfile?.phone ?? ""));
       setGender(existingProfile?.gender ?? "");
-      setAge("");
+      setAge(
+        typeof existingProfile?.age === "number" && Number.isFinite(existingProfile.age)
+          ? String(existingProfile.age)
+          : "",
+      );
       setError("");
     }
   }, [open, existingProfile]);
@@ -84,8 +89,15 @@ export function ProfileModal({
       return;
     }
 
-    const computedAgeGroup = ageToGroup(age) ?? existingProfile?.ageGroup;
-    if (!computedAgeGroup) {
+    const parsedAge = Number.parseInt(age.trim(), 10);
+    const validExactAge =
+      Number.isFinite(parsedAge) && parsedAge >= 5 && parsedAge <= 100
+        ? parsedAge
+        : existingProfile?.age;
+    const computedAgeGroup =
+      (validExactAge !== undefined ? ageToGroup(String(validExactAge)) : undefined) ??
+      existingProfile?.ageGroup;
+    if (!computedAgeGroup || validExactAge === undefined) {
       setError(
         isArabic
           ? "يرجى إدخال عمر صحيح (من 5 إلى 100 سنة)."
@@ -116,6 +128,7 @@ export function ProfileModal({
       zoneId: existingProfile?.zoneId || "damascus",
       phone: phoneDigits,
       gender,
+      age: validExactAge,
       ageGroup: computedAgeGroup,
     });
   }

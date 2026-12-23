@@ -31,10 +31,40 @@ export type MapUserItem = {
   status?: "online" | "recent" | "inactive";
   phone?: string;
   gender?: "male" | "female";
+  age?: number;
   ageGroup?: "under_18" | "18_24" | "25_34" | "35_44" | "45_plus";
   address?: string;
   createdAt?: string;
 };
+
+function formatUserAge(u: { age?: number; ageGroup?: string }): string {
+  if (typeof u.age === "number" && Number.isFinite(u.age) && u.age >= 5 && u.age <= 100) {
+    return `${u.age} سنة`;
+  }
+  if (u.ageGroup && AGE_GROUP_LABELS[u.ageGroup]) {
+    return AGE_GROUP_LABELS[u.ageGroup];
+  }
+  return "";
+}
+
+function dedupeHistoryPoints(raw: LocationHistoryPoint[]): LocationHistoryPoint[] {
+  if (raw.length <= 1) return raw;
+  // raw is sorted newest-first; keep a point if it's >= 45m away OR >= 15 min from the previous kept point
+  const kept: LocationHistoryPoint[] = [];
+  for (const p of raw) {
+    const prev = kept[kept.length - 1];
+    if (!prev) {
+      kept.push(p);
+      continue;
+    }
+    const distM = haversineKm(prev.lat, prev.lon, p.lat, p.lon) * 1000;
+    const gapMs = Math.abs(prev.recordedAt - p.recordedAt);
+    if (distM >= 45 || gapMs >= 15 * 60_000) {
+      kept.push(p);
+    }
+  }
+  return kept;
+}
 
 const AGE_GROUP_LABELS: Record<string, string> = {
   under_18: "أقل من 18",
@@ -213,6 +243,8 @@ export function SyriaLiveMap({
   const [historyLoading, setHistoryLoading] = useState(false);
   const [selectedPointIdx, setSelectedPointIdx] = useState<number | null>(null);
   const [historyTab, setHistoryTab] = useState<"timeline" | "profile">("timeline");
+  const [isWalking, setIsWalking] = useState(false);
+  const [walkProgressText, setWalkProgressText] = useState("");
   const [tileMode, setTileMode] = useState<TileMode>("hybrid");
   const mapElRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletTypes.Map | null>(null);
@@ -222,6 +254,8 @@ export function SyriaLiveMap({
   const markersLayerRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const markerMapRef = useRef<Map<string, LeafletTypes.Marker>>(new Map());
   const historyMarkerMapRef = useRef<Map<number, LeafletTypes.Marker>>(new Map());
+  const walkerMarkerRef = useRef<LeafletTypes.Marker | null>(null);
+  const walkRafRef = useRef<number | null>(null);
 
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -464,11 +498,17 @@ export function SyriaLiveMap({
     setHistoryUserId(u.id);
     setSelectedPointIdx(0);
     setHistoryTab("timeline");
+    setIsWalking(false);
+    setWalkProgressText("");
     setHistoryLoading(true);
     try {
       const loaded = onLoadHistory ? await onLoadHistory(u.id) : [];
-      if (loaded.length > 0) {
-        setHistoryPoints(loaded);
+      const cleaned = dedupeHistoryPoints(loaded);
+      if (cleaned.length > 0) {
+        setHistoryPoints(cleaned);
+        if (cleaned.length >= 2) {
+          setIsWalking(true);
+        }
       } else {
         setHistoryPoints([
           {
@@ -489,6 +529,16 @@ export function SyriaLiveMap({
   }
 
   function handleCloseUserHistory() {
+    setIsWalking(false);
+    setWalkProgressText("");
+    if (walkRafRef.current !== null) {
+      window.cancelAnimationFrame(walkRafRef.current);
+      walkRafRef.current = null;
+    }
+    if (walkerMarkerRef.current && mapRef.current) {
+      mapRef.current.removeLayer(walkerMarkerRef.current);
+      walkerMarkerRef.current = null;
+    }
     setHistoryUserId(null);
     setHistoryPoints([]);
     setSelectedPointIdx(null);
@@ -497,6 +547,86 @@ export function SyriaLiveMap({
       map.flyTo([34.85, 38.65], 6, { duration: 0.6 });
     }
   }
+
+  // Smoothly animate a walking man (male) / walking woman (female) along the user's route
+  useEffect(() => {
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    if (!L || !map) return;
+
+    const cleanupWalker = () => {
+      if (walkRafRef.current !== null) {
+        window.cancelAnimationFrame(walkRafRef.current);
+        walkRafRef.current = null;
+      }
+      if (walkerMarkerRef.current) {
+        map.removeLayer(walkerMarkerRef.current);
+        walkerMarkerRef.current = null;
+      }
+    };
+
+    if (!historyUserId || historyPoints.length < 2 || !isWalking) {
+      cleanupWalker();
+      return;
+    }
+
+    const user = users.find((u) => u.id === historyUserId);
+    const isFemale = user?.gender === "female";
+    const avatarEmoji = isFemale ? "🚶‍♀️" : "🚶‍♂️";
+    const ringColor = isFemale ? "#E2C275" : "#3CD89C";
+    const chrono = [...historyPoints].reverse(); // oldest -> newest
+    const segments = chrono.length - 1;
+    const msPerSegment = 2400;
+    const totalDurationMs = Math.max(2400, segments * msPerSegment);
+
+    const walkerIcon = L.divIcon({
+      className: "osm-pin-wrapper",
+      html: `<div style="width:42px;height:42px;border-radius:999px;background:#081F1A;border:3px solid ${ringColor};display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 8px 24px rgba(0,0,0,0.55), 0 0 0 5px rgba(226,194,117,0.22);">${avatarEmoji}</div>`,
+      iconSize: [42, 42],
+      iconAnchor: [21, 21],
+    });
+
+    const walker = L.marker([chrono[0].lat, chrono[0].lon], {
+      icon: walkerIcon,
+      zIndexOffset: 900,
+    }).addTo(map);
+    walkerMarkerRef.current = walker;
+
+    const startTime = performance.now();
+    let lastSegLabel = -1;
+
+    const tick = (now: number) => {
+      const elapsed = now - startTime;
+      const ratio = Math.min(1, elapsed / totalDurationMs);
+      const exactIdx = ratio * segments;
+      const segIdx = Math.min(segments - 1, Math.floor(exactIdx));
+      const localT = exactIdx - segIdx;
+      const from = chrono[segIdx];
+      const to = chrono[segIdx + 1];
+      const curLat = from.lat + (to.lat - from.lat) * localT;
+      const curLon = from.lon + (to.lon - from.lon) * localT;
+      walker.setLatLng([curLat, curLon]);
+
+      if (segIdx !== lastSegLabel) {
+        lastSegLabel = segIdx;
+        const targetLabel = extractNeighborhood(to.address, to.zoneNameAr);
+        setWalkProgressText(
+          `${avatarEmoji} ينتقل من #${segIdx + 1} إلى #${segIdx + 2} (${targetLabel})`,
+        );
+      }
+
+      if (ratio < 1) {
+        walkRafRef.current = window.requestAnimationFrame(tick);
+      } else {
+        setWalkProgressText(`✅ وصل إلى آخر موقع (${extractNeighborhood(chrono[chrono.length - 1].address, chrono[chrono.length - 1].zoneNameAr)})`);
+        setIsWalking(false);
+        walkRafRef.current = null;
+      }
+    };
+
+    walkRafRef.current = window.requestAnimationFrame(tick);
+    return cleanupWalker;
+  }, [historyUserId, historyPoints, isWalking, users]);
 
   function handleFocusHistoryPoint(idx: number, p: LocationHistoryPoint) {
     setSelectedPointIdx(idx);
@@ -601,7 +731,7 @@ export function SyriaLiveMap({
       "الاسم الكامل",
       "الهاتف / واتساب",
       "الجنس",
-      "الفئة العمرية",
+      "العمر",
       "المدينة",
       "تفاصيل الموقع / العنوان",
       "الحالة",
@@ -617,7 +747,7 @@ export function SyriaLiveMap({
         csvCell(`${u.firstName} ${u.lastName}`.trim()),
         csvCell(u.phone ?? ""),
         csvCell(genderLabel(u.gender)),
-        csvCell(u.ageGroup ? AGE_GROUP_LABELS[u.ageGroup] ?? "" : ""),
+        csvCell(formatUserAge(u)),
         csvCell(u.zoneNameAr),
         csvCell(u.address ?? ""),
         csvCell(stLabel),
@@ -969,7 +1099,7 @@ export function SyriaLiveMap({
                       {activeHistoryUser.gender === "male" ? "👨 ذكر" : "👩 أنثى"}
                     </span>
                   )}
-                  {activeHistoryUser.ageGroup && (
+                  {formatUserAge(activeHistoryUser) && (
                     <span
                       style={{
                         padding: "2px 8px",
@@ -979,7 +1109,7 @@ export function SyriaLiveMap({
                         color: "var(--text)",
                       }}
                     >
-                      🎂 {AGE_GROUP_LABELS[activeHistoryUser.ageGroup]}
+                      🎂 {formatUserAge(activeHistoryUser)}
                     </span>
                   )}
                   {activeHistoryUser.phone && (
@@ -1093,9 +1223,34 @@ export function SyriaLiveMap({
             </div>
           </div>
 
-          <small className="muted" style={{ fontSize: 11.5 }}>
-            🟢 الأخضر = آخر موقع • 🟡 الذهبي = المواقع السابقة مرتبطة بخط ذهبي متقطّع
-          </small>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 8,
+            }}
+          >
+            <small className="muted" style={{ fontSize: 11.5 }}>
+              {walkProgressText ||
+                "🟢 الأخضر = آخر موقع • 🟡 الذهبي = المواقع السابقة مرتبطة بخط ذهبي متقطّع"}
+            </small>
+            {historyPoints.length >= 2 && (
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => setIsWalking((prev) => !prev)}
+                style={{ padding: "6px 12px", fontSize: 12, fontWeight: 700 }}
+              >
+                {isWalking
+                  ? "⏸ إيقاف الحركة"
+                  : activeHistoryUser.gender === "female"
+                    ? "🚶‍♀️ تشغيل حركة الفتاة"
+                    : "🚶‍♂️ تشغيل حركة الرجل"}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -1116,7 +1271,7 @@ export function SyriaLiveMap({
                   {[
                     selectedUser.phone ? `📞 ${selectedUser.phone}` : "",
                     selectedUser.gender ? genderLabel(selectedUser.gender) : "",
-                    selectedUser.ageGroup ? AGE_GROUP_LABELS[selectedUser.ageGroup] : "",
+                    formatUserAge(selectedUser),
                   ].filter(Boolean).join(" • ")}
                 </small>
               )}
@@ -1385,10 +1540,8 @@ export function SyriaLiveMap({
                 { label: "📞 رقم الهاتف", value: activeHistoryUser.phone || "غير مسجّل", ltr: true },
                 { label: "⚧ الجنس", value: genderLabel(activeHistoryUser.gender) },
                 {
-                  label: "🎂 الفئة العمرية",
-                  value: activeHistoryUser.ageGroup
-                    ? AGE_GROUP_LABELS[activeHistoryUser.ageGroup]
-                    : "غير محدد",
+                  label: "🎂 العمر",
+                  value: formatUserAge(activeHistoryUser) || "غير محدد",
                 },
                 { label: "🏙️ المدينة", value: activeHistoryUser.zoneNameAr },
                 { label: "🏠 آخر حي مسجّل", value: historySummary.latestNeighborhood },
@@ -1466,7 +1619,7 @@ export function SyriaLiveMap({
                         u.zoneNameAr,
                         u.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة",
                         u.gender ? genderLabel(u.gender) : "",
-                        u.ageGroup ? AGE_GROUP_LABELS[u.ageGroup] : "",
+                        formatUserAge(u),
                         u.phone ? `📞 ${u.phone}` : "",
                       ].filter(Boolean).join(" • ")}
                     </small>
