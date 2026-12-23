@@ -54,6 +54,7 @@ import androidx.core.content.FileProvider
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -148,7 +149,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         settings.allowFileAccess = false
         settings.allowContentAccess = true
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-        settings.userAgentString = "${settings.userAgentString} YaqeenAndroidApp/2.3.7"
+        settings.userAgentString = "${settings.userAgentString} YaqeenAndroidApp/2.3.8"
 
         // Explicitly disable Chromium WebView algorithmic darkening & force-dark
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
@@ -190,6 +191,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 if (AdhanPlaybackService.isAdhanActive) {
                     pushNativeAdhanStateToWeb(true, AdhanPlaybackService.activePrayerLabel)
                 }
+                pushFcmTokenToWeb()
             }
 
             override fun onReceivedError(
@@ -273,6 +275,22 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         rotationSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
             ?: sensorManager?.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
         AdhanPlaybackService.addStateListener(nativeAdhanStateListener)
+        YaqeenMessagingService.onTokenUpdated = { token ->
+            runOnUiThread {
+                pushFcmTokenValueToWeb(token)
+            }
+        }
+        try {
+            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    val token = task.result.orEmpty()
+                    if (token.isNotBlank()) {
+                        YaqeenMessagingService.saveToken(applicationContext, token)
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
 
         val initialTarget = intent?.getStringExtra("openTarget").orEmpty()
         val launchUrl = if (initialTarget.isNotBlank() && initialTarget != "home") {
@@ -370,6 +388,22 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val safeLabel = JSONObject.quote(prayerLabel)
         webView.evaluateJavascript(
             "if(typeof window.__yaqeenSyncNativeAdhan==='function'){window.__yaqeenSyncNativeAdhan($active,$safeLabel);}",
+            null,
+        )
+    }
+
+    private fun pushFcmTokenToWeb() {
+        val saved = YaqeenMessagingService.getSavedToken(applicationContext)
+        if (saved.isNotBlank()) {
+            pushFcmTokenValueToWeb(saved)
+        }
+    }
+
+    private fun pushFcmTokenValueToWeb(token: String) {
+        if (!::webView.isInitialized || token.isBlank()) return
+        val safeToken = JSONObject.quote(token)
+        webView.evaluateJavascript(
+            "if(typeof window.__yaqeenRegisterFcmToken==='function'){window.__yaqeenRegisterFcmToken($safeToken);}",
             null,
         )
     }
@@ -741,7 +775,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        fun getAppVersionCode(): Int = 12
+        fun getAppVersionCode(): Int = 13
 
         @JavascriptInterface
         fun schedulePrayerAlarms(payloadJson: String) {
@@ -897,7 +931,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                             instanceFollowRedirects = true
                             connectTimeout = 12_000
                             readTimeout = 20_000
-                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.3.7")
+                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.3.8")
                         }
                         val code = conn.responseCode
                         if (code in 300..399 && redirects < 5) {

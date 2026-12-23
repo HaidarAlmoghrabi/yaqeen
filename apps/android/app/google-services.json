@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1086420479988",
+    "project_id": "yaqeen-ca188",
+    "storage_bucket": "yaqeen-ca188.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1086420479988:android:ee77987305e88f3570d3a1",
+        "android_client_info": {
+          "package_name": "app.yaqeen.islamic"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDxUROpP9rK9o3Ra3NiU7xc4LK9N1iJgFU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
