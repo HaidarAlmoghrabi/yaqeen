@@ -113,14 +113,14 @@ async function reverseGeocodeArabic(lat: number, lon: number): Promise<string | 
     let formatted = "";
     if (addr) {
       const parts: string[] = [];
-      const road = addr.road || addr.pedestrian || addr.residential || addr.footway;
-      const landmark = addr.amenity || addr.building || addr.shop || addr.mosque;
       const neighbourhood = addr.neighbourhood || addr.quarter || addr.suburb || addr.city_district;
       const city = addr.city || addr.town || addr.village || addr.county;
-      if (landmark) parts.push(landmark);
-      if (road && !parts.includes(road)) parts.push(road);
-      if (neighbourhood && !parts.includes(neighbourhood)) parts.push(neighbourhood);
+      const road = addr.road || addr.pedestrian || addr.residential || addr.footway;
+      const landmark = addr.amenity || addr.building || addr.shop || addr.mosque;
+      if (neighbourhood) parts.push(neighbourhood);
       if (city && !parts.includes(city)) parts.push(city);
+      if (road && !parts.includes(road)) parts.push(road);
+      if (landmark && !parts.includes(landmark)) parts.push(landmark);
       formatted = parts.join("، ");
     }
     if (!formatted && typeof data.display_name === "string") {
