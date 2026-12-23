@@ -186,19 +186,34 @@ export function RadialTasbihNav({
           aria-label={isArabic ? "اختصارات الذكر والمسبحة" : "Dhikr & Tasbih Shortcuts"}
         >
           <div className="fan-pivot-box">
-            {blades.map((b) => (
-              <button
-                key={b.id}
-                type="button"
-                className={`${b.className} ${open ? "is-open" : "is-closing"}`}
-                onClick={() => handleAction(b.onClick)}
-              >
-                <span className="fan-blade-content">
-                  <span className="radial-item-orb">{b.icon}</span>
-                  <strong>{b.label}</strong>
-                </span>
-              </button>
-            ))}
+            {/* Layer 1: Clipped wedge backgrounds only (no text inside clip-path) */}
+            <div className="fan-blades-layer" aria-hidden="true">
+              {blades.map((b) => (
+                <div
+                  key={`bg-${b.id}`}
+                  className={`${b.className} ${open ? "is-open" : "is-closing"}`}
+                />
+              ))}
+            </div>
+
+            {/* Layer 2: Unclipped interactive buttons traveling above the blades */}
+            <div className="fan-items-layer">
+              {blades.map((b, idx) => (
+                <div
+                  key={b.id}
+                  className={`fan-item-arm fan-item-arm-${idx + 1} ${open ? "is-open" : "is-closing"}`}
+                >
+                  <button
+                    type="button"
+                    className={`fan-item-btn fan-item-btn-${idx + 1}`}
+                    onClick={() => handleAction(b.onClick)}
+                  >
+                    <span className="radial-item-orb">{b.icon}</span>
+                    <strong>{b.label}</strong>
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
