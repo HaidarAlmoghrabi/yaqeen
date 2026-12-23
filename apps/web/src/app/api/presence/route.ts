@@ -340,6 +340,50 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Admin action: rename a user directly from the dashboard (preserves GPS/history/profile)
+  if (body.action === "rename") {
+    if (isRateLimited(ip)) {
+      return NextResponse.json({ error: "محاولات كثيرة، يرجى الانتظار 15 دقيقة" }, { status: 429 });
+    }
+    if (!verifyPasswordValue(body.password ?? "")) {
+      recordAuthFailure(ip);
+      return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
+    }
+    failedAuthMap.delete(ip);
+    const targetId = (body.id ?? "").trim();
+    const newFirst = (body.firstName ?? "").trim().slice(0, 60);
+    const newLast = (body.lastName ?? "").trim().slice(0, 40);
+    if (!targetId || !newFirst) {
+      return NextResponse.json({ error: "يرجى إدخال الاسم الأول" }, { status: 400 });
+    }
+    const currentMem = users.get(targetId);
+    const current =
+      currentMem ?? (isSupabaseConfigured() ? await dbGetPresenceUser(targetId) : null);
+    if (current) {
+      const updated: PresenceUser = {
+        ...current,
+        firstName: newFirst,
+        lastName: newLast,
+      };
+      users.set(targetId, updated);
+      void persistUsers(users);
+      if (isSupabaseConfigured()) {
+        await dbUpsertPresenceUser({ ...updated, hasGps: Boolean(updated.hasGps) });
+      }
+    }
+    const now = Date.now();
+    const dbItems = isSupabaseConfigured() ? await dbListPresenceUsers() : null;
+    const sourceList = dbItems ?? Array.from(users.values()).sort((a, b) => b.lastSeenAt - a.lastSeenAt);
+    const items = sourceList.map((u) => {
+      const status = computePresenceStatus(u.lastSeenAt, now);
+      return { ...u, status, online: status === "online" };
+    });
+    return NextResponse.json(
+      { ok: true, items, totalCount: items.length, serverTime: now },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   // Admin action: delete a user from the Syria live map
   if (body.action === "delete") {
     if (isRateLimited(ip)) {

@@ -391,6 +391,37 @@ export default function AdminAdsPage() {
     [password],
   );
 
+  const renameMapUser = useCallback(
+    async (id: string, firstName: string, lastName: string) => {
+      const trimmed = password.trim();
+      if (!trimmed || !id || !firstName.trim()) return;
+      setMapLoading(true);
+      try {
+        const res = await fetch("/api/presence", {
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "rename",
+            password: trimmed,
+            id,
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+          }),
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { items?: MapUserItem[]; serverTime?: number };
+        setMapUsers(data.items ?? []);
+        setMapServerTime(data.serverTime ?? Date.now());
+      } catch {
+        // Ignore network errors while renaming.
+      } finally {
+        setMapLoading(false);
+      }
+    },
+    [password],
+  );
+
   const deleteMapUser = useCallback(async (id: string) => {
     const trimmed = password.trim();
     if (!trimmed || !id) return;
@@ -1247,6 +1278,7 @@ export default function AdminAdsPage() {
                   loading={mapLoading}
                   onRefresh={() => void loadPresenceMap(password)}
                   onDeleteUser={(id) => void deleteMapUser(id)}
+                  onRenameUser={(id, firstName, lastName) => void renameMapUser(id, firstName, lastName)}
                   onLoadHistory={loadUserHistory}
                 />
               </section>

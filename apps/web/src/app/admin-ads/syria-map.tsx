@@ -225,6 +225,7 @@ export function SyriaLiveMap({
   serverTime,
   onRefresh,
   onDeleteUser,
+  onRenameUser,
   onLoadHistory,
   loading,
 }: {
@@ -232,9 +233,13 @@ export function SyriaLiveMap({
   serverTime: number;
   onRefresh: () => void;
   onDeleteUser: (id: string) => void;
+  onRenameUser?: (id: string, firstName: string, lastName: string) => void;
   onLoadHistory?: (id: string) => Promise<LocationHistoryPoint[]>;
   loading: boolean;
 }) {
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
+  const [editFirstName, setEditFirstName] = useState("");
+  const [editLastName, setEditLastName] = useState("");
   const [selectedZoneId, setSelectedZoneId] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -1723,6 +1728,58 @@ export function SyriaLiveMap({
                     </small>
                   </span>
                 </button>
+                {editingUserId === u.id ? (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, width: "100%", marginTop: 6 }}>
+                    <input
+                      type="text"
+                      value={editFirstName}
+                      onChange={(e) => setEditFirstName(e.target.value)}
+                      placeholder="الاسم الأول"
+                      style={{ flex: "1 1 110px", padding: "6px 9px", fontSize: 12.5 }}
+                    />
+                    <input
+                      type="text"
+                      value={editLastName}
+                      onChange={(e) => setEditLastName(e.target.value)}
+                      placeholder="الكنية"
+                      style={{ flex: "1 1 100px", padding: "6px 9px", fontSize: 12.5 }}
+                    />
+                    <button
+                      type="button"
+                      className="primary-button"
+                      style={{ padding: "6px 12px", fontSize: 12 }}
+                      disabled={loading || !editFirstName.trim()}
+                      onClick={() => {
+                        onRenameUser?.(u.id, editFirstName.trim(), editLastName.trim());
+                        setEditingUserId(null);
+                      }}
+                    >
+                      حفظ ✓
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      style={{ padding: "6px 10px", fontSize: 12 }}
+                      onClick={() => setEditingUserId(null)}
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                ) : null}
+                {onRenameUser && editingUserId !== u.id && (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    style={{ padding: "6px 10px", fontSize: 12, whiteSpace: "nowrap" }}
+                    onClick={() => {
+                      setEditingUserId(u.id);
+                      setEditFirstName(u.firstName);
+                      setEditLastName(u.lastName);
+                    }}
+                  >
+                    ✏️ تعديل
+                  </button>
+                )}
                 <button
                   type="button"
                   className="secondary-button"
