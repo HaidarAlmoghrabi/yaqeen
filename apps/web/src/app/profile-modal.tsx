@@ -125,40 +125,21 @@ export function ProfileModal({
           </p>
         </div>
 
-        {isEditing && existingProfile?.firstName?.trim() ? (
-          <div className="profile-modal-field">
-            <span>{isArabic ? "الاسم المسجّل (ثابت)" : "Registered Name (locked)"}</span>
-            <div
-              style={{
-                padding: "12px 14px",
-                borderRadius: 12,
-                border: "1px solid var(--border)",
-                background: "var(--surface2)",
-                color: "var(--heading)",
-                fontWeight: 700,
-                fontSize: 15,
-              }}
-            >
-              🔒 {`${existingProfile.firstName} ${existingProfile.lastName}`.trim()}
-            </div>
-          </div>
-        ) : (
-          <label className="profile-modal-field">
-            <span>{isArabic ? "الاسم الكامل *" : "Full Name *"}</span>
-            <input
-              type="text"
-              autoComplete="name"
-              enterKeyHint="next"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={isArabic ? "اكتب اسمك الكامل" : "Enter your full name"}
-              maxLength={60}
-              autoFocus
-              required
-              style={{ minHeight: 46, padding: "12px 14px" }}
-            />
-          </label>
-        )}
+        <label className="profile-modal-field">
+          <span>{isArabic ? "الاسم الكامل *" : "Full Name *"}</span>
+          <input
+            type="text"
+            autoComplete="name"
+            enterKeyHint="next"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={isArabic ? "اكتب اسمك الكامل" : "Enter your full name"}
+            maxLength={60}
+            autoFocus={!isEditing}
+            required
+            style={{ minHeight: 46, padding: "12px 14px" }}
+          />
+        </label>
 
         <div className="profile-modal-field">
           <span>{isArabic ? "الجنس" : "Gender"}</span>

@@ -555,14 +555,13 @@ export default function YaqeenHome() {
 
   const handleSaveProfile = useCallback((profile: UserProfile) => {
     setUserProfile((existing) => {
-      // Always keep the user's original ID & name locked once registered;
-      // only merge optional gift-draw fields (phone, gender, ageGroup).
+      // Preserve original ID & zoneId so the user's map location stays intact without duplicates
       const next: UserProfile =
-        existing && existing.id && existing.firstName?.trim()
+        existing && existing.id
           ? {
               id: existing.id,
-              firstName: existing.firstName,
-              lastName: existing.lastName,
+              firstName: profile.firstName.trim() || existing.firstName,
+              lastName: profile.lastName,
               zoneId: existing.zoneId,
               ...(profile.phone || existing.phone ? { phone: profile.phone || existing.phone } : {}),
               ...(profile.gender || existing.gender ? { gender: profile.gender || existing.gender } : {}),
