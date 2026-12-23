@@ -528,42 +528,61 @@ export default function YaqeenHome() {
     readNativeCoords();
     sendHeartbeat(true);
 
-    let watchId: number | null = null;
-    if ("geolocation" in navigator) {
-      // Try a fast network/cached fix first indoors if we have no coordinates yet
-      if (!cachedCoords) {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            if (saveCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, pos.timestamp)) {
-              sendHeartbeat(true);
-            }
-          },
-          () => {},
-          { enableHighAccuracy: false, maximumAge: 120_000, timeout: 8_000 },
-        );
-      }
+    // Battery-smart one-shot GPS fix: turns GPS radio OFF immediately after lock
+    // instead of draining the battery with a continuous watchPosition listener.
+    let lastGpsFixMs = 0;
+    const requestOneShotGps = (force = false) => {
+      if (disposed || !("geolocation" in navigator)) return;
+      if (document.visibilityState === "hidden") return;
+      const now = Date.now();
+      if (!force && now - lastGpsFixMs < 5 * 60_000) return;
+      lastGpsFixMs = now;
 
-      watchId = navigator.geolocation.watchPosition(
+      navigator.geolocation.getCurrentPosition(
         (pos) => {
           if (saveCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, pos.timestamp)) {
-            sendHeartbeat(false);
+            sendHeartbeat(true);
           }
         },
-        () => {},
-        { enableHighAccuracy: true, maximumAge: 30_000, timeout: 20_000 },
+        () => {
+          // Fast low-power network fallback indoors if high-accuracy GPS times out
+          if (!cachedCoords) {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                if (saveCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, pos.timestamp)) {
+                  sendHeartbeat(true);
+                }
+              },
+              () => {},
+              { enableHighAccuracy: false, maximumAge: 180_000, timeout: 8_000 },
+            );
+          }
+        },
+        { enableHighAccuracy: true, maximumAge: 60_000, timeout: 12_000 },
       );
-    }
+    };
 
+    requestOneShotGps(true);
+
+    // Only send lightweight cached-coord heartbeat while app is visible (every 90s)
     const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
       sendHeartbeat(true);
-    }, 60_000);
+    }, 90_000);
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        readNativeCoords();
+        sendHeartbeat(true);
+        requestOneShotGps(false);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       disposed = true;
       window.clearInterval(timer);
-      if (watchId !== null && "geolocation" in navigator) {
-        navigator.geolocation.clearWatch(watchId);
-      }
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [userProfile]);
 
