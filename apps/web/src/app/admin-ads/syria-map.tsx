@@ -243,6 +243,7 @@ export function SyriaLiveMap({
   const [historyLoading, setHistoryLoading] = useState(false);
   const [selectedPointIdx, setSelectedPointIdx] = useState<number | null>(null);
   const [historyTab, setHistoryTab] = useState<"timeline" | "profile">("timeline");
+  const [timelineLimit, setTimelineLimit] = useState<number>(10);
   const [isWalking, setIsWalking] = useState(false);
   const [walkProgressText, setWalkProgressText] = useState("");
   const [tileMode, setTileMode] = useState<TileMode>("hybrid");
@@ -498,6 +499,7 @@ export function SyriaLiveMap({
     setHistoryUserId(u.id);
     setSelectedPointIdx(0);
     setHistoryTab("timeline");
+    setTimelineLimit(10);
     setIsWalking(false);
     setWalkProgressText("");
     setHistoryLoading(true);
@@ -574,10 +576,10 @@ export function SyriaLiveMap({
     const isFemale = user?.gender === "female";
     const avatarEmoji = isFemale ? "🚶‍♀️" : "🚶‍♂️";
     const ringColor = isFemale ? "#E2C275" : "#3CD89C";
-    const chrono = [...historyPoints].reverse(); // oldest -> newest
+    const chrono = [...historyPoints].reverse(); // oldest (#1) -> newest (#N)
     const segments = chrono.length - 1;
-    const msPerSegment = 2400;
-    const totalDurationMs = Math.max(2400, segments * msPerSegment);
+    // Fast, smooth, ordered traversal capped to max 8s total even on long routes
+    const totalDurationMs = Math.min(8_000, Math.max(1_400, segments * 750));
 
     const walkerIcon = L.divIcon({
       className: "osm-pin-wrapper",
@@ -1394,137 +1396,181 @@ export function SyriaLiveMap({
               </p>
             ) : (
               <div style={{ display: "grid", gap: 10 }}>
-                {historyPoints.map((p, idx) => {
-                  const orderNum = historyPoints.length - idx;
-                  const isLatest = idx === 0;
-                  const isFocused = selectedPointIdx === idx;
-                  const hasNext = idx < historyPoints.length - 1;
-                  return (
-                    <div
-                      key={`${p.id ?? p.recordedAt}-${idx}`}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "34px 1fr auto",
-                        gap: 10,
-                        alignItems: "stretch",
-                      }}
-                    >
-                      {/* Numbered Node + Connecting Vertical Line */}
-                      <div
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "center",
-                        }}
-                      >
-                        <span
-                          style={{
-                            width: 30,
-                            height: 30,
-                            borderRadius: 99,
-                            background: isLatest
-                              ? "linear-gradient(135deg, #3CD89C 0%, #059669 100%)"
-                              : "linear-gradient(135deg, #E7C97E 0%, #b88920 100%)",
-                            color: isLatest ? "#061A15" : "#121008",
-                            fontWeight: 800,
-                            fontSize: 12.5,
-                            display: "grid",
-                            placeItems: "center",
-                            flexShrink: 0,
-                            boxShadow: isFocused
-                              ? "0 0 0 3px rgba(226, 194, 117, 0.45)"
-                              : undefined,
-                          }}
+                {/* Compact filter bar so long histories never push down the users list */}
+                {historyPoints.length > 10 && (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 8,
+                    }}
+                  >
+                    <small className="muted" style={{ fontSize: 12 }}>
+                      عرض {Math.min(timelineLimit, historyPoints.length)} من {historyPoints.length} نقطة
+                    </small>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      {[
+                        { label: "أحدث 10", value: 10 },
+                        { label: "أحدث 25", value: 25 },
+                        { label: `الكل (${historyPoints.length})`, value: historyPoints.length },
+                      ].map((opt) => (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          className={timelineLimit === opt.value ? "primary-button" : "secondary-button"}
+                          onClick={() => setTimelineLimit(opt.value)}
+                          style={{ padding: "4px 10px", fontSize: 11.5 }}
                         >
-                          {orderNum}
-                        </span>
-                        {hasNext && (
-                          <span
-                            aria-hidden="true"
-                            style={{
-                              flex: 1,
-                              width: 2,
-                              marginTop: 4,
-                              borderRadius: 99,
-                              background:
-                                "repeating-linear-gradient(to bottom, var(--gold-soft) 0 5px, transparent 5px 9px)",
-                            }}
-                          />
-                        )}
-                      </div>
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-                      {/* Point Card */}
-                      <button
-                        type="button"
-                        onClick={() => handleFocusHistoryPoint(idx, p)}
+                <div
+                  style={{
+                    display: "grid",
+                    gap: 10,
+                    maxHeight: 320,
+                    overflowY: "auto",
+                    paddingInlineEnd: 4,
+                  }}
+                >
+                  {historyPoints.slice(0, timelineLimit).map((p, idx) => {
+                    const orderNum = historyPoints.length - idx;
+                    const isLatest = idx === 0;
+                    const isFocused = selectedPointIdx === idx;
+                    const hasNext = idx < Math.min(timelineLimit, historyPoints.length) - 1;
+                    return (
+                      <div
+                        key={`${p.id ?? p.recordedAt}-${idx}`}
                         style={{
-                          textAlign: "right",
-                          padding: "11px 13px",
-                          borderRadius: 14,
-                          border: isFocused
-                            ? "1.5px solid var(--gold)"
-                            : "1px solid var(--border)",
-                          background: isFocused ? "var(--gold-bg)" : "var(--surface2)",
-                          color: "var(--text)",
                           display: "grid",
-                          gap: 3,
+                          gridTemplateColumns: "34px 1fr auto",
+                          gap: 10,
+                          alignItems: "stretch",
                         }}
                       >
+                        {/* Numbered Node + Connecting Vertical Line */}
                         <div
                           style={{
                             display: "flex",
-                            flexWrap: "wrap",
+                            flexDirection: "column",
                             alignItems: "center",
-                            gap: 6,
                           }}
                         >
-                          <strong style={{ color: "var(--heading)", fontSize: 13.5 }}>
-                            {extractNeighborhood(p.address, p.zoneNameAr)}
-                          </strong>
                           <span
                             style={{
-                              padding: "1px 7px",
+                              width: 30,
+                              height: 30,
                               borderRadius: 99,
-                              fontSize: 10.5,
-                              fontWeight: 700,
                               background: isLatest
-                                ? "rgba(60, 216, 156, 0.18)"
-                                : "var(--badge-bg)",
-                              color: isLatest ? "var(--green)" : "var(--gold)",
+                                ? "linear-gradient(135deg, #3CD89C 0%, #059669 100%)"
+                                : "linear-gradient(135deg, #E7C97E 0%, #b88920 100%)",
+                              color: isLatest ? "#061A15" : "#121008",
+                              fontWeight: 800,
+                              fontSize: 12.5,
+                              display: "grid",
+                              placeItems: "center",
+                              flexShrink: 0,
+                              boxShadow: isFocused
+                                ? "0 0 0 3px rgba(226, 194, 117, 0.45)"
+                                : undefined,
                             }}
                           >
-                            {isLatest ? "آخر موقع" : `نقطة #${orderNum}`}
+                            {orderNum}
                           </span>
+                          {hasNext && (
+                            <span
+                              aria-hidden="true"
+                              style={{
+                                flex: 1,
+                                width: 2,
+                                marginTop: 4,
+                                borderRadius: 99,
+                                background:
+                                  "repeating-linear-gradient(to bottom, var(--gold-soft) 0 5px, transparent 5px 9px)",
+                              }}
+                            />
+                          )}
                         </div>
-                        {p.address && (
-                          <small style={{ color: "var(--gold)", fontSize: 12, lineHeight: 1.45 }}>
-                            🏠 {p.address}
-                          </small>
-                        )}
-                        <small className="muted" style={{ fontSize: 11.5 }}>
-                          🕒 {formatExactTime(p.recordedAt)} • {p.zoneNameAr} •{" "}
-                          {p.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة"}
-                        </small>
-                      </button>
 
-                      {/* Direct Google Maps Link */}
-                      <a
-                        href={`https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="syria-gmaps-link"
-                        style={{
-                          alignSelf: "center",
-                          whiteSpace: "nowrap",
-                          padding: "8px 10px",
-                          fontSize: 11.5,
-                        }}
-                      >
-                        خرائط ↗
-                      </a>
-                    </div>
-                  );
-                })}
+                        {/* Point Card */}
+                        <button
+                          type="button"
+                          onClick={() => handleFocusHistoryPoint(idx, p)}
+                          style={{
+                            textAlign: "right",
+                            padding: "11px 13px",
+                            borderRadius: 14,
+                            border: isFocused
+                              ? "1.5px solid var(--gold)"
+                              : "1px solid var(--border)",
+                            background: isFocused ? "var(--gold-bg)" : "var(--surface2)",
+                            color: "var(--text)",
+                            display: "grid",
+                            gap: 3,
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              flexWrap: "wrap",
+                              alignItems: "center",
+                              gap: 6,
+                            }}
+                          >
+                            <strong style={{ color: "var(--heading)", fontSize: 13.5 }}>
+                              {extractNeighborhood(p.address, p.zoneNameAr)}
+                            </strong>
+                            <span
+                              style={{
+                                padding: "1px 7px",
+                                borderRadius: 99,
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                background: isLatest
+                                  ? "rgba(60, 216, 156, 0.18)"
+                                  : "var(--badge-bg)",
+                                color: isLatest ? "var(--green)" : "var(--gold)",
+                              }}
+                            >
+                              {isLatest ? "آخر موقع" : `نقطة #${orderNum}`}
+                            </span>
+                          </div>
+                          {p.address && (
+                            <small style={{ color: "var(--gold)", fontSize: 12, lineHeight: 1.45 }}>
+                              🏠 {p.address}
+                            </small>
+                          )}
+                          <small className="muted" style={{ fontSize: 11.5 }}>
+                            🕒 {formatExactTime(p.recordedAt)} • {p.zoneNameAr} •{" "}
+                            {p.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة"}
+                          </small>
+                        </button>
+
+                        {/* Direct Google Maps Link */}
+                        <a
+                          href={`https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="syria-gmaps-link"
+                          style={{
+                            alignSelf: "center",
+                            whiteSpace: "nowrap",
+                            padding: "8px 10px",
+                            fontSize: 11.5,
+                          }}
+                        >
+                          خرائط ↗
+                        </a>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )
           ) : (
