@@ -6,7 +6,11 @@ import Link from "next/link";
 import type { AnnouncementItem } from "../lib/announcements";
 import { useThemeMode } from "../lib/use-theme-mode";
 import { ThemeToggleButton } from "../theme-toggle";
-import { SyriaLiveMap, type MapUserItem } from "./syria-map";
+import {
+  SyriaLiveMap,
+  type LocationHistoryPoint,
+  type MapUserItem,
+} from "./syria-map";
 
 const PASS_STORAGE_KEY = "yaqeen:ads-admin-pass";
 
@@ -85,6 +89,27 @@ export default function AdminAdsPage() {
       setMapLoading(false);
     }
   }, []);
+
+  const loadUserHistory = useCallback(
+    async (id: string): Promise<LocationHistoryPoint[]> => {
+      const trimmed = password.trim();
+      if (!trimmed || !id) return [];
+      try {
+        const res = await fetch("/api/presence", {
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "history", password: trimmed, id }),
+        });
+        if (!res.ok) return [];
+        const data = (await res.json()) as { items?: LocationHistoryPoint[] };
+        return data.items ?? [];
+      } catch {
+        return [];
+      }
+    },
+    [password],
+  );
 
   const deleteMapUser = useCallback(async (id: string) => {
     const trimmed = password.trim();
@@ -362,6 +387,7 @@ export default function AdminAdsPage() {
                   loading={mapLoading}
                   onRefresh={() => void loadPresenceMap(password)}
                   onDeleteUser={(id) => void deleteMapUser(id)}
+                  onLoadHistory={loadUserHistory}
                 />
               </section>
             ) : (

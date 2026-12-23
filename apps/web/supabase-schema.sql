@@ -46,3 +46,24 @@ grant usage on schema public to service_role;
 grant select, insert, update, delete on table public.presence_users to service_role;
 grant select, insert, update, delete on table public.announcements to service_role;
 
+-- Per-user location history (every app open / significant move becomes a point on the map)
+create table if not exists public.user_location_history (
+  id bigserial primary key,
+  user_id text not null,
+  first_name text not null default '',
+  zone_name_ar text not null default '',
+  lat double precision not null,
+  lon double precision not null,
+  has_gps boolean not null default false,
+  address text,
+  recorded_at bigint not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_user_location_history_user_time
+  on public.user_location_history (user_id, recorded_at desc);
+
+alter table public.user_location_history enable row level security;
+grant select, insert, update, delete on table public.user_location_history to service_role;
+grant usage, select on sequence public.user_location_history_id_seq to service_role;
+

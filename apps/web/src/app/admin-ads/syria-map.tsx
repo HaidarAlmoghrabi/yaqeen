@@ -5,6 +5,18 @@ import type * as LeafletTypes from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { SYRIA_ZONES } from "../lib/syria-zones";
 
+export type LocationHistoryPoint = {
+  id?: number;
+  userId: string;
+  firstName: string;
+  zoneNameAr: string;
+  lat: number;
+  lon: number;
+  hasGps: boolean;
+  address?: string;
+  recordedAt: number;
+};
+
 export type MapUserItem = {
   id: string;
   firstName: string;
@@ -158,17 +170,23 @@ export function SyriaLiveMap({
   serverTime,
   onRefresh,
   onDeleteUser,
+  onLoadHistory,
   loading,
 }: {
   users: MapUserItem[];
   serverTime: number;
   onRefresh: () => void;
   onDeleteUser: (id: string) => void;
+  onLoadHistory?: (id: string) => Promise<LocationHistoryPoint[]>;
   loading: boolean;
 }) {
   const [selectedZoneId, setSelectedZoneId] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [historyUserId, setHistoryUserId] = useState<string | null>(null);
+  const [historyPoints, setHistoryPoints] = useState<LocationHistoryPoint[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [selectedPointIdx, setSelectedPointIdx] = useState<number | null>(null);
   const [tileMode, setTileMode] = useState<TileMode>("hybrid");
   const mapElRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletTypes.Map | null>(null);
@@ -177,6 +195,7 @@ export function SyriaLiveMap({
   const overlayLayerRef = useRef<LeafletTypes.TileLayer | null>(null);
   const markersLayerRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const markerMapRef = useRef<Map<string, LeafletTypes.Marker>>(new Map());
+  const historyMarkerMapRef = useRef<Map<number, LeafletTypes.Marker>>(new Map());
 
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -280,13 +299,93 @@ export function SyriaLiveMap({
     }
   }, [tileMode]);
 
-  // Render exact user pins
+  // Render either ALL users (one latest pin each) OR a single user's multi-location history + polyline
   useEffect(() => {
     const L = leafletRef.current;
     const layer = markersLayerRef.current;
-    if (!L || !layer) return;
+    const map = mapRef.current;
+    if (!L || !layer || !map) return;
 
     layer.clearLayers();
+    historyMarkerMapRef.current = new Map();
+
+    // --- Single User History Mode ---
+    if (historyUserId) {
+      const targetUser = users.find((u) => u.id === historyUserId);
+      const pts = historyPoints;
+      if (pts.length === 0) return;
+
+      // Draw dashed gold polyline in chronological order (oldest -> newest)
+      const chronological = [...pts].reverse();
+      if (chronological.length >= 2) {
+        L.polyline(
+          chronological.map((p) => [p.lat, p.lon] as [number, number]),
+          {
+            color: "#E2C275",
+            weight: 3.5,
+            opacity: 0.9,
+            dashArray: "8 6",
+          },
+        ).addTo(layer);
+      }
+
+      const hMap = new Map<number, LeafletTypes.Marker>();
+      const latLngs: [number, number][] = [];
+      pts.forEach((p, idx) => {
+        // idx === 0 is newest; display #N down to #1 so #1 is the first recorded location
+        const orderNum = pts.length - idx;
+        const isLatest = idx === 0;
+        const isFocused = selectedPointIdx === idx;
+        const bg = isLatest ? "#059669" : "#b88920";
+        const border = isFocused ? "#fef08a" : "#ffffff";
+        const size = isLatest || isFocused ? 30 : 25;
+
+        const icon = L.divIcon({
+          className: "osm-pin-wrapper",
+          html: `<div style="width:${size}px;height:${size}px;border-radius:999px;background:${bg};border:2.5px solid ${border};color:#ffffff;font-family:Cairo,sans-serif;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,0.45);">${orderNum}</div>`,
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2],
+        });
+
+        const safeName = escapeHtml(
+          targetUser ? `${targetUser.firstName} ${targetUser.lastName}`.trim() : p.firstName,
+        );
+        const safeZone = escapeHtml(p.zoneNameAr || targetUser?.zoneNameAr || "");
+        const safeAddr = p.address ? escapeHtml(p.address) : "";
+        const exactTime = formatExactTime(p.recordedAt);
+        const gpsLabel = p.hasGps ? "📍 موقع GPS دقيق" : "🏙️ موقع تقريبي (مركز المحافظة)";
+        const gmapsUrl = `https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;
+
+        const marker = L.marker([p.lat, p.lon], { icon })
+          .bindPopup(
+            `<div dir="rtl" style="font-family:Cairo,sans-serif;text-align:right;min-width:190px;">
+              <strong style="font-size:14px;color:#0f172a;display:block;">${safeName} — نقطة #${orderNum} ${isLatest ? "(الأحدث)" : ""}</strong>
+              <span style="font-size:11.5px;color:#475569;display:block;">${safeZone} • ${gpsLabel}</span>
+              ${safeAddr ? `<span style="font-size:12px;color:#0f5132;font-weight:700;display:block;margin-top:4px;">🏠 ${safeAddr}</span>` : ""}
+              ${exactTime ? `<span style="font-size:11px;color:#64748b;display:block;margin-top:3px;">🕒 ${exactTime}</span>` : ""}
+              <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;padding:4px 8px;border-radius:6px;background:#0d5b46;color:#ffffff;font-size:11px;font-weight:700;text-decoration:none;">
+                فتح في خرائط جوجل ↗
+              </a>
+            </div>`,
+          )
+          .on("click", () => {
+            setSelectedPointIdx(idx);
+          });
+        marker.addTo(layer);
+        hMap.set(idx, marker);
+        latLngs.push([p.lat, p.lon]);
+      });
+
+      historyMarkerMapRef.current = hMap;
+      if (latLngs.length === 1) {
+        map.flyTo(latLngs[0], 16, { duration: 0.6 });
+      } else if (latLngs.length > 1) {
+        map.fitBounds(L.latLngBounds(latLngs), { padding: [44, 44], maxZoom: 17 });
+      }
+      return;
+    }
+
+    // --- All Users Mode (Single latest pin per user) ---
     const nextMap = new Map<string, LeafletTypes.Marker>();
     for (const u of filteredUsers) {
       const pos = exactCoords.get(u.id) ?? { lat: u.lat, lon: u.lon };
@@ -304,6 +403,7 @@ export function SyriaLiveMap({
 
       const fullName = escapeHtml(`${u.firstName} ${u.lastName}`.trim());
       const zoneName = escapeHtml(u.zoneNameAr);
+      const safeAddr = u.address ? escapeHtml(u.address) : "";
       const statusText = statusMeta.label;
       const exactTime = formatExactTime(u.lastSeenAt);
       const gpsLabel = u.hasGps ? "📍 موقع GPS دقيق" : "🏙️ موقع تقريبي (مركز المحافظة)";
@@ -314,6 +414,7 @@ export function SyriaLiveMap({
           `<div dir="rtl" style="font-family:Cairo,sans-serif;text-align:right;min-width:170px;">
             <strong style="font-size:14px;color:#0f172a;display:block;">${fullName}</strong>
             <span style="font-size:12px;color:#475569;display:block;">${zoneName}</span>
+            ${safeAddr ? `<span style="font-size:11.5px;color:#0f5132;font-weight:700;display:block;margin-top:2px;">🏠 ${safeAddr}</span>` : ""}
             <span style="font-size:11px;color:${u.hasGps ? "#059669" : "#64748b"};display:block;margin-top:2px;">${gpsLabel}</span>
             <span style="font-size:11.5px;font-weight:700;color:${statusMeta.color};display:block;margin-top:3px;">${statusText}</span>
             ${exactTime ? `<span style="font-size:11px;color:#64748b;display:block;margin-top:2px;">آخر تحديث: ${exactTime}</span>` : ""}
@@ -330,7 +431,57 @@ export function SyriaLiveMap({
       nextMap.set(u.id, marker);
     }
     markerMapRef.current = nextMap;
-  }, [filteredUsers, exactCoords, selectedUserId, serverTime]);
+  }, [filteredUsers, exactCoords, selectedUserId, serverTime, historyUserId, historyPoints, selectedPointIdx, users]);
+
+  async function handleOpenUserHistory(u: MapUserItem) {
+    setSelectedUserId(u.id);
+    setHistoryUserId(u.id);
+    setSelectedPointIdx(0);
+    setHistoryLoading(true);
+    try {
+      const loaded = onLoadHistory ? await onLoadHistory(u.id) : [];
+      if (loaded.length > 0) {
+        setHistoryPoints(loaded);
+      } else {
+        setHistoryPoints([
+          {
+            userId: u.id,
+            firstName: u.firstName,
+            zoneNameAr: u.zoneNameAr,
+            lat: u.lat,
+            lon: u.lon,
+            hasGps: Boolean(u.hasGps),
+            ...(u.address ? { address: u.address } : {}),
+            recordedAt: u.lastSeenAt,
+          },
+        ]);
+      }
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  function handleCloseUserHistory() {
+    setHistoryUserId(null);
+    setHistoryPoints([]);
+    setSelectedPointIdx(null);
+    const map = mapRef.current;
+    if (map) {
+      map.flyTo([34.85, 38.65], 6, { duration: 0.6 });
+    }
+  }
+
+  function handleFocusHistoryPoint(idx: number, p: LocationHistoryPoint) {
+    setSelectedPointIdx(idx);
+    const map = mapRef.current;
+    const marker = historyMarkerMapRef.current.get(idx);
+    if (map) {
+      map.flyTo([p.lat, p.lon], 17, { duration: 0.6 });
+      if (marker) {
+        window.setTimeout(() => marker.openPopup(), 320);
+      }
+    }
+  }
 
   function handleSelectZone(zoneId: string) {
     setSelectedZoneId(zoneId);
@@ -663,10 +814,45 @@ export function SyriaLiveMap({
       </div>
 
       {/* Interactive Realistic Map (Syria bounded, exact GPS, Google Maps link) */}
+      {historyUserId && (
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            padding: "11px 14px",
+            borderRadius: 14,
+            border: "1.5px solid var(--gold)",
+            background: "var(--gold-bg)",
+          }}
+        >
+          <div>
+            <strong style={{ color: "var(--gold)", fontSize: 14 }}>
+              📍 كل مواقع:{" "}
+              {users.find((u) => u.id === historyUserId)?.firstName ?? "المستخدم"}{" "}
+              ({historyLoading ? "جارٍ التحميل…" : `${historyPoints.length} نقطة`})
+            </strong>
+            <small className="muted" style={{ display: "block", fontSize: 11.5 }}>
+              الأخضر = آخر موقع • الذهبي = المواقع السابقة مرتبطة بخط زمني
+            </small>
+          </div>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={handleCloseUserHistory}
+            style={{ padding: "7px 12px", fontSize: 12.5, fontWeight: 700 }}
+          >
+            ← عرض كل الأشخاص
+          </button>
+        </div>
+      )}
+
       <div className="syria-osm-frame">
         <div ref={mapElRef} className="syria-leaflet-container" aria-label="خريطة سوريا الواقعية" />
 
-        {selectedUser && (
+        {selectedUser && !historyUserId && (
           <div className="syria-selected-card" role="status">
             <div>
               <strong>{`${selectedUser.firstName} ${selectedUser.lastName}`.trim()}</strong>
@@ -690,13 +876,26 @@ export function SyriaLiveMap({
                 </small>
               )}
               <div className="syria-selected-actions">
+                <button
+                  type="button"
+                  className="syria-gmaps-link"
+                  style={{
+                    background: "linear-gradient(135deg, #E7C97E 0%, #C69E3B 100%)",
+                    color: "#121008",
+                    border: 0,
+                    cursor: "pointer",
+                  }}
+                  onClick={() => void handleOpenUserHistory(selectedUser)}
+                >
+                  📍 عرض كل مواقعه
+                </button>
                 <a
                   href={`https://www.google.com/maps?q=${selectedUser.lat.toFixed(6)},${selectedUser.lon.toFixed(6)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="syria-gmaps-link"
                 >
-                  فتح في خرائط جوجل ↗
+                  خرائط جوجل ↗
                 </a>
                 <button
                   type="button"
@@ -717,6 +916,81 @@ export function SyriaLiveMap({
           </div>
         )}
       </div>
+
+      {/* Selected User Location History Timeline */}
+      {historyUserId && (
+        <div className="syria-users-list">
+          <div className="syria-users-header">
+            <h3>
+              🕒 سجل نقاط ومواقع:{" "}
+              {users.find((u) => u.id === historyUserId)?.firstName ?? "المستخدم"} (
+              {historyPoints.length})
+            </h3>
+          </div>
+          {historyLoading ? (
+            <p className="muted">جارٍ تحميل سجل المواقع…</p>
+          ) : historyPoints.length === 0 ? (
+            <p className="muted">لا توجد نقاط مسجلة بعد.</p>
+          ) : (
+            historyPoints.map((p, idx) => {
+              const orderNum = historyPoints.length - idx;
+              const isLatest = idx === 0;
+              return (
+                <div
+                  key={`${p.id ?? p.recordedAt}-${idx}`}
+                  className={`syria-user-row ${selectedPointIdx === idx ? "selected" : ""}`}
+                >
+                  <button
+                    type="button"
+                    className="syria-user-row-main"
+                    onClick={() => handleFocusHistoryPoint(idx, p)}
+                  >
+                    <span
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 99,
+                        background: isLatest ? "#059669" : "#b88920",
+                        color: "#fff",
+                        fontWeight: 800,
+                        fontSize: 12,
+                        display: "grid",
+                        placeItems: "center",
+                        flexShrink: 0,
+                      }}
+                    >
+                      {orderNum}
+                    </span>
+                    <div className="syria-user-info">
+                      <strong>
+                        نقطة #{orderNum} {isLatest ? "• آخر موقع" : ""} — {p.zoneNameAr}
+                      </strong>
+                      <small>
+                        {p.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة"} •{" "}
+                        {formatExactTime(p.recordedAt)}
+                      </small>
+                      {p.address && (
+                        <small style={{ color: "var(--gold)", display: "block", marginTop: 2 }}>
+                          🏠 {p.address}
+                        </small>
+                      )}
+                    </div>
+                  </button>
+                  <a
+                    href={`https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="syria-gmaps-link"
+                    style={{ alignSelf: "center", whiteSpace: "nowrap" }}
+                  >
+                    خرائط جوجل ↗
+                  </a>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
 
       {/* Users Directory List + Name Search */}
       <div className="syria-users-list">
@@ -777,12 +1051,21 @@ export function SyriaLiveMap({
                 </button>
                 <button
                   type="button"
+                  className="secondary-button"
+                  style={{ padding: "6px 10px", fontSize: 12, whiteSpace: "nowrap" }}
+                  onClick={() => void handleOpenUserHistory(u)}
+                >
+                  📍 مواقعه
+                </button>
+                <button
+                  type="button"
                   className="syria-delete-btn"
                   disabled={loading}
                   aria-label={`حذف ${u.firstName}`}
                   onClick={() => {
                     onDeleteUser(u.id);
                     if (selectedUserId === u.id) setSelectedUserId(null);
+                    if (historyUserId === u.id) handleCloseUserHistory();
                   }}
                 >
                   حذف

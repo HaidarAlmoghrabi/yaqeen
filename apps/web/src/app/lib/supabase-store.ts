@@ -267,3 +267,98 @@ export async function dbDeleteAnnouncement(id: string): Promise<boolean> {
   );
   return res.ok;
 }
+
+export type StoredLocationHistoryPoint = {
+  id?: number;
+  userId: string;
+  firstName: string;
+  zoneNameAr: string;
+  lat: number;
+  lon: number;
+  hasGps: boolean;
+  address?: string;
+  recordedAt: number;
+};
+
+export async function dbInsertLocationHistory(
+  point: StoredLocationHistoryPoint,
+): Promise<boolean> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return false;
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/user_location_history`, {
+      method: "POST",
+      headers: buildHeaders(cfg.key, { Prefer: "return=minimal" }),
+      body: JSON.stringify({
+        user_id: point.userId,
+        first_name: point.firstName,
+        zone_name_ar: point.zoneNameAr,
+        lat: point.lat,
+        lon: point.lon,
+        has_gps: point.hasGps,
+        address: point.address ?? null,
+        recorded_at: point.recordedAt,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function dbListUserLocationHistory(
+  userId: string,
+  limit = 150,
+): Promise<StoredLocationHistoryPoint[] | null> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return null;
+  try {
+    const safeLimit = Math.max(1, Math.min(300, Math.round(limit)));
+    const res = await fetch(
+      `${cfg.url}/rest/v1/user_location_history?user_id=eq.${encodeURIComponent(userId)}&select=*&order=recorded_at.desc&limit=${safeLimit}`,
+      { headers: buildHeaders(cfg.key), cache: "no-store" },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as {
+      id?: number;
+      user_id: string;
+      first_name: string;
+      zone_name_ar: string;
+      lat: number;
+      lon: number;
+      has_gps: boolean;
+      address?: string | null;
+      recorded_at: number;
+    }[];
+    return rows.map((r) => ({
+      ...(typeof r.id === "number" ? { id: r.id } : {}),
+      userId: r.user_id,
+      firstName: r.first_name ?? "",
+      zoneNameAr: r.zone_name_ar ?? "",
+      lat: Number(r.lat),
+      lon: Number(r.lon),
+      hasGps: Boolean(r.has_gps),
+      ...(r.address ? { address: r.address } : {}),
+      recordedAt: Number(r.recorded_at),
+    }));
+  } catch {
+    return null;
+  }
+}
+
+export async function dbDeleteUserLocationHistory(userId: string): Promise<boolean> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return false;
+  try {
+    const res = await fetch(
+      `${cfg.url}/rest/v1/user_location_history?user_id=eq.${encodeURIComponent(userId)}`,
+      {
+        method: "DELETE",
+        headers: buildHeaders(cfg.key, { Prefer: "return=minimal" }),
+      },
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

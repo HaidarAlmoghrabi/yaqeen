@@ -5,11 +5,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SYRIA_ZONES, getSyriaZoneById, isInsideSyriaBounds } from "../../lib/syria-zones";
 import {
   dbDeletePresenceUser,
+  dbDeleteUserLocationHistory,
   dbGetPresenceUser,
+  dbInsertLocationHistory,
   dbListPresenceUsers,
+  dbListUserLocationHistory,
   dbUpsertPresenceUser,
   getLastSupabaseError,
   isSupabaseConfigured,
+  type StoredLocationHistoryPoint,
   type UserAgeGroup,
   type UserGender,
 } from "../../lib/supabase-store";
@@ -75,6 +79,16 @@ function recordAuthFailure(ip: string): void {
 }
 
 let memoryCache: Map<string, PresenceUser> | null = null;
+const memoryHistoryCache = new Map<string, StoredLocationHistoryPoint[]>();
+const HISTORY_MAX_PER_USER = 120;
+const HISTORY_MIN_TIME_GAP_MS = 15 * 60_000; // record again if >= 15 mins passed (new session/open)
+const HISTORY_MIN_MOVE_METERS = 50; // or moved >= 50m
+
+function approxDistanceMeters(aLat: number, aLon: number, bLat: number, bLon: number): number {
+  const dLat = (bLat - aLat) * 111_320;
+  const dLon = (bLon - aLon) * 111_320 * Math.cos((aLat * Math.PI) / 180);
+  return Math.hypot(dLat, dLon);
+}
 
 function getAdminSecret(): string {
   return (process.env.ADMIN_ADS_PASSWORD ?? "yaqeen2026").trim();
@@ -207,6 +221,54 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Admin action: fetch full location history for a single user
+  if (body.action === "history") {
+    if (isRateLimited(ip)) {
+      return NextResponse.json({ error: "محاولات كثيرة، يرجى الانتظار 15 دقيقة" }, { status: 429 });
+    }
+    if (!verifyPasswordValue(body.password ?? "")) {
+      recordAuthFailure(ip);
+      return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
+    }
+    failedAuthMap.delete(ip);
+    const targetId = (body.id ?? "").trim();
+    if (!targetId) {
+      return NextResponse.json({ error: "معرّف المستخدم مفقود" }, { status: 400 });
+    }
+    const dbHistory = isSupabaseConfigured()
+      ? await dbListUserLocationHistory(targetId, 150)
+      : null;
+    const memHistory = memoryHistoryCache.get(targetId) ?? [];
+    let items: StoredLocationHistoryPoint[] =
+      dbHistory && dbHistory.length > 0 ? dbHistory : memHistory;
+
+    // Fallback: if no history rows exist yet, still return the user's current saved location as point #1
+    if (items.length === 0) {
+      const currentMem = users.get(targetId);
+      const current =
+        currentMem ?? (isSupabaseConfigured() ? await dbGetPresenceUser(targetId) : null);
+      if (current) {
+        items = [
+          {
+            userId: current.id,
+            firstName: current.firstName,
+            zoneNameAr: current.zoneNameAr,
+            lat: current.lat,
+            lon: current.lon,
+            hasGps: Boolean(current.hasGps),
+            ...(current.address ? { address: current.address } : {}),
+            recordedAt: current.lastSeenAt,
+          },
+        ];
+      }
+    }
+
+    return NextResponse.json(
+      { items, totalCount: items.length, serverTime: Date.now() },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   // Admin action: delete a user from the Syria live map
   if (body.action === "delete") {
     if (isRateLimited(ip)) {
@@ -222,9 +284,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "معرّف المستخدم مفقود" }, { status: 400 });
     }
     users.delete(targetId);
+    memoryHistoryCache.delete(targetId);
     void persistUsers(users);
     if (isSupabaseConfigured()) {
       await dbDeletePresenceUser(targetId);
+      void dbDeleteUserLocationHistory(targetId);
     }
     const now = Date.now();
     const dbItems = isSupabaseConfigured() ? await dbListPresenceUsers() : null;
@@ -351,5 +415,34 @@ export async function POST(request: NextRequest) {
   if (isSupabaseConfigured()) {
     await dbUpsertPresenceUser({ ...record, hasGps });
   }
+
+  // Append a history point when user opens the app (>=15m), moves (>=50m), or changes written address
+  const prevHistory = memoryHistoryCache.get(id) ?? [];
+  const latestPoint = prevHistory[0];
+  const shouldRecordPoint =
+    !latestPoint ||
+    record.lastSeenAt - latestPoint.recordedAt >= HISTORY_MIN_TIME_GAP_MS ||
+    approxDistanceMeters(latestPoint.lat, latestPoint.lon, record.lat, record.lon) >=
+      HISTORY_MIN_MOVE_METERS ||
+    (Boolean(record.address) && record.address !== latestPoint.address);
+
+  if (shouldRecordPoint) {
+    const point: StoredLocationHistoryPoint = {
+      userId: record.id,
+      firstName: record.firstName,
+      zoneNameAr: record.zoneNameAr,
+      lat: record.lat,
+      lon: record.lon,
+      hasGps,
+      ...(record.address ? { address: record.address } : {}),
+      recordedAt: record.lastSeenAt,
+    };
+    const nextHistory = [point, ...prevHistory].slice(0, HISTORY_MAX_PER_USER);
+    memoryHistoryCache.set(id, nextHistory);
+    if (isSupabaseConfigured()) {
+      void dbInsertLocationHistory(point);
+    }
+  }
+
   return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }
