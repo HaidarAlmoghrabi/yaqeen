@@ -6018,3 +6018,220 @@ body[data-theme="light"],
     font-size: 16px;
   }
 }
+
+/* ============================================================================
+   Luxury Mobile 5-Slot Bottom Dock + Elevated Center Tasbih Radial Fan Menu
+   ============================================================================ */
+
+.mobile-radial-dock,
+.radial-backdrop,
+.radial-fan-shell {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .desktop-only-tabs {
+    display: none !important;
+  }
+
+  .public-shell {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+
+  .radial-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 28;
+    background: rgba(2, 12, 9, 0.56);
+    animation: fadeIn 0.16s ease both;
+  }
+
+  .radial-fan-shell {
+    display: flex;
+    justify-content: center;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(34px + env(safe-area-inset-bottom));
+    z-index: 29;
+    pointer-events: none;
+    animation: radialPopUp 0.22s cubic-bezier(0.2, 0.9, 0.28, 1.1) both;
+  }
+
+  .radial-fan-arc {
+    position: relative;
+    width: min(344px, calc(100vw - 20px));
+    height: 184px;
+    border-radius: 999px 999px 0 0;
+    border: 1.5px solid var(--gold-soft);
+    border-bottom: 0;
+    background:
+      radial-gradient(circle at 50% 100%, rgba(226, 194, 117, 0.2) 0%, transparent 48%),
+      var(--surface);
+    box-shadow: 0 -14px 40px rgba(0, 10, 7, 0.5), inset 0 1px 0 rgba(244, 230, 194, 0.2);
+    overflow: hidden;
+    pointer-events: auto;
+  }
+
+  .radial-divider {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    height: 184px;
+    background: linear-gradient(to top, var(--gold-soft), rgba(226, 194, 117, 0.08));
+    transform-origin: bottom center;
+    pointer-events: none;
+  }
+  .radial-divider-v {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  .radial-divider-l {
+    transform: translateX(-50%) rotate(-46deg);
+  }
+  .radial-divider-r {
+    transform: translateX(-50%) rotate(46deg);
+  }
+
+  .radial-item {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: 0;
+    padding: 4px;
+    color: var(--heading);
+    font-size: 11.5px;
+    font-weight: 800;
+    transition: transform 0.14s ease;
+  }
+  .radial-item:active {
+    transform: scale(0.92);
+  }
+  .radial-item strong {
+    white-space: nowrap;
+    font-size: 11.5px;
+  }
+
+  .radial-item-orb {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    color: var(--gold);
+    background: var(--surface2);
+    border: 1.5px solid var(--gold-soft);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.26);
+  }
+
+  /* 4 symmetric radial wedge positions around the semicircle */
+  .radial-pos-1 {
+    top: 22px;
+    left: 26%;
+    transform: translateX(-50%);
+  }
+  .radial-pos-2 {
+    top: 22px;
+    left: 74%;
+    transform: translateX(-50%);
+  }
+  .radial-pos-3 {
+    bottom: 24px;
+    left: 11%;
+    transform: translateX(-50%);
+  }
+  .radial-pos-4 {
+    bottom: 24px;
+    left: 89%;
+    transform: translateX(-50%);
+  }
+
+  .mobile-radial-dock {
+    position: fixed;
+    z-index: 30;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr 78px 1fr 1fr;
+    align-items: end;
+    padding: 6px 6px calc(7px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -10px 28px rgba(0, 10, 7, 0.34);
+  }
+
+  .dock-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 2px 3px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    transition: color 0.16s ease, transform 0.16s ease;
+  }
+  .dock-tab svg {
+    width: 21px;
+    height: 21px;
+  }
+  .dock-tab.active {
+    color: var(--gold);
+  }
+  .dock-tab.active svg {
+    transform: translateY(-1px);
+  }
+
+  .dock-center-slot {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    height: 44px;
+  }
+
+  .dock-tasbih-fab {
+    position: absolute;
+    bottom: 2px;
+    width: 66px;
+    height: 66px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    color: #121008;
+    background: linear-gradient(145deg, #F1D896 0%, #D4AA47 52%, #B88B28 100%);
+    border: 4px solid var(--surface);
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.45),
+      0 0 0 1.5px var(--gold-soft),
+      inset 0 2px 4px rgba(255, 250, 225, 0.5);
+    transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s ease;
+  }
+  .dock-tasbih-fab.open {
+    transform: rotate(90deg) scale(1.04);
+    background: linear-gradient(145deg, #3CD89C 0%, #148A63 100%);
+    color: #061A15;
+  }
+  .dock-tasbih-fab:active {
+    transform: scale(0.94);
+  }
+
+  @keyframes radialPopUp {
+    from {
+      opacity: 0;
+      transform: translateY(26px) scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+}

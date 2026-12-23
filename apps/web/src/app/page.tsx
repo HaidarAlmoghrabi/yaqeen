@@ -39,6 +39,7 @@ import {
   IstighfarChallengeCard,
   type ActiveChallenge,
 } from "./istighfar-challenge-card";
+import { RadialTasbihNav } from "./radial-tasbih-nav";
 
 type Locale = "ar" | "en";
 type Section = "home" | "quran" | "qibla" | "settings";
@@ -2001,7 +2002,7 @@ export default function YaqeenHome() {
       </header>
 
       <section className="public-content">
-        <nav className="public-tabs" aria-label={t.mainNavigation}>
+        <nav className="public-tabs desktop-only-tabs" aria-label={t.mainNavigation}>
           {navItems.map((item) => (
             <button
               type="button"
@@ -2017,6 +2018,30 @@ export default function YaqeenHome() {
             </button>
           ))}
         </nav>
+
+        <RadialTasbihNav
+          section={section}
+          isArabic={isArabic}
+          navItems={navItems}
+          onSelectSection={(id) => {
+            if (id === "quran") setOpenSurahDirect(null);
+            setSection(id);
+          }}
+          onOpenAdhkar={() => {
+            setAdhkarMode("adhkar");
+            setAdhkarOpen(true);
+          }}
+          onOpenTasbih={() => {
+            setAdhkarMode("tasbih");
+            setAdhkarOpen(true);
+          }}
+          onOpenNames={() => {
+            setAdhkarMode("names");
+            setAdhkarOpen(true);
+          }}
+          onOpenKursi={() => setKursiOpen(true)}
+          renderIcon={(id) => <NavIcon id={id} />}
+        />
 
         {message && (
           <div className="notice" role="status">
