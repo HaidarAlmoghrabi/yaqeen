@@ -131,8 +131,6 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   touch-action: pan-x pan-y;
-  overflow-x: hidden;
-  overscroll-behavior: none;
 }
 
 body {
@@ -143,8 +141,7 @@ body {
   font-family: var(--font-sans), "Cairo", "Segoe UI", Tahoma, sans-serif;
   line-height: 1.55;
   touch-action: pan-x pan-y;
-  overflow-x: hidden;
-  overscroll-behavior-y: contain;
+  overflow-x: clip;
 }
 
 @media (prefers-reduced-motion: reduce) {

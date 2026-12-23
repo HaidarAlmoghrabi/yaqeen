@@ -545,11 +545,16 @@ export default function YaqeenHome() {
   }, [userProfile]);
 
   const handleSaveProfile = useCallback((profile: UserProfile) => {
-    try {
-      localStorage.setItem("yaqeen:user-profile:v2", JSON.stringify(profile));
-      localStorage.setItem("yaqeen:user-profile", JSON.stringify(profile));
-    } catch {}
-    setUserProfile(profile);
+    setUserProfile((existing) => {
+      if (existing && existing.id && existing.firstName?.trim()) {
+        return existing;
+      }
+      try {
+        localStorage.setItem("yaqeen:user-profile:v2", JSON.stringify(profile));
+        localStorage.setItem("yaqeen:user-profile", JSON.stringify(profile));
+      } catch {}
+      return profile;
+    });
     setShowProfileModal(false);
   }, []);
 
@@ -2192,16 +2197,9 @@ export default function YaqeenHome() {
                       : `Welcome${userProfile?.firstName ? `, ${userProfile.firstName}` : ""}`}
                   </h2>
                   <p className="muted">
-                    {isArabic ? "يمكنك تعديل اسمك في أي وقت" : "You can edit your name anytime"}
+                    {isArabic ? "اسمك المسجّل في تطبيق يقين" : "Your registered name in Yaqeen"}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => setShowProfileModal(true)}
-                >
-                  {isArabic ? "تعديل الاسم" : "Edit Name"}
-                </button>
               </div>
             </div>
 
