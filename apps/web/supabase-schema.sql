@@ -140,3 +140,20 @@ grant select, insert, update, delete on table public.istighfar_challenges to ser
 grant select, insert, update, delete on table public.user_points to service_role;
 grant select, insert, update, delete on table public.istighfar_claims to service_role;
 
+
+-- Track per-user clicks on Instagram, WhatsApp, and Telegram links
+create table if not exists public.social_clicks (
+  id text primary key,
+  user_id text not null,
+  user_name text not null default '',
+  platform text not null check (platform in ('instagram', 'whatsapp', 'telegram')),
+  source text not null default 'app',
+  clicked_at bigint not null
+);
+
+create index if not exists idx_social_clicks_user on public.social_clicks (user_id);
+create index if not exists idx_social_clicks_time on public.social_clicks (clicked_at desc);
+
+alter table public.social_clicks enable row level security;
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.social_clicks to service_role;

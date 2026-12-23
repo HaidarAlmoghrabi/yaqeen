@@ -13,6 +13,8 @@ import {
   type MapUserItem,
 } from "./syria-map";
 import { WinnerDrawAndSchedulerPanel } from "./winner-draw-panel";
+import { SocialClicksPanel } from "./social-clicks-panel";
+import type { SocialClickRow } from "../api/social-clicks/route";
 
 const PASS_STORAGE_KEY = "yaqeen:ads-admin-pass";
 
@@ -56,7 +58,10 @@ export default function AdminAdsPage() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const [adminTab, setAdminTab] = useState<"ads" | "map" | "push" | "draw">("ads");
+  const [adminTab, setAdminTab] = useState<"ads" | "map" | "push" | "draw" | "social">("ads");
+  const [socialClicks, setSocialClicks] = useState<SocialClickRow[]>([]);
+  const [socialPersistent, setSocialPersistent] = useState<boolean | null>(null);
+  const [socialLoading, setSocialLoading] = useState(false);
   const [pushTitle, setPushTitle] = useState("");
   const [pushBody, setPushBody] = useState("");
   const [pushTargetMode, setPushTargetMode] = useState<"all" | "zone" | "users">("all");
@@ -98,6 +103,31 @@ export default function AdminAdsPage() {
   const [mapLoading, setMapLoading] = useState(false);
   const [mapDbError, setMapDbError] = useState<string | null>(null);
   const [mapPersistent, setMapPersistent] = useState<boolean | null>(null);
+
+  const loadSocialClicks = useCallback(async (pwd: string) => {
+    const trimmed = pwd.trim();
+    if (!trimmed) return;
+    setSocialLoading(true);
+    try {
+      const res = await fetch("/api/social-clicks", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "list", password: trimmed }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        items?: SocialClickRow[];
+        persistent?: boolean;
+      };
+      setSocialClicks(data.items ?? []);
+      if (typeof data.persistent === "boolean") setSocialPersistent(data.persistent);
+    } catch {
+      // Ignore network errors
+    } finally {
+      setSocialLoading(false);
+    }
+  }, []);
 
   const loadLeaderboard = useCallback(async (pwd: string) => {
     const trimmed = pwd.trim();
@@ -582,9 +612,28 @@ export default function AdminAdsPage() {
               >
                 🎲 السحب والجدولة
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminTab === "social"}
+                className={adminTab === "social" ? "active" : ""}
+                onClick={() => {
+                  setAdminTab("social");
+                  void loadSocialClicks(password);
+                }}
+              >
+                📱 سجل التواصل
+              </button>
             </div>
 
-            {adminTab === "draw" ? (
+            {adminTab === "social" ? (
+              <SocialClicksPanel
+                items={socialClicks}
+                persistent={socialPersistent}
+                loading={socialLoading}
+                onRefresh={() => void loadSocialClicks(password)}
+              />
+            ) : adminTab === "draw" ? (
               <WinnerDrawAndSchedulerPanel
                 password={password}
                 users={mapUsers}
