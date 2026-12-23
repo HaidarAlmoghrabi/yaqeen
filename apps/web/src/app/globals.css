@@ -758,6 +758,12 @@ a {
   max-width: 100%;
 }
 
+.roznama-card > .roznama-utility-bar {
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(226, 194, 117, 0.08) 0%, transparent 100%);
+}
+
 .hero-top-actions {
   display: flex;
   align-items: center;

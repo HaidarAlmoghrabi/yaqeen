@@ -2005,63 +2005,63 @@ export default function YaqeenHome() {
                 }}
               />
             )}
-            {/* Compact Top Utility Row (City + Today + Share) */}
-            <div className="roznama-utility-bar">
-              <label className="city-pill">
-                <span aria-hidden="true">◉</span>
-                <select
-                  id="home-city-select"
-                  name="homeCity"
-                  aria-label={t.cityLabel}
-                  value={city.id}
-                  onChange={(event) => changeCity(event.target.value)}
-                >
-                  {PRAYER_CITIES.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {isArabic ? `${option.nameAr}، ${option.countryAr}` : `${option.nameEn}, ${option.countryEn}`}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <div className="hero-top-actions">
-                {!selectedIsToday && (
-                  <button type="button" className="today-button" onClick={() => setSelectedDate(new Date())}>
-                    {t.today}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="hero-icon-btn"
-                  aria-label={t.chooseDate}
-                  title={t.chooseDate}
-                  onClick={openDatePicker}
-                >
-                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9">
-                    <rect x="3" y="4" width="18" height="18" rx="3" />
-                    <path d="M16 2v4M8 2v4M3 10h18" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  className="hero-icon-btn"
-                  aria-label={isArabic ? "مشاركة المواقيت" : "Share prayer times"}
-                  title={isArabic ? "مشاركة المواقيت" : "Share prayer times"}
-                  onClick={() => void sharePrayerTimes()}
-                >
-                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9">
-                    <circle cx="18" cy="5" r="3" />
-                    <circle cx="6" cy="12" r="3" />
-                    <circle cx="18" cy="19" r="3" />
-                    <path d="M8.6 13.5 15.4 17.5M15.4 6.5 8.6 10.5" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            {/* Flagship Animated Roznama & Prayer Hero Card */}
+            {/* Flagship Animated Roznama & Prayer Hero Card (with integrated City + Calendar + Share bar) */}
             <section className="roznama-card" aria-label={`${selectedWeekday} ${selectedHijriDate}`}>
               <IslamicHeroAtmosphere />
+
+              {/* Integrated Top Utility Row (City + Today + Calendar + Share) */}
+              <div className="roznama-utility-bar">
+                <label className="city-pill">
+                  <span aria-hidden="true">◉</span>
+                  <select
+                    id="home-city-select"
+                    name="homeCity"
+                    aria-label={t.cityLabel}
+                    value={city.id}
+                    onChange={(event) => changeCity(event.target.value)}
+                  >
+                    {PRAYER_CITIES.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {isArabic ? `${option.nameAr}، ${option.countryAr}` : `${option.nameEn}, ${option.countryEn}`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="hero-top-actions">
+                  {!selectedIsToday && (
+                    <button type="button" className="today-button" onClick={() => setSelectedDate(new Date())}>
+                      {t.today}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="hero-icon-btn"
+                    aria-label={t.chooseDate}
+                    title={t.chooseDate}
+                    onClick={openDatePicker}
+                  >
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9">
+                      <rect x="3" y="4" width="18" height="18" rx="3" />
+                      <path d="M16 2v4M8 2v4M3 10h18" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="hero-icon-btn"
+                    aria-label={isArabic ? "مشاركة المواقيت" : "Share prayer times"}
+                    title={isArabic ? "مشاركة المواقيت" : "Share prayer times"}
+                    onClick={() => void sharePrayerTimes()}
+                  >
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9">
+                      <circle cx="18" cy="5" r="3" />
+                      <circle cx="6" cy="12" r="3" />
+                      <circle cx="18" cy="19" r="3" />
+                      <path d="M8.6 13.5 15.4 17.5M15.4 6.5 8.6 10.5" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
 
               {/* Row 1: Hijri Year | Big Calligraphic Weekday | Gregorian Year */}
               <div className="roznama-header-row">
