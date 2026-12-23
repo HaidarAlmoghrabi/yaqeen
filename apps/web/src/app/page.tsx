@@ -386,7 +386,10 @@ export default function YaqeenHome() {
             .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
             .replace(/[^\d]/g, "");
           const missingDrawInfo =
-            !parsed.gender || !parsed.ageGroup || cleanPhoneDigits.length !== 10;
+            !parsed.gender ||
+            !parsed.ageGroup ||
+            cleanPhoneDigits.length !== 10 ||
+            !parsed.address?.trim();
           if (missingDrawInfo) {
             setShowProfileModal(true);
           }
@@ -503,6 +506,7 @@ export default function YaqeenHome() {
           ...(userProfile.phone ? { phone: userProfile.phone } : {}),
           ...(userProfile.gender ? { gender: userProfile.gender } : {}),
           ...(userProfile.ageGroup ? { ageGroup: userProfile.ageGroup } : {}),
+          ...(userProfile.address ? { address: userProfile.address } : {}),
           ...(cachedCoords
             ? {
                 lat: cachedCoords.lat,
@@ -570,6 +574,9 @@ export default function YaqeenHome() {
               ...(profile.gender || existing.gender ? { gender: profile.gender || existing.gender } : {}),
               ...(profile.ageGroup || existing.ageGroup
                 ? { ageGroup: profile.ageGroup || existing.ageGroup }
+                : {}),
+              ...(profile.address || existing.address
+                ? { address: profile.address || existing.address }
                 : {}),
             }
           : profile;

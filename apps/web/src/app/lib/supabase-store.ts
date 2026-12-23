@@ -16,6 +16,7 @@ export type StoredPresenceUser = {
   phone?: string;
   gender?: UserGender;
   ageGroup?: UserAgeGroup;
+  address?: string;
   createdAt?: string;
 };
 
@@ -69,6 +70,7 @@ export async function dbGetPresenceUser(id: string): Promise<StoredPresenceUser 
       phone?: string | null;
       gender?: string | null;
       age_group?: string | null;
+      address?: string | null;
       created_at?: string | null;
     }[];
     const r = rows[0];
@@ -89,6 +91,7 @@ export async function dbGetPresenceUser(id: string): Promise<StoredPresenceUser 
       ["under_18", "18_24", "25_34", "35_44", "45_plus"].includes(r.age_group)
         ? { ageGroup: r.age_group as UserAgeGroup }
         : {}),
+      ...(r.address ? { address: r.address } : {}),
       ...(r.created_at ? { createdAt: r.created_at } : {}),
     };
   } catch (err) {
@@ -125,6 +128,7 @@ export async function dbListPresenceUsers(): Promise<StoredPresenceUser[] | null
       phone?: string | null;
       gender?: string | null;
       age_group?: string | null;
+      address?: string | null;
       created_at?: string | null;
     }[];
     return rows.map((r) => ({
@@ -143,6 +147,7 @@ export async function dbListPresenceUsers(): Promise<StoredPresenceUser[] | null
       ["under_18", "18_24", "25_34", "35_44", "45_plus"].includes(r.age_group)
         ? { ageGroup: r.age_group as UserAgeGroup }
         : {}),
+      ...(r.address ? { address: r.address } : {}),
       ...(r.created_at ? { createdAt: r.created_at } : {}),
     }));
   } catch (err) {
@@ -175,6 +180,7 @@ export async function dbUpsertPresenceUser(user: StoredPresenceUser): Promise<bo
         ...(user.phone !== undefined ? { phone: user.phone || null } : {}),
         ...(user.gender !== undefined ? { gender: user.gender || null } : {}),
         ...(user.ageGroup !== undefined ? { age_group: user.ageGroup || null } : {}),
+        ...(user.address !== undefined ? { address: user.address || null } : {}),
       }),
     });
     if (!res.ok) {

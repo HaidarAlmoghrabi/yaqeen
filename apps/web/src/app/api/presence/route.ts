@@ -30,6 +30,7 @@ export type PresenceUser = {
   phone?: string;
   gender?: UserGender;
   ageGroup?: UserAgeGroup;
+  address?: string;
   createdAt?: string;
 };
 
@@ -156,6 +157,7 @@ export async function POST(request: NextRequest) {
     phone?: string;
     gender?: string;
     ageGroup?: string;
+    address?: string;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -319,6 +321,8 @@ export async function POST(request: NextRequest) {
       ? (body.ageGroup as UserAgeGroup)
       : undefined;
   const ageGroup = rawAgeGroup ?? existingMem?.ageGroup ?? existing?.ageGroup;
+  const rawAddress = typeof body.address === "string" ? body.address.trim().slice(0, 200) : "";
+  const address = rawAddress || existingMem?.address || existing?.address || undefined;
 
   const record: PresenceUser = {
     id,
@@ -334,6 +338,7 @@ export async function POST(request: NextRequest) {
     ...(phone ? { phone } : {}),
     ...(gender ? { gender } : {}),
     ...(ageGroup ? { ageGroup } : {}),
+    ...(address ? { address } : {}),
   };
 
   users.set(id, record);

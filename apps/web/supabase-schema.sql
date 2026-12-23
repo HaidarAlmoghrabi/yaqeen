@@ -15,6 +15,7 @@ create table if not exists public.presence_users (
   phone text,
   gender text,
   age_group text,
+  address text,
   created_at timestamptz default now()
 );
 

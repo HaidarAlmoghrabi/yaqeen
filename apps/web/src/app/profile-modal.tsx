@@ -14,6 +14,7 @@ export type UserProfile = {
   phone?: string;
   gender?: UserGender;
   ageGroup?: UserAgeGroup;
+  address?: string;
 };
 
 function ageToGroup(rawAge: string): UserAgeGroup | undefined {
@@ -50,6 +51,7 @@ export function ProfileModal({
   const [phone, setPhone] = useState("");
   const [gender, setGender] = useState<UserGender | "">("");
   const [age, setAge] = useState("");
+  const [address, setAddress] = useState("");
   const [error, setError] = useState("");
   const isEditing = Boolean(existingProfile);
 
@@ -59,6 +61,7 @@ export function ProfileModal({
       setPhone(normalizePhoneDigits(existingProfile?.phone ?? ""));
       setGender(existingProfile?.gender ?? "");
       setAge("");
+      setAddress(existingProfile?.address ?? "");
       setError("");
     }
   }, [open, existingProfile]);
@@ -102,6 +105,16 @@ export function ProfileModal({
       return;
     }
 
+    const cleanedAddress = address.trim().slice(0, 200);
+    if (cleanedAddress.length < 3) {
+      setError(
+        isArabic
+          ? "يرجى كتابة معلومات الموقع (الشارع / المعلم القريب)."
+          : "Please enter your location details (street / nearby landmark).",
+      );
+      return;
+    }
+
     const id =
       existingProfile?.id ||
       (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -116,6 +129,7 @@ export function ProfileModal({
       phone: phoneDigits,
       gender,
       ageGroup: computedAgeGroup,
+      address: cleanedAddress,
     });
   }
 
@@ -353,6 +367,28 @@ export function ProfileModal({
                 : `Incomplete — enter 10 digits (${10 - phoneDigits.length} left)`}
             </small>
           )}
+        </label>
+
+        {/* Detailed Location / Address */}
+        <label className="profile-modal-field">
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span>📍</span>
+            <span>{isArabic ? "معلومات الموقع (الشارع / جانب / خلف) *" : "Location Details (street / landmark) *"}</span>
+          </span>
+          <input
+            type="text"
+            autoComplete="street-address"
+            enterKeyHint="done"
+            value={address}
+            onChange={(e) => {
+              setAddress(e.target.value);
+              if (error) setError("");
+            }}
+            placeholder={isArabic ? "مثال: شارع الحمرا، جانب كذا، خلف كذا" : "e.g. Main St, next to..., behind..."}
+            maxLength={200}
+            required
+            style={{ minHeight: 46, padding: "12px 14px", borderRadius: 13 }}
+          />
         </label>
 
         {/* Inline Validation Error Banner */}

@@ -20,6 +20,7 @@ export type MapUserItem = {
   phone?: string;
   gender?: "male" | "female";
   ageGroup?: "under_18" | "18_24" | "25_34" | "35_44" | "45_plus";
+  address?: string;
   createdAt?: string;
 };
 
@@ -402,6 +403,7 @@ export function SyriaLiveMap({
       "الجنس",
       "الفئة العمرية",
       "المدينة",
+      "تفاصيل الموقع / العنوان",
       "الحالة",
       "آخر ظهور",
       "خط العرض (Lat)",
@@ -417,6 +419,7 @@ export function SyriaLiveMap({
         csvCell(genderLabel(u.gender)),
         csvCell(u.ageGroup ? AGE_GROUP_LABELS[u.ageGroup] ?? "" : ""),
         csvCell(u.zoneNameAr),
+        csvCell(u.address ?? ""),
         csvCell(stLabel),
         csvCell(formatExactTime(u.lastSeenAt)),
         csvCell(u.lat.toFixed(6)),
@@ -681,6 +684,11 @@ export function SyriaLiveMap({
                   ].filter(Boolean).join(" • ")}
                 </small>
               )}
+              {selectedUser.address && (
+                <small style={{ color: "#f6f4ec", marginTop: 2 }}>
+                  🏠 {selectedUser.address}
+                </small>
+              )}
               <div className="syria-selected-actions">
                 <a
                   href={`https://www.google.com/maps?q=${selectedUser.lat.toFixed(6)},${selectedUser.lon.toFixed(6)}`}
@@ -754,6 +762,11 @@ export function SyriaLiveMap({
                         u.phone ? `📞 ${u.phone}` : "",
                       ].filter(Boolean).join(" • ")}
                     </small>
+                    {u.address && (
+                      <small style={{ color: "var(--gold)", display: "block", marginTop: 2 }}>
+                        🏠 {u.address}
+                      </small>
+                    )}
                   </div>
                   <span className={`syria-user-time ${st}`}>
                     {meta.label}
