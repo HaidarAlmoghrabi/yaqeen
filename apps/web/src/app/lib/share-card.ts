@@ -195,3 +195,171 @@ export async function renderShareCardDataUrl(options: {
   renderedCardCache.set(cacheKey, dataUrl);
   return dataUrl;
 }
+
+export async function renderPrayerTimesCardDataUrl(options: {
+  cityLabel: string;
+  weekday: string;
+  hijriDate: string;
+  gregorianDate: string;
+  prayers: { label: string; time: string; active?: boolean }[];
+  isArabic: boolean;
+  style?: CardStyle;
+}): Promise<string> {
+  const width = 1080;
+  const height = 1350;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas context unavailable");
+
+  const p = PALETTES[options.style ?? "emerald"];
+
+  // Luxury emerald radial background
+  const grad = ctx.createLinearGradient(0, 0, width, height);
+  grad.addColorStop(0, p.bg1);
+  grad.addColorStop(0.55, p.bg2);
+  grad.addColorStop(1, p.bg1);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  const glow = ctx.createRadialGradient(width / 2, 260, 40, width / 2, 340, 620);
+  glow.addColorStop(0, options.style === "ivory" ? "rgba(182, 140, 44, 0.16)" : "rgba(226, 194, 117, 0.2)");
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Double ornamental gold border frame
+  ctx.strokeStyle = p.border;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(42, 42, width - 84, height - 84);
+  ctx.globalAlpha = 0.42;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(60, 60, width - 120, height - 120);
+  ctx.globalAlpha = 1;
+
+  ctx.direction = options.isArabic ? "rtl" : "ltr";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  // Top Yaqeen logo emblem
+  const logoImg = await loadCachedLogo();
+  if (logoImg) {
+    try {
+      const logoSize = 110;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(width / 2, 155, logoSize / 2, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(logoImg, width / 2 - logoSize / 2, 155 - logoSize / 2, logoSize, logoSize);
+      ctx.restore();
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(width / 2, 155, logoSize / 2 + 4, 0, Math.PI * 2);
+      ctx.stroke();
+    } catch {}
+  }
+
+  // Title & City Pill
+  ctx.fillStyle = p.accent;
+  ctx.font = '800 44px "Cairo", "Segoe UI", Tahoma, sans-serif';
+  ctx.fillText(options.isArabic ? "مواقيت الصلاة" : "Prayer Times", width / 2, 265);
+
+  const cityText = options.cityLabel;
+  ctx.font = '700 30px "Cairo", "Segoe UI", Tahoma, sans-serif';
+  const pillW = Math.min(width - 200, Math.max(280, ctx.measureText(cityText).width + 90));
+  const pillX = (width - pillW) / 2;
+  ctx.fillStyle = "rgba(226, 194, 117, 0.14)";
+  ctx.strokeStyle = "rgba(226, 194, 117, 0.5)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(pillX, 305, pillW, 60, 30);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = p.text;
+  ctx.fillText(cityText, width / 2, 336);
+
+  // Weekday + Dual Dates
+  ctx.fillStyle = p.accent;
+  ctx.font = '800 68px "Cairo", "Segoe UI", Tahoma, sans-serif';
+  ctx.fillText(options.weekday, width / 2, 452);
+
+  ctx.fillStyle = p.muted;
+  ctx.font = '700 30px "Cairo", "Segoe UI", Tahoma, sans-serif';
+  ctx.fillText(`${options.hijriDate}  •  ${options.gregorianDate}`, width / 2, 526);
+
+  // Divider line
+  ctx.strokeStyle = "rgba(226, 194, 117, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(140, 578);
+  ctx.lineTo(width - 140, 578);
+  ctx.stroke();
+
+  // 3x2 Prayer Times Grid
+  const cols = 3;
+  const cardW = 280;
+  const cardH = 215;
+  const gapX = 28;
+  const gapY = 30;
+  const gridW = cols * cardW + (cols - 1) * gapX;
+  const startX = (width - gridW) / 2;
+  const startY = 626;
+
+  options.prayers.slice(0, 6).forEach((item, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const drawCol = options.isArabic ? cols - 1 - col : col;
+    const x = startX + drawCol * (cardW + gapX);
+    const y = startY + row * (cardH + gapY);
+
+    ctx.fillStyle = item.active
+      ? "rgba(226, 194, 117, 0.2)"
+      : "rgba(255, 255, 255, 0.05)";
+    ctx.strokeStyle = item.active ? p.accent : "rgba(226, 194, 117, 0.28)";
+    ctx.lineWidth = item.active ? 4 : 2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, cardW, cardH, 28);
+    ctx.fill();
+    ctx.stroke();
+
+    if (item.active) {
+      ctx.fillStyle = p.accent;
+      ctx.beginPath();
+      ctx.roundRect(x + cardW / 2 - 66, y - 16, 132, 34, 17);
+      ctx.fill();
+      ctx.fillStyle = "#121008";
+      ctx.font = '800 20px "Cairo", "Segoe UI", Tahoma, sans-serif';
+      ctx.fillText(options.isArabic ? "القادمة" : "Next", x + cardW / 2, y + 1);
+    }
+
+    ctx.fillStyle = item.active ? p.accent : p.muted;
+    ctx.font = '700 34px "Cairo", "Segoe UI", Tahoma, sans-serif';
+    ctx.fillText(item.label, x + cardW / 2, y + 76);
+
+    ctx.fillStyle = p.text;
+    ctx.font = '800 40px "Cairo", "Segoe UI", Tahoma, sans-serif';
+    ctx.fillText(item.time, x + cardW / 2, y + 144);
+  });
+
+  // Footer
+  ctx.fillStyle = p.accent;
+  ctx.font = '700 30px "Cairo", "Segoe UI", Tahoma, sans-serif';
+  ctx.fillText(
+    options.isArabic ? "تطبيق يقين" : "Yaqeen App",
+    width / 2,
+    height - 150,
+  );
+  ctx.fillStyle = p.muted;
+  ctx.font = '600 24px "Cairo", "Segoe UI", Tahoma, sans-serif';
+  ctx.fillText(
+    options.isArabic
+      ? "القرآن الكريم  •  بوصلة القبلة  •  مواقيت الصلاة  •  الأذكار"
+      : "Noble Quran  •  Qibla Compass  •  Prayer Times  •  Adhkar",
+    width / 2,
+    height - 102,
+  );
+
+  return canvas.toDataURL("image/png");
+}

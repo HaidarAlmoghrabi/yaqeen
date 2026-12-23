@@ -32,6 +32,7 @@ import { QiblaView } from "./qibla-view";
 import { QuranSection } from "./quran-section";
 import { AdhkarModal } from "./adhkar-modal";
 import { ShareCardModal } from "./share-card-modal";
+import { renderPrayerTimesCardDataUrl } from "./lib/share-card";
 import { AyatKursiModal } from "./ayat-kursi-modal";
 import { ProfileModal, type UserProfile } from "./profile-modal";
 import {
@@ -1646,21 +1647,59 @@ export default function YaqeenHome() {
   const wisdom = OFFLINE_WISDOM[((absoluteDayIndex % OFFLINE_WISDOM.length) + OFFLINE_WISDOM.length) % OFFLINE_WISDOM.length];
 
   async function sharePrayerTimes() {
+    const cityLabel = isArabic ? `${city.nameAr}، ${city.countryAr}` : `${city.nameEn}, ${city.countryEn}`;
+    const gregorianDate = `${gregDayNum} ${gregMonthName} ${gregYearNum}`;
+    const caption = `${t.title} — ${cityLabel} (${selectedHijriDate})`;
+
+    try {
+      const dataUrl = await renderPrayerTimesCardDataUrl({
+        cityLabel,
+        weekday: selectedWeekday,
+        hijriDate: selectedHijriDate,
+        gregorianDate,
+        isArabic,
+        style: dark ? "emerald" : "ivory",
+        prayers: ALL_PRAYERS.map((p) => ({
+          label: labels[p],
+          time: formatPrayerTime24Or12(selectedPrayers[p], locale, city.timeZone),
+          active: selectedIsToday && nextPrayer?.key === p,
+        })),
+      });
+
+      if (window.YaqeenNative?.shareImageToWhatsApp) {
+        window.YaqeenNative.shareImageToWhatsApp(dataUrl, t.title, caption);
+        return;
+      }
+
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], "yaqeen-prayer-times.png", { type: "image/png" });
+
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ title: t.title, text: caption, files: [file] });
+        return;
+      }
+
+      // Clean fallback: download the generated PNG image directly
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = "yaqeen-prayer-times.png";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setMessage(isArabic ? "تم حفظ صورة مواقيت الصلاة على جهازك ✓" : "Prayer times image saved ✓");
+      return;
+    } catch {
+      // Fallback to text share only if canvas rendering fails
+    }
+
     const summary = ALL_PRAYERS.map(
       (p) => `${labels[p]}: ${formatPrayerTime24Or12(selectedPrayers[p], locale, city.timeZone)}`,
     ).join(" • ");
-    const text = `${t.title} — ${isArabic ? city.nameAr : city.nameEn} (${selectedHijriDate})\n${summary}`;
+    const text = `${caption}\n${summary}`;
     if (window.YaqeenNative?.shareText) {
       window.YaqeenNative.shareText(t.title, text);
       return;
-    }
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: t.title, text });
-        return;
-      } catch {
-        // Fallback to copy.
-      }
     }
     try {
       await navigator.clipboard.writeText(text);
