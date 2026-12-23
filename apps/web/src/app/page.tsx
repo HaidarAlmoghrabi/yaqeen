@@ -2823,32 +2823,66 @@ export default function YaqeenHome() {
       />
 
       <footer className="public-footer">
-        <div className="footer-brand-row">
-          <Image src="/yaqeen-emblem-512.png" width={36} height={36} alt={t.title} className="app-icon-rounded" />
-          <div>
-            <strong>{t.title}</strong>
-            <small>{t.footerNote}</small>
+        <div className="footer-top-row">
+          <div className="footer-brand-row">
+            <Image src="/yaqeen-emblem-512.png" width={36} height={36} alt={t.title} className="app-icon-rounded" />
+            <div>
+              <strong>{t.title}</strong>
+              <small>{t.footerNote}</small>
+            </div>
           </div>
+          <button
+            type="button"
+            className="secondary-button footer-share-btn"
+            onClick={() => {
+              const url = `${window.location.origin}/download?v=5`;
+              const shareText = isArabic
+                ? `تطبيق «يقين» — القرآن الكريم المزخرف، بوصلة القبلة، مواقيت الصلاة، والأذكار. جربه وشارك الأجر:\n${url}`
+                : `Try Yaqeen — Noble Quran, Qibla Compass, Prayer Times & Adhkar:\n${url}`;
+              if (window.YaqeenNative?.shareText) {
+                window.YaqeenNative.shareText(t.title, shareText);
+              } else if (navigator.share) {
+                void navigator.share({ title: t.title, text: shareText, url }).catch(() => {});
+              } else {
+                void navigator.clipboard.writeText(shareText).then(() => setMessage(t.copied)).catch(() => {});
+              }
+            }}
+          >
+            {isArabic ? "شارك الأجر وانشر التطبيق" : "Share Yaqeen App"}
+          </button>
         </div>
-        <button
-          type="button"
-          className="secondary-button footer-share-btn"
-          onClick={() => {
-            const url = `${window.location.origin}/download?v=5`;
-            const shareText = isArabic
-              ? `تطبيق «يقين» — القرآن الكريم المزخرف، بوصلة القبلة، مواقيت الصلاة، والأذكار. جربه وشارك الأجر:\n${url}`
-              : `Try Yaqeen — Noble Quran, Qibla Compass, Prayer Times & Adhkar:\n${url}`;
-            if (window.YaqeenNative?.shareText) {
-              window.YaqeenNative.shareText(t.title, shareText);
-            } else if (navigator.share) {
-              void navigator.share({ title: t.title, text: shareText, url }).catch(() => {});
-            } else {
-              void navigator.clipboard.writeText(shareText).then(() => setMessage(t.copied)).catch(() => {});
-            }
-          }}
-        >
-          {isArabic ? "شارك الأجر وانشر التطبيق" : "Share Yaqeen App"}
-        </button>
+
+        <div className="footer-trust-badges" aria-label={isArabic ? "شعارات الأمان والتوثيق" : "Security and verification badges"}>
+          <span className="trust-badge trust-badge-safe">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 2.5 4.5 5.8v5.7c0 5 3.3 8.8 7.5 10.2 4.2-1.4 7.5-5.2 7.5-10.2V5.8L12 2.5Z" />
+              <path d="m9 12.2 2.1 2.1 4.2-4.3" />
+            </svg>
+            <span>{isArabic ? "تطبيق آمن 100%" : "100% Safe App"}</span>
+          </span>
+          <span className="trust-badge trust-badge-verified">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="m8.8 12.1 2.2 2.2 4.3-4.4" />
+            </svg>
+            <span>{isArabic ? "موثّق ومعتمد" : "Verified & Trusted"}</span>
+          </span>
+          <span className="trust-badge trust-badge-ssl">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="5" y="11" width="14" height="9" rx="2.2" />
+              <path d="M8.2 11V8a3.8 3.8 0 0 1 7.6 0v3" />
+            </svg>
+            <span>{isArabic ? "اتصال مشفّر SSL" : "SSL Encrypted"}</span>
+          </span>
+        </div>
+
+        <div className="footer-copyright">
+          <span>
+            {isArabic
+              ? `© ${new Date().getFullYear()} تطبيق يقين — جميع الحقوق محفوظة`
+              : `© ${new Date().getFullYear()} Yaqeen App — All Rights Reserved`}
+          </span>
+        </div>
       </footer>
     </main>
   );

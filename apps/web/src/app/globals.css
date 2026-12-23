@@ -4815,14 +4815,21 @@ body[data-theme="light"],
 
 .public-footer {
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin: 14px auto 0;
+  padding: 20px 16px 26px;
+  border-top: 1px solid var(--border);
+  width: min(100% - 28px, 980px);
+}
+
+.footer-top-row {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  margin: 12px auto 0;
-  padding: 22px 16px 28px;
-  border-top: 1px solid var(--border);
-  width: min(100% - 28px, 980px);
+  gap: 12px;
 }
 
 .footer-brand-row {
@@ -4834,6 +4841,61 @@ body[data-theme="light"],
 .footer-share-btn {
   padding: 8px 15px;
   font-size: 12.5px;
+}
+
+.footer-trust-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.trust-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--heading);
+  white-space: nowrap;
+}
+
+.trust-badge-safe {
+  border-color: rgba(46, 204, 143, 0.42);
+  background: rgba(46, 204, 143, 0.1);
+  color: #3cd89c;
+}
+
+.trust-badge-verified {
+  border-color: rgba(226, 194, 117, 0.45);
+  background: var(--gold-bg);
+  color: var(--gold);
+}
+
+.trust-badge-ssl {
+  border-color: rgba(226, 194, 117, 0.35);
+  background: rgba(226, 194, 117, 0.08);
+  color: var(--heading);
+}
+
+.trust-badge-ssl svg {
+  color: var(--gold);
+}
+
+.footer-copyright {
+  text-align: center;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(226, 194, 117, 0.22);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 .public-footer strong,
@@ -6144,7 +6206,7 @@ body[data-theme="light"],
     font-size: 11.5px;
   }
   .public-footer {
-    padding-bottom: 24px;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
   }
   .install-showcase-card {
     padding: 16px;
