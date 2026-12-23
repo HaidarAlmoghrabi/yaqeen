@@ -1693,114 +1693,171 @@ export function SyriaLiveMap({
           filteredUsers.map((u) => {
             const st = getUserStatus(u, serverTime);
             const meta = getStatusMeta(st, u.lastSeenAt, serverTime);
+            const isEditing = editingUserId === u.id;
             return (
               <div
                 key={u.id}
                 className={`syria-user-row ${selectedUserId === u.id ? "selected" : ""}`}
+                style={{ flexDirection: "column", alignItems: "stretch", gap: 10 }}
               >
-                <button
-                  type="button"
-                  className="syria-user-row-main"
-                  onClick={() => handleFocusUser(u)}
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: 8,
+                    width: "100%",
+                    minWidth: 0,
+                  }}
                 >
-                  <span className={`syria-status-dot ${st}`} aria-hidden="true" />
-                  <div className="syria-user-info">
-                    <strong>{`${u.firstName} ${u.lastName}`.trim()}</strong>
-                    <small>
-                      {[
-                        u.zoneNameAr,
-                        u.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة",
-                        u.gender ? genderLabel(u.gender) : "",
-                        formatUserAge(u),
-                        u.phone ? `📞 ${u.phone}` : "",
-                      ].filter(Boolean).join(" • ")}
-                    </small>
-                    {u.address && (
-                      <small style={{ color: "var(--gold)", display: "block", marginTop: 2 }}>
-                        🏠 {u.address}
+                  <button
+                    type="button"
+                    className="syria-user-row-main"
+                    style={{ flex: "1 1 220px", minWidth: 0 }}
+                    onClick={() => handleFocusUser(u)}
+                  >
+                    <span className={`syria-status-dot ${st}`} aria-hidden="true" />
+                    <div className="syria-user-info" style={{ minWidth: 0 }}>
+                      <strong>{`${u.firstName} ${u.lastName}`.trim()}</strong>
+                      <small>
+                        {[
+                          u.zoneNameAr,
+                          u.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة",
+                          u.gender ? genderLabel(u.gender) : "",
+                          formatUserAge(u),
+                          u.phone ? `📞 ${u.phone}` : "",
+                        ].filter(Boolean).join(" • ")}
                       </small>
+                      {u.address && (
+                        <small style={{ color: "var(--gold)", display: "block", marginTop: 2 }}>
+                          🏠 {u.address}
+                        </small>
+                      )}
+                    </div>
+                    <span className={`syria-user-time ${st}`} style={{ flexShrink: 0 }}>
+                      {meta.label}
+                      <small style={{ display: "block", fontSize: "10px", opacity: 0.8 }}>
+                        {formatExactTime(u.lastSeenAt)}
+                      </small>
+                    </span>
+                  </button>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                    {onRenameUser && !isEditing && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        style={{ padding: "6px 10px", fontSize: 12, whiteSpace: "nowrap" }}
+                        onClick={() => {
+                          setEditingUserId(u.id);
+                          setEditFirstName(u.firstName);
+                          setEditLastName(u.lastName);
+                        }}
+                      >
+                        ✏️ تعديل
+                      </button>
                     )}
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      style={{ padding: "6px 10px", fontSize: 12, whiteSpace: "nowrap" }}
+                      onClick={() => void handleOpenUserHistory(u)}
+                    >
+                      📍 مواقعه
+                    </button>
+                    <button
+                      type="button"
+                      className="syria-delete-btn"
+                      disabled={loading}
+                      aria-label={`حذف ${u.firstName}`}
+                      onClick={() => {
+                        onDeleteUser(u.id);
+                        if (selectedUserId === u.id) setSelectedUserId(null);
+                        if (historyUserId === u.id) handleCloseUserHistory();
+                      }}
+                    >
+                      حذف
+                    </button>
                   </div>
-                  <span className={`syria-user-time ${st}`}>
-                    {meta.label}
-                    <small style={{ display: "block", fontSize: "10px", opacity: 0.8 }}>
-                      {formatExactTime(u.lastSeenAt)}
-                    </small>
-                  </span>
-                </button>
-                {editingUserId === u.id ? (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, width: "100%", marginTop: 6 }}>
+                </div>
+
+                {isEditing && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!editFirstName.trim()) return;
+                      onRenameUser?.(u.id, editFirstName.trim(), editLastName.trim());
+                      setEditingUserId(null);
+                    }}
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+                      gap: 8,
+                      padding: 10,
+                      borderRadius: 12,
+                      border: "1px solid var(--gold-soft)",
+                      background: "var(--surface)",
+                    }}
+                  >
                     <input
                       type="text"
                       value={editFirstName}
                       onChange={(e) => setEditFirstName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setEditingUserId(null);
+                      }}
                       placeholder="الاسم الأول"
-                      style={{ flex: "1 1 110px", padding: "6px 9px", fontSize: 12.5 }}
+                      autoFocus
+                      style={{
+                        width: "100%",
+                        minWidth: 0,
+                        padding: "9px 11px",
+                        fontSize: 13,
+                        borderRadius: 10,
+                        border: "1px solid var(--border-strong)",
+                        background: "var(--input-bg)",
+                        color: "var(--heading)",
+                      }}
                     />
                     <input
                       type="text"
                       value={editLastName}
                       onChange={(e) => setEditLastName(e.target.value)}
-                      placeholder="الكنية"
-                      style={{ flex: "1 1 100px", padding: "6px 9px", fontSize: 12.5 }}
-                    />
-                    <button
-                      type="button"
-                      className="primary-button"
-                      style={{ padding: "6px 12px", fontSize: 12 }}
-                      disabled={loading || !editFirstName.trim()}
-                      onClick={() => {
-                        onRenameUser?.(u.id, editFirstName.trim(), editLastName.trim());
-                        setEditingUserId(null);
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setEditingUserId(null);
                       }}
-                    >
-                      حفظ ✓
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      style={{ padding: "6px 10px", fontSize: 12 }}
-                      onClick={() => setEditingUserId(null)}
-                    >
-                      إلغاء
-                    </button>
-                  </div>
-                ) : null}
-                {onRenameUser && editingUserId !== u.id && (
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    style={{ padding: "6px 10px", fontSize: 12, whiteSpace: "nowrap" }}
-                    onClick={() => {
-                      setEditingUserId(u.id);
-                      setEditFirstName(u.firstName);
-                      setEditLastName(u.lastName);
-                    }}
-                  >
-                    ✏️ تعديل
-                  </button>
+                      placeholder="الكنية (اختياري)"
+                      style={{
+                        width: "100%",
+                        minWidth: 0,
+                        padding: "9px 11px",
+                        fontSize: 13,
+                        borderRadius: 10,
+                        border: "1px solid var(--border-strong)",
+                        background: "var(--input-bg)",
+                        color: "var(--heading)",
+                      }}
+                    />
+                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      <button
+                        type="submit"
+                        className="primary-button"
+                        style={{ flex: 1, padding: "9px 12px", fontSize: 12.5, whiteSpace: "nowrap" }}
+                        disabled={loading || !editFirstName.trim()}
+                      >
+                        حفظ ✓
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        style={{ flex: 1, padding: "9px 12px", fontSize: 12.5, whiteSpace: "nowrap" }}
+                        onClick={() => setEditingUserId(null)}
+                      >
+                        إلغاء
+                      </button>
+                    </div>
+                  </form>
                 )}
-                <button
-                  type="button"
-                  className="secondary-button"
-                  style={{ padding: "6px 10px", fontSize: 12, whiteSpace: "nowrap" }}
-                  onClick={() => void handleOpenUserHistory(u)}
-                >
-                  📍 مواقعه
-                </button>
-                <button
-                  type="button"
-                  className="syria-delete-btn"
-                  disabled={loading}
-                  aria-label={`حذف ${u.firstName}`}
-                  onClick={() => {
-                    onDeleteUser(u.id);
-                    if (selectedUserId === u.id) setSelectedUserId(null);
-                    if (historyUserId === u.id) handleCloseUserHistory();
-                  }}
-                >
-                  حذف
-                </button>
               </div>
             );
           })
