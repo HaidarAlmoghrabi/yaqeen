@@ -527,7 +527,25 @@ export default function YaqeenHome() {
               }
             : {}),
         }),
-      }).catch(() => {});
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { ok?: boolean; profile?: { firstName?: string; lastName?: string } } | null) => {
+          const srvFirst = data?.profile?.firstName?.trim();
+          const srvLast = typeof data?.profile?.lastName === "string" ? data.profile.lastName.trim() : "";
+          if (srvFirst && (srvFirst !== userProfile.firstName || srvLast !== userProfile.lastName)) {
+            const synced: UserProfile = {
+              ...userProfile,
+              firstName: srvFirst,
+              lastName: srvLast,
+            };
+            setUserProfile(synced);
+            try {
+              localStorage.setItem("yaqeen:user-profile:v2", JSON.stringify(synced));
+              localStorage.setItem("yaqeen:user-profile", JSON.stringify(synced));
+            } catch {}
+          }
+        })
+        .catch(() => {});
     };
 
     readNativeCoords();

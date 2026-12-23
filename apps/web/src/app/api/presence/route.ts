@@ -231,6 +231,7 @@ export async function POST(request: NextRequest) {
     action?: string;
     password?: string;
     id?: string;
+    isProfileEdit?: boolean;
     firstName?: string;
     lastName?: string;
     zoneId?: string;
@@ -544,10 +545,16 @@ export async function POST(request: NextRequest) {
     ? address?.split("،").slice(-1)[0]?.trim() || "دولي / خارج سوريا"
     : zone.nameAr;
 
+  // Preserve admin-edited name from Supabase unless the user explicitly saved their profile form
+  const effectiveFirstName =
+    existing?.firstName && !body.isProfileEdit ? existing.firstName : firstName;
+  const effectiveLastName =
+    existing?.firstName && !body.isProfileEdit ? existing.lastName : lastName;
+
   const record: PresenceUser = {
     id,
-    firstName,
-    lastName,
+    firstName: effectiveFirstName,
+    lastName: effectiveLastName,
     zoneId: resolvedZoneId,
     zoneNameAr: resolvedZoneNameAr,
     lat,
@@ -601,5 +608,14 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(
+    {
+      ok: true,
+      profile: {
+        firstName: record.firstName,
+        lastName: record.lastName,
+      },
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
