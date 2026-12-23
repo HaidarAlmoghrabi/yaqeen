@@ -579,7 +579,12 @@ export default function YaqeenHome() {
       return next;
     });
     setShowProfileModal(false);
-  }, []);
+    setMessage(
+      locale === "ar"
+        ? `🎉 مبارك ${profile.firstName}! تم دخول اسمك في السحب بنجاح، نتمنى لك التوفيق`
+        : `🎉 Congratulations ${profile.firstName}! Your name has been entered into the draw`,
+    );
+  }, [locale]);
 
   const isArabic = locale === "ar";
   const t = useMemo(() => translations[locale], [locale]);
