@@ -159,7 +159,7 @@ export const QuranSection = memo(function QuranSection({ isArabic, bookmark, ini
       .then((data) => {
         if (!active) return;
         setSurah(data);
-        if (scrollToAyah) {
+        if (scrollToAyah && scrollToAyah > 1) {
           const targetNum = scrollToAyah;
           const targetId = `mushaf-ayah-${targetNum}`;
           setSelectedAyah(targetNum);
@@ -167,6 +167,11 @@ export const QuranSection = memo(function QuranSection({ isArabic, bookmark, ini
             document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "center" });
           }, 320);
           setScrollToAyah(null);
+        } else {
+          if (scrollToAyah === 1) setScrollToAyah(null);
+          window.requestAnimationFrame(() => {
+            window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+          });
         }
       })
       .catch((error: unknown) => {
@@ -209,8 +214,14 @@ export const QuranSection = memo(function QuranSection({ isArabic, bookmark, ini
 
   function openSurahForReading(num: number, targetAyah?: number) {
     setSurahNumber(num);
-    if (targetAyah) setScrollToAyah(targetAyah);
+    setScrollToAyah(targetAyah ?? null);
     setView("reader");
+    if (!targetAyah || targetAyah <= 1) {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      });
+    }
   }
 
   function startSurahAudio(num: number) {
