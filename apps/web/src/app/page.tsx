@@ -3056,14 +3056,6 @@ export default function YaqeenHome() {
           >
             {isArabic ? "سياسة الخصوصية وشروط الاستخدام" : "Privacy Policy & Terms"}
           </button>
-          <span aria-hidden="true">•</span>
-          <button
-            type="button"
-            style={{ background: "none", border: 0, padding: 0, color: "var(--gold)", font: "inherit", fontWeight: 700, cursor: "pointer" }}
-            onClick={() => setOccasionsOpen(true)}
-          >
-            {isArabic ? "المناسبات الإسلامية" : "Islamic Occasions"}
-          </button>
         </div>
 
         <div className="footer-copyright">
