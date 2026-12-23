@@ -816,7 +816,7 @@ export default function YaqeenHome() {
       if (kursiOpen) { setKursiOpen(false); return true; }
       if (occasionsOpen) { setOccasionsOpen(false); return true; }
       if (privacyOpen) { setPrivacyOpen(false); return true; }
-      if (showPermissionsModal) { dismissPermissionsModal(); return true; }
+      if (showPermissionsModal) { return true; }
       if (activeAd) { setActiveAd(null); return true; }
       if (showAllAds) { setShowAllAds(false); return true; }
       if (adhkarOpen) { setAdhkarOpen(false); return true; }
@@ -1795,7 +1795,7 @@ export default function YaqeenHome() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const prayerToday = useMemo(() => getPrayerDay(now, city), [todayCityKey, city]);
   const nextPrayer = getNextPrayer(now, prayerToday, city);
-  const selectedPrayers = useMemo(() => getPrayerDay(selectedDate, city), [selectedDate, city]);
+  const selectedPrayers = getPrayerDay(selectedDate, city);
   const selectedIsToday = selectedDate.toDateString() === now.toDateString();
 
   const remainingSeconds = Math.max(0, Math.floor((nextPrayer.time.getTime() - now.getTime()) / 1000));

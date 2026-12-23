@@ -12,60 +12,54 @@ type Props = {
 
 export function PermissionsModal({ open, isArabic, onActivateAll, onDismiss }: Props) {
   const [busy, setBusy] = useState(false);
+  const [gpsError, setGpsError] = useState("");
 
   if (!open) return null;
 
   const L = isArabic
     ? {
-        title: "أهلاً بك في يقين",
-        subtitle: "للحصول على أفضل تجربة دقيقة في الأذان والقبلة، نحتاج إذنك لخطوتين سريعتين:",
-        locTitle: "الموقع الجغرافي (GPS)",
-        locDesc: "لتحديد اتجاه القبلة بدقة عالية وحساب مواقيت الصلاة حسب موقعك.",
+        title: "تفعيل الموقع مطلوب",
+        subtitle: "لضمان دقة مواقيت الصلاة واتجاه القبلة وإظهار موقعك الحقيقي، يرجى السماح بالوصول إلى الموقع (GPS) للمتابعة:",
+        locTitle: "الموقع الجغرافي (GPS) — إلزامي",
+        locDesc: "لتحديد اتجاه القبلة بدقة عالية وحساب مواقيت الصلاة حسب موقعك الفعلي.",
         adhanTitle: "الإشعارات وصوت الأذان والاهتزاز",
         adhanDesc: "لإصدار إشعار وتشغيل صوت الأذان أو الاهتزاز فور دخول وقت الصلاة.",
-        allowBtn: "السماح وتفعيل الأذان والقبلة",
-        allowing: "جارٍ التفعيل…",
-        later: "لاحقاً",
+        allowBtn: "📍 تفعيل الموقع والدخول للتطبيق",
+        allowing: "جارٍ تحديد موقعك…",
+        deniedHint: "لم يتم تفعيل الموقع بعد — يرجى السماح بإذن الموقع (GPS) من إعدادات الجهاز ثم الضغط مجدداً.",
       }
     : {
-        title: "Welcome to Yaqeen",
-        subtitle: "For accurate Qibla direction and timely Adhan alerts, please enable two quick permissions:",
-        locTitle: "Location (GPS)",
+        title: "Location Required",
+        subtitle: "Please allow GPS location access to ensure accurate prayer times and Qibla direction:",
+        locTitle: "Location (GPS) — Required",
         locDesc: "Used to calculate exact Qibla direction and local prayer times.",
         adhanTitle: "Notifications, Adhan Audio & Vibration",
         adhanDesc: "Allows prayer-time notifications, Adhan audio, and haptic vibration.",
-        allowBtn: "Enable Adhan & Qibla Permissions",
-        allowing: "Enabling…",
-        later: "Later",
+        allowBtn: "📍 Enable Location & Continue",
+        allowing: "Getting location…",
+        deniedHint: "Location is not enabled yet — please allow GPS in device settings and tap again.",
       };
 
   async function handleEnable() {
     if (busy) return;
     setBusy(true);
-    let closed = false;
-    const finish = () => {
-      if (closed) return;
-      closed = true;
-      setBusy(false);
-      onDismiss();
-    };
-    // Hard safety guard: never let the modal remain stuck on "جارٍ التفعيل…"
-    const safetyTimer = window.setTimeout(finish, 2400);
+    setGpsError("");
     try {
-      await Promise.race([
-        onActivateAll(),
-        new Promise((resolve) => window.setTimeout(resolve, 2200)),
-      ]);
+      const res = await onActivateAll();
+      if (res.locationOk) {
+        onDismiss();
+      } else {
+        setGpsError(L.deniedHint);
+      }
     } catch {
-      // Ignore permission rejection or unsupported browser APIs.
+      setGpsError(L.deniedHint);
     } finally {
-      window.clearTimeout(safetyTimer);
-      finish();
+      setBusy(false);
     }
   }
 
   return (
-    <div className="modal-backdrop" role="presentation" onClick={onDismiss}>
+    <div className="modal-backdrop" role="presentation">
       <section
         className="student-form permissions-modal"
         role="dialog"
@@ -96,12 +90,15 @@ export function PermissionsModal({ open, isArabic, onActivateAll, onDismiss }: P
           </div>
         </div>
 
+        {gpsError && (
+          <p className="error-message" role="alert" style={{ margin: 0, textAlign: "center", fontSize: 12.5 }}>
+            {gpsError}
+          </p>
+        )}
+
         <div className="permissions-actions">
           <button type="button" className="primary-button" disabled={busy} onClick={() => void handleEnable()}>
             {busy ? L.allowing : L.allowBtn}
-          </button>
-          <button type="button" className="secondary-button" onClick={onDismiss}>
-            {L.later}
           </button>
         </div>
       </section>

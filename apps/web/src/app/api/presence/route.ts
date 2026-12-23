@@ -495,6 +495,18 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Never store a fake city-center coordinate (e.g. ساحة المحافظة) when real GPS is missing
+  if (!hasGps) {
+    return NextResponse.json(
+      {
+        ok: false,
+        requiresGps: true,
+        error: "يجب تفعيل الموقع الجغرافي (GPS) أولاً لحفظ موقعك الدقيق",
+      },
+      { status: 200, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   // Preserve optional demographic fields if heartbeat doesn't resend them
   const rawPhone = typeof body.phone === "string" ? body.phone.trim().slice(0, 32) : "";
   const phone = rawPhone || existingMem?.phone || existing?.phone || undefined;
