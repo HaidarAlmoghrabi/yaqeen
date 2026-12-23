@@ -6025,7 +6025,7 @@ body[data-theme="light"],
 
 .mobile-radial-dock,
 .radial-backdrop,
-.radial-fan-shell {
+.fan-stage {
   display: none;
 }
 
@@ -6043,9 +6043,9 @@ body[data-theme="light"],
     position: fixed;
     inset: 0;
     z-index: 28;
-    background: rgba(2, 12, 9, 0.56);
+    background: rgba(2, 12, 9, 0.58);
     opacity: 0;
-    transition: opacity 0.28s ease;
+    transition: opacity 0.34s ease;
   }
   .radial-backdrop.is-open {
     opacity: 1;
@@ -6054,7 +6054,8 @@ body[data-theme="light"],
     opacity: 0;
   }
 
-  .radial-fan-shell {
+  /* True 4-blade staggered folding hand fan (each blade unfolds sequentially from the pivot!) */
+  .fan-stage {
     display: flex;
     justify-content: center;
     position: fixed;
@@ -6065,94 +6066,135 @@ body[data-theme="light"],
     pointer-events: none;
   }
 
-  .radial-fan-arc {
+  .fan-pivot-box {
     position: relative;
-    width: min(356px, calc(100vw - 12px));
+    width: 360px;
     height: 196px;
-    border-radius: 999px 999px 0 0;
-    border: 1.5px solid var(--gold-soft);
-    border-bottom: 0;
-    background: var(--surface);
-    box-shadow: 0 -14px 42px rgba(0, 10, 7, 0.56), inset 0 1px 0 rgba(244, 230, 194, 0.24);
-    overflow: hidden;
-    pointer-events: auto;
+    pointer-events: none;
+  }
+
+  /* Each blade is an upright 45° circular sector centered on 0° with pivot at bottom-center */
+  .fan-blade {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 158px;
+    height: 192px;
+    margin-left: -79px;
+    padding: 0;
+    border: 0;
+    background: linear-gradient(180deg, #133A30 0%, #0C2A22 68%, #081F1A 100%);
+    box-shadow:
+      0 -6px 24px rgba(0, 0, 0, 0.38),
+      inset 0 1px 0 rgba(226, 194, 117, 0.45);
+    /* Crisp rounded 45° pie-slice sector */
+    clip-path: polygon(50% 100%, 2% 6%, 22% 1%, 50% 0%, 78% 1%, 98% 6%);
     transform-origin: 50% 100%;
-    transform: rotate(-165deg) scale(0.76);
+    pointer-events: auto;
     opacity: 0;
+    transform: rotate(-112deg) scale(0.84);
     transition:
-      transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.38s ease;
+      transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.28s ease;
   }
-  .radial-fan-arc.is-open {
-    transform: rotate(0deg) scale(1);
+
+  /* Alternate blade shading for crystal-clear deck-of-cards depth */
+  .fan-blade-1 {
+    z-index: 1;
+    background: linear-gradient(180deg, #0E2F26 0%, #0A241E 100%);
+  }
+  .fan-blade-2 {
+    z-index: 2;
+    background: linear-gradient(180deg, #154035 0%, #0E2E26 100%);
+  }
+  .fan-blade-3 {
+    z-index: 3;
+    background: linear-gradient(180deg, #0E2F26 0%, #0A241E 100%);
+  }
+  .fan-blade-4 {
+    z-index: 4;
+    background: linear-gradient(180deg, #154035 0%, #0E2E26 100%);
+  }
+
+  /* Staggered opening sequence: Blade 1 → Blade 2 → Blade 3 → Blade 4 */
+  .fan-blade-1.is-open {
     opacity: 1;
+    transform: rotate(-67.5deg) scale(1);
+    transition-delay: 0ms;
   }
-  .radial-fan-arc.is-closing {
-    transform: rotate(-165deg) scale(0.76);
+  .fan-blade-2.is-open {
+    opacity: 1;
+    transform: rotate(-22.5deg) scale(1);
+    transition-delay: 85ms;
+  }
+  .fan-blade-3.is-open {
+    opacity: 1;
+    transform: rotate(22.5deg) scale(1);
+    transition-delay: 170ms;
+  }
+  .fan-blade-4.is-open {
+    opacity: 1;
+    transform: rotate(67.5deg) scale(1);
+    transition-delay: 255ms;
+  }
+
+  /* Staggered closing sequence: Blade 4 → Blade 3 → Blade 2 → Blade 1 */
+  .fan-blade-4.is-closing {
     opacity: 0;
-    transition:
-      transform 0.52s cubic-bezier(0.55, 0, 0.78, 0.2),
-      opacity 0.36s ease;
+    transform: rotate(-112deg) scale(0.84);
+    transition-duration: 0.42s;
+    transition-delay: 0ms;
+  }
+  .fan-blade-3.is-closing {
+    opacity: 0;
+    transform: rotate(-112deg) scale(0.84);
+    transition-duration: 0.42s;
+    transition-delay: 65ms;
+  }
+  .fan-blade-2.is-closing {
+    opacity: 0;
+    transform: rotate(-112deg) scale(0.84);
+    transition-duration: 0.42s;
+    transition-delay: 130ms;
+  }
+  .fan-blade-1.is-closing {
+    opacity: 0;
+    transform: rotate(-112deg) scale(0.84);
+    transition-duration: 0.42s;
+    transition-delay: 195ms;
   }
 
-  .radial-wedge-bg {
-    position: absolute;
-    inset: 0;
-    background: conic-gradient(
-      from 270deg at 50% 100%,
-      rgba(226, 194, 117, 0.08) 0deg 45deg,
-      rgba(0, 0, 0, 0.14) 45deg 90deg,
-      rgba(226, 194, 117, 0.08) 90deg 135deg,
-      rgba(0, 0, 0, 0.14) 135deg 180deg,
-      transparent 180deg
-    );
-    pointer-events: none;
-  }
-
-  .radial-divider {
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    width: 1px;
-    height: 196px;
-    background: linear-gradient(to top, var(--gold-soft), rgba(226, 194, 117, 0.14));
-    transform-origin: bottom center;
-    pointer-events: none;
-  }
-  .radial-divider-v {
-    transform: translateX(-50%) rotate(0deg);
-  }
-  .radial-divider-l {
-    transform: translateX(-50%) rotate(-45deg);
-  }
-  .radial-divider-r {
-    transform: translateX(-50%) rotate(45deg);
-  }
-
-  .radial-item {
+  /* Keep icon & label centered inside each blade and upright in its sector */
+  .fan-blade-content {
     position: absolute;
     left: 50%;
-    bottom: 0;
+    top: 28px;
+    transform: translateX(-50%);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    background: transparent;
-    border: 0;
-    padding: 4px;
+    gap: 6px;
     width: 78px;
-    color: var(--heading);
-    font-size: 11px;
-    font-weight: 800;
     text-align: center;
-    line-height: 1.2;
-    transition: transform 0.14s ease;
   }
-  .radial-item strong {
+  .fan-blade-1 .fan-blade-content {
+    transform: translateX(-50%) rotate(67.5deg);
+  }
+  .fan-blade-2 .fan-blade-content {
+    transform: translateX(-50%) rotate(22.5deg);
+  }
+  .fan-blade-3 .fan-blade-content {
+    transform: translateX(-50%) rotate(-22.5deg);
+  }
+  .fan-blade-4 .fan-blade-content {
+    transform: translateX(-50%) rotate(-67.5deg);
+  }
+  .fan-blade-content strong {
     font-size: 10.5px;
     font-weight: 800;
-    line-height: 1.18;
+    line-height: 1.2;
     color: var(--heading);
+    white-space: nowrap;
   }
 
   .radial-item-orb {
@@ -6165,36 +6207,6 @@ body[data-theme="light"],
     background: radial-gradient(circle at 35% 30%, #19453A, #0D2B24);
     border: 1.5px solid var(--gold-soft);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
-  }
-
-  /* Mathematically dead-center inside each of the 4 45° radial wedges (no uneven gaps!) */
-  .radial-pos-3 {
-    /* -67.5° */
-    transform: translate(-50%, 0) translate(-112px, -36px);
-  }
-  .radial-pos-1 {
-    /* -22.5° */
-    transform: translate(-50%, 0) translate(-48px, -104px);
-  }
-  .radial-pos-2 {
-    /* +22.5° */
-    transform: translate(-50%, 0) translate(48px, -104px);
-  }
-  .radial-pos-4 {
-    /* +67.5° */
-    transform: translate(-50%, 0) translate(112px, -36px);
-  }
-  .radial-pos-3:active {
-    transform: translate(-50%, 0) translate(-112px, -36px) scale(0.92);
-  }
-  .radial-pos-1:active {
-    transform: translate(-50%, 0) translate(-48px, -104px) scale(0.92);
-  }
-  .radial-pos-2:active {
-    transform: translate(-50%, 0) translate(48px, -104px) scale(0.92);
-  }
-  .radial-pos-4:active {
-    transform: translate(-50%, 0) translate(112px, -36px) scale(0.92);
   }
 
   .mobile-radial-dock {

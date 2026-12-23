@@ -13,7 +13,7 @@ function TasbihBeadsIcon({ size = 30 }: { size?: number }) {
       fill="none"
       aria-hidden="true"
     >
-      {/* Delicate gold cord connecting the beads loop */}
+      {/* Delicate cord connecting the beads loop */}
       <path
         d="M20 6.5 C27.5 6.5, 31.5 12.2, 30.2 18.8 C29.3 23.2, 25.6 25.6, 20 26.8 C14.4 25.6, 10.7 23.2, 9.8 18.8 C8.5 12.2, 12.5 6.5, 20 6.5 Z"
         stroke="currentColor"
@@ -87,16 +87,18 @@ export function RadialTasbihNav({
     }
     if (target) {
       setMounted(true);
+      // Double RAF ensures initial stacked frame renders before staggering open
       window.requestAnimationFrame(() => {
-        setOpen(true);
+        window.requestAnimationFrame(() => {
+          setOpen(true);
+        });
       });
     } else {
       setOpen(false);
-      // Match slower graceful 520ms closing fan sweep
       closeTimerRef.current = window.setTimeout(() => {
         setMounted(false);
         closeTimerRef.current = null;
-      }, 560);
+      }, 650);
     }
   };
 
@@ -107,6 +109,65 @@ export function RadialTasbihNav({
     toggleMenu(false);
     fn();
   };
+
+  // 4 true individual 45° folding fan blades radiating from bottom-center pivot
+  const blades = [
+    {
+      id: "names",
+      className: "fan-blade fan-blade-1",
+      angleDeg: -67.5,
+      onClick: onOpenNames,
+      label: isArabic ? (
+        <>
+          أسماء الله
+          <br />
+          الحسنى
+        </>
+      ) : (
+        "99 Names"
+      ),
+      icon: (
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.9">
+          <path d="M12 3l2.2 4.6L19 9l-3.6 3.5.9 5L12 15.1 7.7 17.5l.9-5L5 9l4.8-1.4L12 3Z" />
+        </svg>
+      ),
+    },
+    {
+      id: "adhkar",
+      className: "fan-blade fan-blade-2",
+      angleDeg: -22.5,
+      onClick: onOpenAdhkar,
+      label: isArabic ? "الأذكار" : "Adhkar",
+      icon: (
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.9">
+          <path d="M12 3 4 6.5v5.5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6.5L12 3Z" />
+          <path d="M12 8v5M9.5 10.5h5" />
+        </svg>
+      ),
+    },
+    {
+      id: "tasbih",
+      className: "fan-blade fan-blade-3",
+      angleDeg: 22.5,
+      onClick: onOpenTasbih,
+      label: isArabic ? "المسبحة" : "Tasbih",
+      icon: <TasbihBeadsIcon size={23} />,
+    },
+    {
+      id: "kursi",
+      className: "fan-blade fan-blade-4",
+      angleDeg: 67.5,
+      onClick: onOpenKursi,
+      label: isArabic ? "آية الكرسي" : "Al-Kursi",
+      icon: (
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.9">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+          <path d="M9 8h6M9 12h4" />
+        </svg>
+      ),
+    },
+  ];
 
   return (
     <>
@@ -120,83 +181,24 @@ export function RadialTasbihNav({
 
       {mounted && (
         <div
-          className="radial-fan-shell"
+          className="fan-stage"
           role="dialog"
           aria-label={isArabic ? "اختصارات الذكر والمسبحة" : "Dhikr & Tasbih Shortcuts"}
         >
-          <div className={`radial-fan-arc ${open ? "is-open" : "is-closing"}`}>
-            {/* Seamless 4-slice alternating emerald & gold fan background */}
-            <div className="radial-wedge-bg" aria-hidden="true" />
-            <span className="radial-divider radial-divider-v" aria-hidden="true" />
-            <span className="radial-divider radial-divider-l" aria-hidden="true" />
-            <span className="radial-divider radial-divider-r" aria-hidden="true" />
-
-            {/* Wedge 1 (far left — center angle -67.5°): أسماء الله الحسنى */}
-            <button
-              type="button"
-              className="radial-item radial-pos-3"
-              onClick={() => handleAction(onOpenNames)}
-            >
-              <span className="radial-item-orb">
-                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.9">
-                  <path d="M12 3l2.2 4.6L19 9l-3.6 3.5.9 5L12 15.1 7.7 17.5l.9-5L5 9l4.8-1.4L12 3Z" />
-                </svg>
-              </span>
-              <strong>
-                {isArabic ? (
-                  <>
-                    أسماء الله
-                    <br />
-                    الحسنى
-                  </>
-                ) : (
-                  "99 Names"
-                )}
-              </strong>
-            </button>
-
-            {/* Wedge 2 (inner left — center angle -22.5°): الأذكار */}
-            <button
-              type="button"
-              className="radial-item radial-pos-1"
-              onClick={() => handleAction(onOpenAdhkar)}
-            >
-              <span className="radial-item-orb">
-                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.9">
-                  <path d="M12 3 4 6.5v5.5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6.5L12 3Z" />
-                  <path d="M12 8v5M9.5 10.5h5" />
-                </svg>
-              </span>
-              <strong>{isArabic ? "الأذكار" : "Adhkar"}</strong>
-            </button>
-
-            {/* Wedge 3 (inner right — center angle +22.5°): المسبحة */}
-            <button
-              type="button"
-              className="radial-item radial-pos-2"
-              onClick={() => handleAction(onOpenTasbih)}
-            >
-              <span className="radial-item-orb">
-                <TasbihBeadsIcon size={23} />
-              </span>
-              <strong>{isArabic ? "المسبحة" : "Tasbih"}</strong>
-            </button>
-
-            {/* Wedge 4 (far right — center angle +67.5°): آية الكرسي */}
-            <button
-              type="button"
-              className="radial-item radial-pos-4"
-              onClick={() => handleAction(onOpenKursi)}
-            >
-              <span className="radial-item-orb">
-                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.9">
-                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
-                  <path d="M9 8h6M9 12h4" />
-                </svg>
-              </span>
-              <strong>{isArabic ? "آية الكرسي" : "Al-Kursi"}</strong>
-            </button>
+          <div className="fan-pivot-box">
+            {blades.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                className={`${b.className} ${open ? "is-open" : "is-closing"}`}
+                onClick={() => handleAction(b.onClick)}
+              >
+                <span className="fan-blade-content">
+                  <span className="radial-item-orb">{b.icon}</span>
+                  <strong>{b.label}</strong>
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       )}
