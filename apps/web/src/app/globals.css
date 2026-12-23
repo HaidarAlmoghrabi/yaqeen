@@ -2577,20 +2577,56 @@ body[data-theme="light"],
   outline: none;
 }
 
-/* Eye-comfortable Mushaf paper tone switcher & pure reading surfaces */
-.mushaf-paper-bar {
+/* Eye-comfortable Mushaf toolbar & paper tone switcher */
+.mushaf-toolbar-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface-card);
+  margin-bottom: 10px;
+}
+
+.mushaf-toolbar-row {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mushaf-toolbar-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mushaf-ctrl-btn {
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  margin-bottom: 10px;
+}
+
+.mushaf-paper-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(226, 194, 117, 0.2);
 }
 
 .mushaf-paper-bar small {
   color: var(--muted);
   font-size: 11.5px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .paper-chip {
@@ -7001,9 +7037,7 @@ body[data-theme="light"],
 .shell.dark .mushaf-ornate-frame[data-paper="emerald"]::before,
 .shell.light .mushaf-ornate-frame[data-paper="emerald"]::before,
 .shell.dark .mushaf-ornate-frame[data-paper="sepia"]::before,
-.shell.light .mushaf-ornate-frame[data-paper="sepia"]::before,
-.shell.dark .mushaf-ornate-frame[data-paper="amoled"]::before,
-.shell.light .mushaf-ornate-frame[data-paper="amoled"]::before {
+.shell.light .mushaf-ornate-frame[data-paper="sepia"]::before {
   display: none !important;
   content: none !important;
   background-image: none !important;

@@ -22,7 +22,7 @@ const BASMALAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلر�
 const AUDIO_CACHE = "yaqeen-quran-audio-v1";
 const FONT_SIZE_KEY = "yaqeen:quran:fontSize";
 const PAPER_THEME_KEY = "yaqeen:quran:paper";
-type MushafPaperTheme = "emerald" | "sepia" | "amoled";
+type MushafPaperTheme = "emerald" | "sepia";
 const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
 const QUICK_QURAN_GEMS = [
@@ -128,8 +128,10 @@ export const QuranSection = memo(function QuranSection({ isArabic, bookmark, ini
         setFontSize(saved);
       }
       const savedPaper = localStorage.getItem(PAPER_THEME_KEY);
-      if (savedPaper === "emerald" || savedPaper === "sepia" || savedPaper === "amoled") {
+      if (savedPaper === "emerald" || savedPaper === "sepia") {
         setPaperTheme(savedPaper);
+      } else {
+        setPaperTheme("emerald");
       }
     } catch {
       // Ignore storage errors.
@@ -619,67 +621,62 @@ export const QuranSection = memo(function QuranSection({ isArabic, bookmark, ini
         </div>
       ) : (
         <div className={`mushaf-reader-shell ${focusMode ? "focus-reading" : ""}`}>
-          <div className="mushaf-top-controls">
-            <button type="button" className="secondary-button" onClick={() => { setFocusMode(false); setView("index"); }}>
-              {isArabic ? `→ ${L.backIndex}` : `← ${L.backIndex}`}
-            </button>
-            <div className="mushaf-font-pills">
-              <button type="button" aria-label="تصغير الخط" onClick={() => updateFontSize(fontSize - 2)}>A−</button>
-              <span>{fontSize}</span>
-              <button type="button" aria-label="تكبير الخط" onClick={() => updateFontSize(fontSize + 2)}>A+</button>
+          <div className="mushaf-toolbar-card">
+            <div className="mushaf-toolbar-row">
+              <button type="button" className="secondary-button mushaf-ctrl-btn" onClick={() => { setFocusMode(false); setView("index"); }}>
+                {isArabic ? `→ ${L.backIndex}` : `← ${L.backIndex}`}
+              </button>
+              <div className="mushaf-font-pills">
+                <button type="button" aria-label="تصغير الخط" onClick={() => updateFontSize(fontSize - 2)}>A−</button>
+                <span>{fontSize}</span>
+                <button type="button" aria-label="تكبير الخط" onClick={() => updateFontSize(fontSize + 2)}>A+</button>
+              </div>
             </div>
-            <div className="mushaf-right-actions">
+
+            <div className="mushaf-toolbar-actions">
               <button
                 type="button"
-                className={`secondary-button ${focusMode ? "active-focus-btn" : ""}`}
+                className={`secondary-button mushaf-ctrl-btn ${focusMode ? "active-focus-btn" : ""}`}
                 onClick={() => setFocusMode((v) => !v)}
               >
                 {focusMode
-                  ? isArabic ? "إنهاء الهادئة" : "Exit Focus"
+                  ? isArabic ? "إنهاء القراءة الهادئة" : "Exit Focus"
                   : isArabic ? "قراءة هادئة" : "Focus"}
               </button>
               <button
                 type="button"
-                className="secondary-button"
+                className="secondary-button mushaf-ctrl-btn"
                 onClick={() => startSurahAudio(surahNumber)}
               >
-                {audioSurahNumber === surahNumber && playing ? "❚❚" : `▶ ${L.listen}`}
+                {audioSurahNumber === surahNumber && playing
+                  ? isArabic ? "❚❚ إيقاف التلاوة" : "❚❚ Pause"
+                  : `▶ ${L.listen}`}
               </button>
             </div>
-          </div>
 
-          <div className="mushaf-paper-bar" role="radiogroup" aria-label={isArabic ? "لون خلفية المصحف" : "Mushaf paper tone"}>
-            <small>{isArabic ? "راحة العين:" : "Paper:"}</small>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={paperTheme === "emerald"}
-              className={`paper-chip paper-chip-emerald ${paperTheme === "emerald" ? "active" : ""}`}
-              onClick={() => updatePaperTheme("emerald")}
-            >
-              <span className="paper-dot" aria-hidden="true" />
-              {isArabic ? "هادئ" : "Calm"}
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={paperTheme === "sepia"}
-              className={`paper-chip paper-chip-sepia ${paperTheme === "sepia" ? "active" : ""}`}
-              onClick={() => updatePaperTheme("sepia")}
-            >
-              <span className="paper-dot" aria-hidden="true" />
-              {isArabic ? "ورقي كريمي" : "Cream"}
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={paperTheme === "amoled"}
-              className={`paper-chip paper-chip-amoled ${paperTheme === "amoled" ? "active" : ""}`}
-              onClick={() => updatePaperTheme("amoled")}
-            >
-              <span className="paper-dot" aria-hidden="true" />
-              {isArabic ? "ليلي" : "Night"}
-            </button>
+            <div className="mushaf-paper-bar" role="radiogroup" aria-label={isArabic ? "لون خلفية المصحف" : "Mushaf paper tone"}>
+              <small>{isArabic ? "لون الخلفية:" : "Paper:"}</small>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={paperTheme === "emerald"}
+                className={`paper-chip paper-chip-emerald ${paperTheme === "emerald" ? "active" : ""}`}
+                onClick={() => updatePaperTheme("emerald")}
+              >
+                <span className="paper-dot" aria-hidden="true" />
+                {isArabic ? "هادئ" : "Calm"}
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={paperTheme === "sepia"}
+                className={`paper-chip paper-chip-sepia ${paperTheme === "sepia" ? "active" : ""}`}
+                onClick={() => updatePaperTheme("sepia")}
+              >
+                <span className="paper-dot" aria-hidden="true" />
+                {isArabic ? "ورقي كريمي" : "Cream"}
+              </button>
+            </div>
           </div>
 
           <article className="mushaf-ornate-frame" data-paper={paperTheme}>
