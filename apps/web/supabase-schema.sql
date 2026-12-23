@@ -36,3 +36,8 @@ create index if not exists idx_announcements_created_at
 alter table public.presence_users enable row level security;
 alter table public.announcements enable row level security;
 
+-- Ensure the server-side service_role has explicit read/write privileges
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.presence_users to service_role;
+grant select, insert, update, delete on table public.announcements to service_role;
+
