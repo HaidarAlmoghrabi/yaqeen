@@ -229,19 +229,33 @@ class AdhanPlaybackService : Service() {
         }
 
         val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         val ringerMode = am?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL
-        val systemVol = try {
-            am?.getStreamVolume(AudioManager.STREAM_NOTIFICATION) ?: 1
+        val notifVol = try {
+            am?.getStreamVolume(AudioManager.STREAM_NOTIFICATION) ?: 0
         } catch (_: Exception) {
-            1
+            0
         }
-        val mediaVol = try {
-            am?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 1
+        val ringVol = try {
+            am?.getStreamVolume(AudioManager.STREAM_RING) ?: 0
         } catch (_: Exception) {
-            1
+            0
         }
-        val canPlaySound = ringerMode == AudioManager.RINGER_MODE_NORMAL && systemVol > 0 && mediaVol > 0
-        val canVibrate = ringerMode != AudioManager.RINGER_MODE_SILENT
+        val effectiveVol = if (notifVol > 0) notifVol else ringVol
+        val isDndBlocked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && nm != null) {
+            val filter = nm.currentInterruptionFilter
+            filter == NotificationManager.INTERRUPTION_FILTER_NONE ||
+                filter == NotificationManager.INTERRUPTION_FILTER_ALARMS ||
+                filter == NotificationManager.INTERRUPTION_FILTER_PRIORITY
+        } else {
+            false
+        }
+        val isTotalSilenceDnd = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            nm != null &&
+            nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_NONE
+
+        val canPlaySound = ringerMode == AudioManager.RINGER_MODE_NORMAL && !isDndBlocked && effectiveVol > 0
+        val canVibrate = ringerMode != AudioManager.RINGER_MODE_SILENT && !isTotalSilenceDnd
 
         if (canVibrate) {
             vibrate(strong = isAdhan)

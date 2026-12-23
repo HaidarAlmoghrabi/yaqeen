@@ -3,15 +3,15 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export const LATEST_ANDROID_RELEASE = {
-  latestVersionCode: 11,
-  latestVersionName: "2.3.6",
+  latestVersionCode: 12,
+  latestVersionName: "2.3.7",
   apkUrl:
     process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim() ||
     "https://github.com/HaidarAlmoghrabi/yaqeen/releases/latest/download/yaqeen.apk",
   notesAr:
-    "تقييد صوت الأذان وطنة ما قبل الصلاة بصوت النظام ووضع الصامت/الاهتزاز في الهاتف.",
+    "منع التكبير، تحسين دقة الموقع، إيقاف الصوت والطنة في الصامت/عدم الإزعاج، وإصلاح التحديث والأداء.",
   notesEn:
-    "Adhan and pre-prayer chimes now respect device system volume, silent, and vibrate modes.",
+    "Locked pinch-zoom, improved GPS accuracy, strict silent/DND volume compliance for Adhan & chimes, and smoother updates/performance.",
 };
 
 export async function GET() {

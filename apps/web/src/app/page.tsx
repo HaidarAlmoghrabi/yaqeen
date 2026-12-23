@@ -134,11 +134,46 @@ async function dispatchSystemNotification(
   }
 }
 
+type NativeAudioState = {
+  ringerMode: "normal" | "vibrate" | "silent";
+  canPlaySound: boolean;
+  canVibrate: boolean;
+  volumeRatio: number;
+};
+
+function readNativeAudioState(): NativeAudioState | null {
+  try {
+    const raw = window.YaqeenNative?.getAudioStateJson?.();
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<NativeAudioState>;
+    if (typeof parsed.canPlaySound === "boolean" && typeof parsed.volumeRatio === "number") {
+      return {
+        ringerMode:
+          parsed.ringerMode === "silent" || parsed.ringerMode === "vibrate"
+            ? parsed.ringerMode
+            : "normal",
+        canPlaySound: parsed.canPlaySound,
+        canVibrate: typeof parsed.canVibrate === "boolean" ? parsed.canVibrate : parsed.canPlaySound,
+        volumeRatio: Math.max(0, Math.min(1, parsed.volumeRatio)),
+      };
+    }
+  } catch {}
+  return null;
+}
+
 /**
  * Plays a soft, crystal-clear 3-repeat harmonic bell chime ("3 طنّات خفيفة")
  * using Web Audio API (or /audio/pre_prayer_chime.wav fallback).
+ * Strictly respects device silent/vibrate/DND mode and scales with device volume.
  */
 async function playGentleChime(): Promise<void> {
+  const audioState = readNativeAudioState();
+  if (audioState && !audioState.canPlaySound) {
+    return;
+  }
+  const volScale = audioState ? audioState.volumeRatio : 1;
+  if (volScale <= 0) return;
+
   try {
     const AudioCtx =
       window.AudioContext ??
@@ -153,10 +188,10 @@ async function playGentleChime(): Promise<void> {
       const offsets = [0, 1.45, 2.9];
       for (const offset of offsets) {
         const notes = [
-          { freq: 587.33, start: offset, duration: 0.75, gain: 0.19 }, // D5 warm fundamental
-          { freq: 1174.66, start: offset, duration: 0.45, gain: 0.05 }, // D6 delicate overtone
-          { freq: 880.0, start: offset + 0.19, duration: 0.95, gain: 0.17 }, // A5 gentle bell lift
-          { freq: 1760.0, start: offset + 0.19, duration: 0.5, gain: 0.035 }, // A6 airy shimmer
+          { freq: 587.33, start: offset, duration: 0.75, gain: 0.19 * volScale }, // D5 warm fundamental
+          { freq: 1174.66, start: offset, duration: 0.45, gain: 0.05 * volScale }, // D6 delicate overtone
+          { freq: 880.0, start: offset + 0.19, duration: 0.95, gain: 0.17 * volScale }, // A5 gentle bell lift
+          { freq: 1760.0, start: offset + 0.19, duration: 0.5, gain: 0.035 * volScale }, // A6 airy shimmer
         ];
         for (const n of notes) {
           const osc = ctx.createOscillator();
@@ -164,7 +199,7 @@ async function playGentleChime(): Promise<void> {
           osc.type = "sine";
           osc.frequency.setValueAtTime(n.freq, now + n.start);
           amp.gain.setValueAtTime(0.0001, now + n.start);
-          amp.gain.linearRampToValueAtTime(n.gain, now + n.start + 0.025);
+          amp.gain.linearRampToValueAtTime(Math.max(0.0002, n.gain), now + n.start + 0.025);
           amp.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.duration);
           osc.connect(amp);
           amp.connect(ctx.destination);
@@ -182,7 +217,7 @@ async function playGentleChime(): Promise<void> {
   }
   try {
     const tone = new Audio("/audio/pre_prayer_chime.wav");
-    tone.volume = 0.65;
+    tone.volume = Math.max(0.05, Math.min(1, 0.65 * volScale));
     await tone.play();
   } catch {
     // Ignore autoplay restriction.
@@ -330,10 +365,12 @@ export default function YaqeenHome() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [appUpdate, setAppUpdate] = useState<{
+    versionCode?: number;
     versionName: string;
     apkUrl: string;
     notes: string;
   } | null>(null);
+  const [updatingApp, setUpdatingApp] = useState(false);
 
   // Load saved v2 user profile — prompt ALL users without v2 profile to enter their name before using the app
   useEffect(() => {
@@ -355,35 +392,96 @@ export default function YaqeenHome() {
   // Send live presence heartbeat to Syria map every 60s with accurate native + browser GPS (persisted locally)
   useEffect(() => {
     if (!userProfile) return;
-    let cachedCoords: { lat: number; lon: number } | null = null;
+    type SavedCoords = { lat: number; lon: number; accuracy?: number; ts?: number };
+    let cachedCoords: SavedCoords | null = null;
+    let lastSentAtMs = 0;
+    let lastSentCoords: { lat: number; lon: number } | null = null;
+    let disposed = false;
+
     try {
       const savedCoordsRaw = localStorage.getItem("yaqeen:last-coords");
       if (savedCoordsRaw) {
-        const parsed = JSON.parse(savedCoordsRaw) as { lat?: number; lon?: number };
-        if (typeof parsed.lat === "number" && typeof parsed.lon === "number") {
-          cachedCoords = { lat: parsed.lat, lon: parsed.lon };
+        const parsed = JSON.parse(savedCoordsRaw) as Partial<SavedCoords>;
+        if (
+          typeof parsed.lat === "number" &&
+          typeof parsed.lon === "number" &&
+          Number.isFinite(parsed.lat) &&
+          Number.isFinite(parsed.lon)
+        ) {
+          cachedCoords = {
+            lat: parsed.lat,
+            lon: parsed.lon,
+            ...(typeof parsed.accuracy === "number" && Number.isFinite(parsed.accuracy)
+              ? { accuracy: parsed.accuracy }
+              : {}),
+            ...(typeof parsed.ts === "number" && Number.isFinite(parsed.ts) ? { ts: parsed.ts } : {}),
+          };
         }
       }
     } catch {}
-    const saveCoords = (lat: number, lon: number) => {
-      cachedCoords = { lat, lon };
+
+    const approxDistanceMeters = (aLat: number, aLon: number, bLat: number, bLon: number) => {
+      const dLat = (bLat - aLat) * 111_320;
+      const dLon = (bLon - aLon) * 111_320 * Math.cos((aLat * Math.PI) / 180);
+      return Math.hypot(dLat, dLon);
+    };
+
+    const saveCoords = (lat: number, lon: number, accuracy?: number, ts?: number): boolean => {
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
+      if (Math.abs(lat) < 0.001 && Math.abs(lon) < 0.001) return false;
+      const nextAcc =
+        typeof accuracy === "number" && Number.isFinite(accuracy) && accuracy > 0
+          ? accuracy
+          : undefined;
+      const nextTs = typeof ts === "number" && Number.isFinite(ts) ? ts : Date.now();
+
+      // Reject coarse readings (>1000m) if we already have a much more accurate reading
+      if (cachedCoords) {
+        const prevAcc = cachedCoords.accuracy ?? 150;
+        const prevAgeMs = Math.max(0, Date.now() - (cachedCoords.ts ?? 0));
+        if (nextAcc !== undefined && nextAcc > 1000 && prevAcc <= 300 && prevAgeMs < 60 * 60_000) {
+          return false;
+        }
+      }
+
+      cachedCoords = { lat, lon, ...(nextAcc !== undefined ? { accuracy: nextAcc } : {}), ts: nextTs };
       try {
         localStorage.setItem("yaqeen:last-coords", JSON.stringify(cachedCoords));
       } catch {}
+      return true;
     };
+
     const readNativeCoords = () => {
       try {
         const raw = window.YaqeenNative?.getLastKnownLocationJson?.();
         if (raw) {
-          const parsed = JSON.parse(raw) as { lat?: number; lon?: number };
+          const parsed = JSON.parse(raw) as Partial<SavedCoords>;
           if (typeof parsed.lat === "number" && typeof parsed.lon === "number") {
-            saveCoords(parsed.lat, parsed.lon);
+            saveCoords(parsed.lat, parsed.lon, parsed.accuracy, parsed.ts);
           }
         }
       } catch {}
     };
-    const sendHeartbeat = () => {
+
+    const sendHeartbeat = (force = false) => {
+      if (disposed) return;
       readNativeCoords();
+      const now = Date.now();
+      const movedSignificantly =
+        cachedCoords && lastSentCoords
+          ? approxDistanceMeters(
+              lastSentCoords.lat,
+              lastSentCoords.lon,
+              cachedCoords.lat,
+              cachedCoords.lon,
+            ) >= 25
+          : Boolean(cachedCoords && !lastSentCoords);
+      if (!force && now - lastSentAtMs < 20_000 && !movedSignificantly) return;
+      lastSentAtMs = now;
+      if (cachedCoords) {
+        lastSentCoords = { lat: cachedCoords.lat, lon: cachedCoords.lon };
+      }
+
       void fetch("/api/presence", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -392,28 +490,52 @@ export default function YaqeenHome() {
           firstName: userProfile.firstName,
           lastName: userProfile.lastName,
           zoneId: userProfile.zoneId,
-          ...(cachedCoords ?? {}),
+          ...(cachedCoords
+            ? {
+                lat: cachedCoords.lat,
+                lon: cachedCoords.lon,
+                ...(cachedCoords.accuracy !== undefined ? { accuracy: cachedCoords.accuracy } : {}),
+              }
+            : {}),
         }),
       }).catch(() => {});
     };
+
     readNativeCoords();
-    sendHeartbeat();
+    sendHeartbeat(true);
+
     let watchId: number | null = null;
     if ("geolocation" in navigator) {
+      // Try a fast network/cached fix first indoors if we have no coordinates yet
+      if (!cachedCoords) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            if (saveCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, pos.timestamp)) {
+              sendHeartbeat(true);
+            }
+          },
+          () => {},
+          { enableHighAccuracy: false, maximumAge: 120_000, timeout: 8_000 },
+        );
+      }
+
       watchId = navigator.geolocation.watchPosition(
         (pos) => {
-          saveCoords(pos.coords.latitude, pos.coords.longitude);
-          sendHeartbeat();
+          if (saveCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, pos.timestamp)) {
+            sendHeartbeat(false);
+          }
         },
         () => {},
-        { enableHighAccuracy: true, maximumAge: 30_000, timeout: 15_000 },
+        { enableHighAccuracy: true, maximumAge: 30_000, timeout: 20_000 },
       );
     }
+
     const timer = window.setInterval(() => {
-      readNativeCoords();
-      sendHeartbeat();
+      sendHeartbeat(true);
     }, 60_000);
+
     return () => {
+      disposed = true;
       window.clearInterval(timer);
       if (watchId !== null && "geolocation" in navigator) {
         navigator.geolocation.clearWatch(watchId);
@@ -578,7 +700,17 @@ export default function YaqeenHome() {
               info.latestVersionCode > currentCode &&
               info.apkUrl
             ) {
+              try {
+                const dismissRaw = localStorage.getItem("yaqeen:update-dismissed");
+                if (dismissRaw) {
+                  const d = JSON.parse(dismissRaw) as { versionCode?: number; until?: number };
+                  if (d.versionCode === info.latestVersionCode && typeof d.until === "number" && Date.now() < d.until) {
+                    return;
+                  }
+                }
+              } catch {}
               setAppUpdate({
+                versionCode: info.latestVersionCode,
                 versionName: info.latestVersionName ?? "2.0.0",
                 apkUrl: info.apkUrl,
                 notes: info.notesAr ?? "",
@@ -855,6 +987,10 @@ export default function YaqeenHome() {
         return;
       }
     } catch {}
+    const audioState = readNativeAudioState();
+    if (audioState && !audioState.canPlaySound) {
+      return;
+    }
     const audio = adhanAudioRef.current;
     try {
       window.YaqeenNative?.setWebAdhanActive?.(true);
@@ -863,6 +999,7 @@ export default function YaqeenHome() {
       if (audio) {
         audio.pause();
         audio.muted = false;
+        audio.volume = audioState ? Math.max(0.05, Math.min(1, audioState.volumeRatio)) : 1;
         audio.src = `/audio/adhan_${voice}.mp3`;
         audio.currentTime = 0;
         await audio.play();
@@ -898,7 +1035,10 @@ export default function YaqeenHome() {
         typeof window !== "undefined" &&
         Boolean(window.YaqeenNative?.schedulePrayerAlarms);
 
-      if (!hasNativeAlarmScheduler && (mode === "vibrate" || mode === "sound")) {
+      const audioState = readNativeAudioState();
+      const canVibrate = audioState ? audioState.canVibrate : true;
+
+      if (!hasNativeAlarmScheduler && canVibrate && (mode === "vibrate" || mode === "sound")) {
         try {
           if ("vibrate" in navigator) {
             navigator.vibrate([320, 160, 320, 160, 320]);
@@ -952,16 +1092,21 @@ export default function YaqeenHome() {
         prePrayerTimerRef.current = null;
       }, 14_000);
 
-      // Gentle single soft vibration pulse
-      try {
-        if ("vibrate" in navigator) {
-          navigator.vibrate([110]);
+      const audioState = readNativeAudioState();
+      const canVibrate = audioState ? audioState.canVibrate : true;
+
+      // Gentle single soft vibration pulse (skipped in silent/DND mode)
+      if (canVibrate) {
+        try {
+          if ("vibrate" in navigator) {
+            navigator.vibrate([110]);
+          }
+        } catch {
+          // Ignore on unsupported devices.
         }
-      } catch {
-        // Ignore on unsupported devices.
       }
 
-      // Soft gentle harmonic bell chime ("طنة خفيفة")
+      // Soft gentle harmonic bell chime ("طنة خفيفة") — respects silent mode & volume level
       void playGentleChime();
 
       // OS top status-bar notification
@@ -1552,7 +1697,11 @@ export default function YaqeenHome() {
             <button
               type="button"
               className="update-chip-pill"
+              disabled={updatingApp}
               onClick={() => {
+                if (updatingApp) return;
+                setUpdatingApp(true);
+                window.setTimeout(() => setUpdatingApp(false), 12_000);
                 if (window.YaqeenNative?.downloadAndInstallApk) {
                   setMessage(
                     isArabic
@@ -1566,7 +1715,9 @@ export default function YaqeenHome() {
               }}
             >
               <span className="update-chip-dot" aria-hidden="true" />
-              {isArabic ? `تحديث v${appUpdate.versionName}` : `Update v${appUpdate.versionName}`}
+              {updatingApp
+                ? isArabic ? "جارٍ التنزيل…" : "Downloading…"
+                : isArabic ? `تحديث v${appUpdate.versionName}` : `Update v${appUpdate.versionName}`}
             </button>
           )}
           <ThemeToggleButton dark={dark} label={themeToggleLabel} compact onToggle={toggleTheme} />
@@ -1619,7 +1770,11 @@ export default function YaqeenHome() {
               <button
                 type="button"
                 className="primary-button"
+                disabled={updatingApp}
                 onClick={() => {
+                  if (updatingApp) return;
+                  setUpdatingApp(true);
+                  window.setTimeout(() => setUpdatingApp(false), 12_000);
                   if (window.YaqeenNative?.downloadAndInstallApk) {
                     setMessage(
                       isArabic
@@ -1632,13 +1787,28 @@ export default function YaqeenHome() {
                   }
                 }}
               >
-                {isArabic ? "تحديث وتثبيت الآن" : "Update Now"}
+                {updatingApp
+                  ? isArabic ? "جارٍ تنزيل التحديث…" : "Downloading…"
+                  : isArabic ? "تحديث وتثبيت الآن" : "Update Now"}
               </button>
               <button
                 type="button"
                 className="secondary-button"
                 aria-label={t.close}
-                onClick={() => setAppUpdate(null)}
+                onClick={() => {
+                  try {
+                    if (appUpdate.versionCode) {
+                      localStorage.setItem(
+                        "yaqeen:update-dismissed",
+                        JSON.stringify({
+                          versionCode: appUpdate.versionCode,
+                          until: Date.now() + 24 * 60 * 60_000,
+                        }),
+                      );
+                    }
+                  } catch {}
+                  setAppUpdate(null);
+                }}
               >
                 {isArabic ? "لاحقاً" : "Later"}
               </button>

@@ -128,6 +128,11 @@ html {
   color: var(--text);
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: pan-x pan-y;
+  overflow-x: hidden;
+  overscroll-behavior: none;
 }
 
 body {
@@ -137,6 +142,17 @@ body {
   color: var(--text);
   font-family: var(--font-sans), "Cairo", "Segoe UI", Tahoma, sans-serif;
   line-height: 1.55;
+  touch-action: pan-x pan-y;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-aurora,
+  .ambient-rosette,
+  .ambient-mote {
+    animation: none !important;
+  }
 }
 
 html,
@@ -3057,8 +3073,6 @@ body[data-theme="light"],
   background-color: var(--dl-card);
   border: 1px solid var(--dl-border);
   box-shadow: var(--dl-shadow);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   display: grid;
   justify-items: center;
   text-align: center;
@@ -4027,7 +4041,6 @@ body[data-theme="light"],
   align-items: flex-end;
   justify-content: center;
   background-color: var(--overlay);
-  backdrop-filter: blur(4px);
   animation: fadeIn 0.18s ease both;
 }
 
@@ -4733,7 +4746,6 @@ body[data-theme="light"],
   place-items: center;
   padding: 16px;
   background-color: var(--overlay);
-  backdrop-filter: blur(4px);
   animation: fadeIn 0.16s ease both;
 }
 
@@ -4858,7 +4870,6 @@ body[data-theme="light"],
   border-radius: 22px;
   background-color: var(--surface-card);
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42), 0 0 0 1px var(--gold-soft);
-  backdrop-filter: blur(18px);
   animation: toastSlideDown 0.36s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
 
@@ -5949,5 +5960,18 @@ body[data-theme="light"],
   }
   .install-showcase-card {
     padding: 16px;
+  }
+}
+
+/* Prevent iOS Safari automatic screen zoom when focusing inputs/selects */
+@media (max-width: 768px) {
+  .city-pill select,
+  .quran-audio-info select,
+  .settings-city-select,
+  .muezzin-row select,
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
   }
 }

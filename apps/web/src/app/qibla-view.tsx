@@ -162,38 +162,72 @@ export const QiblaView = memo(function QiblaView({ city, isArabic, onLocationRes
   }, [isAligned]);
 
   const requestLocation = useCallback(() => {
+    const applyCoords = (latitude: number, longitude: number) => {
+      const label = isArabic
+        ? `موقعك الحالي (${latitude.toFixed(3)}°، ${longitude.toFixed(3)}°)`
+        : `Your GPS (${latitude.toFixed(3)}°, ${longitude.toFixed(3)}°)`;
+      setCoords({ latitude, longitude });
+      setLocationLabel(label);
+      setGpsActive(true);
+      setLocating(false);
+      setLocationError("");
+      onLocationResolved?.({ latitude, longitude, label });
+    };
+
+    const tryNativeFallback = () => {
+      try {
+        const raw = window.YaqeenNative?.getLastKnownLocationJson?.();
+        if (raw) {
+          const parsed = JSON.parse(raw) as { lat?: number; lon?: number };
+          if (typeof parsed.lat === "number" && typeof parsed.lon === "number") {
+            applyCoords(parsed.lat, parsed.lon);
+            return true;
+          }
+        }
+      } catch {}
+      return false;
+    };
+
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      setLocationError(
-        isArabic
-          ? "المتصفح لا يدعم تحديد الموقع؛ تم استخدام إحداثيات المدينة المختارة."
-          : "Geolocation is unavailable; using selected city coordinates.",
-      );
+      if (!tryNativeFallback()) {
+        setLocationError(
+          isArabic
+            ? "المتصفح لا يدعم تحديد الموقع؛ تم استخدام إحداثيات المدينة المختارة."
+            : "Geolocation is unavailable; using selected city coordinates.",
+        );
+      }
       return;
     }
+
     setLocating(true);
     setLocationError("");
+
+    const onFail = (error: GeolocationPositionError) => {
+      if (tryNativeFallback()) return;
+      setLocating(false);
+      setLocationError(
+        error.code === error.PERMISSION_DENIED
+          ? isArabic
+            ? "لم يتم منح إذن الموقع؛ يتم حساب القبلة حسب المدينة المختارة. امنح الإذن ثم اضغط «تحديث»."
+            : "Location permission denied; using selected city coordinates."
+          : isArabic
+            ? "تعذر تحديد موقعك الآن؛ يتم الحساب حسب المدينة المختارة."
+            : "Could not read GPS now; using selected city coordinates.",
+      );
+    };
+
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        const label = isArabic
-          ? `موقعك الحالي (${latitude.toFixed(3)}°، ${longitude.toFixed(3)}°)`
-          : `Your GPS (${latitude.toFixed(3)}°, ${longitude.toFixed(3)}°)`;
-        setCoords({ latitude, longitude });
-        setLocationLabel(label);
-        setGpsActive(true);
-        setLocating(false);
-        onLocationResolved?.({ latitude, longitude, label });
-      },
+      (position) => applyCoords(position.coords.latitude, position.coords.longitude),
       (error) => {
-        setLocating(false);
-        setLocationError(
-          error.code === error.PERMISSION_DENIED
-            ? isArabic
-              ? "لم يتم منح إذن الموقع؛ يتم حساب القبلة حسب المدينة المختارة. امنح الإذن ثم اضغط «تحديث»."
-              : "Location permission denied; using selected city coordinates."
-            : isArabic
-              ? "تعذر تحديد موقعك الآن؛ يتم الحساب حسب المدينة المختارة."
-              : "Could not read GPS now; using selected city coordinates.",
+        if (error.code === error.PERMISSION_DENIED) {
+          onFail(error);
+          return;
+        }
+        // Fallback to network/approximate location indoors when high-accuracy GPS times out
+        navigator.geolocation.getCurrentPosition(
+          (position) => applyCoords(position.coords.latitude, position.coords.longitude),
+          onFail,
+          { enableHighAccuracy: false, timeout: 8_000, maximumAge: 120_000 },
         );
       },
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },

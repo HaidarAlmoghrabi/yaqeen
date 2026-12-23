@@ -1,4 +1,4 @@
-const CACHE_NAME = "yaqeen-shell-v23";
+const CACHE_NAME = "yaqeen-shell-v24";
 const SHELL_URLS = [
   "/",
   "/manifest.json",
@@ -14,7 +14,15 @@ const SHELL_URLS = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_URLS))
+      .then((cache) =>
+        Promise.allSettled(
+          SHELL_URLS.map((url) =>
+            fetch(url, { cache: "no-store" })
+              .then((res) => (res.ok ? cache.put(url, res) : undefined))
+              .catch(() => undefined),
+          ),
+        ),
+      )
       .then(() => self.skipWaiting()),
   );
 });

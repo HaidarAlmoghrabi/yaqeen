@@ -5,22 +5,21 @@ import { useEffect } from "react";
 export function ServiceWorkerRegister() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
-    let refreshing = false;
-    const onControllerChange = () => {
-      if (refreshing) return;
-      refreshing = true;
-      window.location.reload();
-    };
-    navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
-    void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" })
-      .then(async (registration) => {
-        await registration.update();
+
+    // Register cleanly without forcing window.location.reload() mid-session,
+    // which caused hanging/reloading loops on slow networks and Android WebViews.
+    void navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((registration) => {
         if (registration.waiting && navigator.serviceWorker.controller) {
           registration.waiting.postMessage({ type: "SKIP_WAITING" });
         }
+        // Soft background check once per session after initial render settles
+        window.setTimeout(() => {
+          void registration.update().catch(() => {});
+        }, 5_000);
       })
       .catch((error: unknown) => console.error("Service worker registration failed:", error));
-    return () => navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
   }, []);
 
   return null;

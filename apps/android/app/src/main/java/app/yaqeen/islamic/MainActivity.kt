@@ -73,6 +73,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
     @Volatile
     private var webAdhanActive: Boolean = false
+    @Volatile
+    private var isDownloadingUpdate: Boolean = false
     private var lastVolumeSilenceAtMs: Long = 0L
 
     private var sensorManager: SensorManager? = null
@@ -136,11 +138,17 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             WebSettings.LOAD_CACHE_ELSE_NETWORK
         }
         settings.setGeolocationEnabled(true)
+        settings.setSupportZoom(false)
+        settings.builtInZoomControls = false
+        settings.displayZoomControls = false
+        settings.textZoom = 100
+        settings.useWideViewPort = true
+        settings.loadWithOverviewMode = true
         settings.mediaPlaybackRequiresUserGesture = false
         settings.allowFileAccess = false
         settings.allowContentAccess = true
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-        settings.userAgentString = "${settings.userAgentString} YaqeenAndroidApp/2.3.2"
+        settings.userAgentString = "${settings.userAgentString} YaqeenAndroidApp/2.3.7"
 
         // Explicitly disable Chromium WebView algorithmic darkening & force-dark
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
@@ -691,13 +699,29 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     LocationManager.PASSIVE_PROVIDER,
                 )
                 var best: Location? = null
+                val nowMs = System.currentTimeMillis()
                 for (p in providers) {
                     val loc = try {
                         lm.getLastKnownLocation(p)
                     } catch (_: SecurityException) {
                         null
                     }
-                    if (loc != null && (best == null || loc.accuracy < best.accuracy || (loc.time > best.time + 120_000L))) {
+                    if (loc == null) continue
+                    val ageMs = (nowMs - loc.time).coerceAtLeast(0L)
+                    if (best == null) {
+                        best = loc
+                        continue
+                    }
+                    val bestAgeMs = (nowMs - best.time).coerceAtLeast(0L)
+                    // Never replace a reasonably fresh accurate GPS fix with a very coarse cell/Wi-Fi reading
+                    val locIsCoarse = loc.accuracy > 500f
+                    val bestIsAccurateAndFresh = best.accuracy <= 150f && bestAgeMs < 30 * 60_000L
+                    if (locIsCoarse && bestIsAccurateAndFresh) {
+                        continue
+                    }
+                    val isMoreAccurate = loc.accuracy < best.accuracy - 15f
+                    val isMuchNewerAndDecent = ageMs + 120_000L < bestAgeMs && loc.accuracy <= best.accuracy * 2f + 100f
+                    if (isMoreAccurate || isMuchNewerAndDecent) {
                         best = loc
                     }
                 }
@@ -706,6 +730,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                         .put("lat", best.latitude)
                         .put("lon", best.longitude)
                         .put("accuracy", best.accuracy.toDouble())
+                        .put("ts", best.time)
                         .toString()
                 } else {
                     ""
@@ -716,7 +741,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        fun getAppVersionCode(): Int = 11
+        fun getAppVersionCode(): Int = 12
 
         @JavascriptInterface
         fun schedulePrayerAlarms(payloadJson: String) {
@@ -745,6 +770,46 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         @JavascriptInterface
         fun getActiveAdhanLabel(): String = AdhanPlaybackService.activePrayerLabel
+
+        @JavascriptInterface
+        fun getAudioStateJson(): String {
+            return try {
+                val am = getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                val ringerMode = am?.ringerMode ?: android.media.AudioManager.RINGER_MODE_NORMAL
+                val notifVol = am?.getStreamVolume(android.media.AudioManager.STREAM_NOTIFICATION) ?: 0
+                val notifMax = (am?.getStreamMaxVolume(android.media.AudioManager.STREAM_NOTIFICATION) ?: 1).coerceAtLeast(1)
+                val ringVol = am?.getStreamVolume(android.media.AudioManager.STREAM_RING) ?: 0
+                val ringMax = (am?.getStreamMaxVolume(android.media.AudioManager.STREAM_RING) ?: 1).coerceAtLeast(1)
+                val isDndBlocked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && nm != null) {
+                    val filter = nm.currentInterruptionFilter
+                    filter == NotificationManager.INTERRUPTION_FILTER_NONE ||
+                        filter == NotificationManager.INTERRUPTION_FILTER_ALARMS ||
+                        filter == NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                } else {
+                    false
+                }
+                val effectiveVol = if (notifVol > 0) notifVol else ringVol
+                val effectiveMax = if (notifVol > 0) notifMax else ringMax
+                val ratio = (effectiveVol.toDouble() / effectiveMax.toDouble()).coerceIn(0.0, 1.0)
+                val canPlaySound = ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL && !isDndBlocked && effectiveVol > 0
+                val canVibrate = ringerMode != android.media.AudioManager.RINGER_MODE_SILENT &&
+                    !(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && nm != null && nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_NONE)
+                val modeStr = when (ringerMode) {
+                    android.media.AudioManager.RINGER_MODE_SILENT -> "silent"
+                    android.media.AudioManager.RINGER_MODE_VIBRATE -> "vibrate"
+                    else -> "normal"
+                }
+                JSONObject()
+                    .put("ringerMode", modeStr)
+                    .put("canPlaySound", canPlaySound)
+                    .put("canVibrate", canVibrate)
+                    .put("volumeRatio", ratio)
+                    .toString()
+            } catch (_: Exception) {
+                ""
+            }
+        }
 
         @JavascriptInterface
         fun startCompass(lat: Double, lon: Double) {
@@ -784,6 +849,16 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             if (!isTrustedApkUrl(url)) {
                 return
             }
+            if (isDownloadingUpdate) {
+                runOnUiThread {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "جارٍ تنزيل التحديث بالفعل، يرجى الانتظار قليلاً…",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                return
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
                 runOnUiThread {
                     Toast.makeText(
@@ -804,6 +879,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 }
                 return
             }
+            isDownloadingUpdate = true
             runOnUiThread {
                 Toast.makeText(this@MainActivity, "جارٍ تنزيل التحديث الآن…", Toast.LENGTH_SHORT).show()
             }
@@ -811,15 +887,17 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 try {
                     val dir = File(cacheDir, "updates").apply { mkdirs() }
                     val apkFile = File(dir, "yaqeen-update.apk")
+                    val tempFile = File(dir, "yaqeen-update.apk.part")
+                    if (tempFile.exists()) tempFile.delete()
                     var currentUrl = url
                     var conn: HttpURLConnection
                     var redirects = 0
                     while (true) {
                         conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                             instanceFollowRedirects = true
-                            connectTimeout = 15_000
-                            readTimeout = 30_000
-                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.3.3")
+                            connectTimeout = 12_000
+                            readTimeout = 20_000
+                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.3.7")
                         }
                         val code = conn.responseCode
                         if (code in 300..399 && redirects < 5) {
@@ -836,13 +914,19 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                         throw IllegalStateException("HTTP ${conn.responseCode}")
                     }
                     conn.inputStream.use { input ->
-                        apkFile.outputStream().use { output ->
+                        tempFile.outputStream().use { output ->
                             input.copyTo(output, bufferSize = 32_768)
                         }
                     }
                     conn.disconnect()
-                    if (apkFile.length() < 100_000L) {
+                    if (tempFile.length() < 100_000L) {
+                        tempFile.delete()
                         throw IllegalStateException("Invalid APK size")
+                    }
+                    if (apkFile.exists()) apkFile.delete()
+                    if (!tempFile.renameTo(apkFile)) {
+                        tempFile.copyTo(apkFile, overwrite = true)
+                        tempFile.delete()
                     }
 
                     // Guard against update loops if GitHub Releases is still finishing the new build
@@ -888,11 +972,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     }
                 } catch (_: Exception) {
                     runOnUiThread {
-                        try {
-                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        } catch (_: Exception) {
-                        }
+                        Toast.makeText(
+                            this@MainActivity,
+                            "تعذر تنزيل التحديث الآن، يرجى التحقق من الإنترنت والمحاولة لاحقاً",
+                            Toast.LENGTH_LONG,
+                        ).show()
                     }
+                } finally {
+                    isDownloadingUpdate = false
                 }
             }.start()
         }
