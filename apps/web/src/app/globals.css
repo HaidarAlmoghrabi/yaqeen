@@ -4816,55 +4816,70 @@ body[data-theme="light"],
 .public-footer {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 14px;
+  align-items: center;
+  gap: 12px;
   margin: 14px auto 0;
-  padding: 20px 16px 26px;
+  padding: 20px 14px 24px;
   border-top: 1px solid var(--border);
-  width: min(100% - 28px, 980px);
+  width: min(100% - 24px, 980px);
+  text-align: center;
 }
 
 .footer-top-row {
+  width: 100%;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: center;
+  gap: 11px;
 }
 
 .footer-brand-row {
   display: flex;
   align-items: center;
-  gap: 11px;
+  justify-content: center;
+  gap: 10px;
+  text-align: start;
 }
 
 .footer-share-btn {
-  padding: 8px 15px;
-  font-size: 12.5px;
+  width: min(100%, 340px);
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  justify-content: center;
 }
 
 .footer-trust-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding-top: 4px;
+  width: min(100%, 420px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 2px;
 }
 
 .trust-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 5px;
+  border-radius: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   line-height: 1.2;
   border: 1px solid var(--border-strong);
   background: var(--surface-muted);
   color: var(--heading);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trust-badge svg {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
 }
 
 .trust-badge-safe {
@@ -4889,13 +4904,186 @@ body[data-theme="light"],
   color: var(--gold);
 }
 
+.footer-links-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--gold);
+}
+
+.footer-links-row a {
+  color: var(--gold);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.footer-links-row a:hover {
+  text-decoration: underline;
+}
+
 .footer-copyright {
+  width: 100%;
   text-align: center;
-  padding-top: 10px;
+  padding-top: 9px;
   border-top: 1px dashed rgba(226, 194, 117, 0.22);
   color: var(--muted);
   font-size: 11.5px;
   font-weight: 600;
+}
+
+/* Smooth section transitions */
+.home-stack,
+.settings-stack,
+.quran-section,
+.qibla-section {
+  animation: sectionFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sectionFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Offline status notice */
+.offline-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: min(100% - 24px, 640px);
+  margin: 0 auto 10px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(242, 166, 90, 0.5);
+  background: rgba(242, 166, 90, 0.14);
+  color: #f6c07c;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Support buttons in Settings */
+.settings-support-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.settings-support-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--heading);
+}
+
+.settings-support-btn.whatsapp {
+  border-color: rgba(46, 204, 143, 0.45);
+  background: rgba(46, 204, 143, 0.12);
+  color: #3cd89c;
+}
+
+/* Hijri Occasions Modal */
+.occasions-modal {
+  width: min(100%, 480px);
+  max-height: 88dvh;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.occasions-list {
+  display: grid;
+  gap: 8px;
+  max-height: 66dvh;
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+
+.occasion-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.occasion-row.is-highlight {
+  border-color: var(--gold-soft);
+  background: linear-gradient(135deg, var(--gold-bg), var(--surface-muted));
+}
+
+.occasion-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.occasion-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.occasion-info strong {
+  display: block;
+  font-size: 13px;
+  color: var(--heading);
+}
+
+.occasion-info small {
+  display: block;
+  font-size: 11px;
+}
+
+.occasion-countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 56px;
+  padding: 5px 8px;
+  border-radius: 11px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+.occasion-countdown b {
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+.occasion-countdown small {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.occasion-today {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #3cd89c;
 }
 
 .public-footer strong,

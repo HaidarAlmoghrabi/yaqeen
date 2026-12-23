@@ -12,6 +12,7 @@ import {
   type LocationHistoryPoint,
   type MapUserItem,
 } from "./syria-map";
+import { WinnerDrawAndSchedulerPanel } from "./winner-draw-panel";
 
 const PASS_STORAGE_KEY = "yaqeen:ads-admin-pass";
 
@@ -55,7 +56,7 @@ export default function AdminAdsPage() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const [adminTab, setAdminTab] = useState<"ads" | "map" | "push">("ads");
+  const [adminTab, setAdminTab] = useState<"ads" | "map" | "push" | "draw">("ads");
   const [pushTitle, setPushTitle] = useState("");
   const [pushBody, setPushBody] = useState("");
   const [pushTargetMode, setPushTargetMode] = useState<"all" | "zone" | "users">("all");
@@ -568,9 +569,32 @@ export default function AdminAdsPage() {
               >
                 🕌 إرسال إشعار
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminTab === "draw"}
+                className={adminTab === "draw" ? "active" : ""}
+                onClick={() => {
+                  setAdminTab("draw");
+                  void loadPresenceMap(password);
+                  void loadLeaderboard(password);
+                }}
+              >
+                🎲 السحب والجدولة
+              </button>
             </div>
 
-            {adminTab === "push" ? (
+            {adminTab === "draw" ? (
+              <WinnerDrawAndSchedulerPanel
+                password={password}
+                users={mapUsers}
+                leaderboard={leaderboard}
+                onSent={() => {
+                  void loadPushReceipts(password);
+                  void loadPushStats(password);
+                }}
+              />
+            ) : adminTab === "push" ? (
               <>
               <form className="admin-ads-card" onSubmit={(e) => void handleSendPush(e)}>
                 <div className="settings-card-head">

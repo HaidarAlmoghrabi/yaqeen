@@ -34,6 +34,7 @@ import { AdhkarModal } from "./adhkar-modal";
 import { ShareCardModal } from "./share-card-modal";
 import { renderPrayerTimesCardDataUrl } from "./lib/share-card";
 import { AyatKursiModal } from "./ayat-kursi-modal";
+import { IslamicOccasionsModal } from "./islamic-occasions-modal";
 import { ProfileModal, type UserProfile } from "./profile-modal";
 import {
   IstighfarChallengeCard,
@@ -341,6 +342,8 @@ export default function YaqeenHome() {
   const [adhkarOpen, setAdhkarOpen] = useState(false);
   const [adhkarMode, setAdhkarMode] = useState<"adhkar" | "tasbih" | "names">("adhkar");
   const [kursiOpen, setKursiOpen] = useState(false);
+  const [occasionsOpen, setOccasionsOpen] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
 
   // Shareable Image Card Studio modal
   const [shareCard, setShareCard] = useState<{ eyebrow: string; text: string; subtitle: string } | null>(null);
@@ -791,13 +794,25 @@ export default function YaqeenHome() {
     tRef.current = t;
   }, [t]);
 
-  const backDepthKey = `${section}:${showExitConfirm}:${Boolean(shareCard)}:${showPermissionsModal}:${Boolean(activeAd)}:${showAllAds}:${adhkarOpen}:${kursiOpen}:${showDatePicker}`;
+  const backDepthKey = `${section}:${showExitConfirm}:${Boolean(shareCard)}:${showPermissionsModal}:${Boolean(activeAd)}:${showAllAds}:${adhkarOpen}:${kursiOpen}:${occasionsOpen}:${showDatePicker}`;
+
+  useEffect(() => {
+    const syncOnline = () => setIsOffline(!navigator.onLine);
+    syncOnline();
+    window.addEventListener("online", syncOnline);
+    window.addEventListener("offline", syncOnline);
+    return () => {
+      window.removeEventListener("online", syncOnline);
+      window.removeEventListener("offline", syncOnline);
+    };
+  }, []);
 
   const { confirmExit } = useBackNavigation(
     () => {
       if (showExitConfirm) { setShowExitConfirm(false); return true; }
       if (shareCard) { setShareCard(null); return true; }
       if (kursiOpen) { setKursiOpen(false); return true; }
+      if (occasionsOpen) { setOccasionsOpen(false); return true; }
       if (showPermissionsModal) { dismissPermissionsModal(); return true; }
       if (activeAd) { setActiveAd(null); return true; }
       if (showAllAds) { setShowAllAds(false); return true; }
@@ -2062,6 +2077,17 @@ export default function YaqeenHome() {
           renderIcon={(id) => <NavIcon id={id} />}
         />
 
+        {isOffline && (
+          <div className="offline-banner" role="status">
+            <span>📶</span>
+            <span>
+              {isArabic
+                ? "لا يوجد اتصال بالإنترنت — السور والأذكار المحفوظة تعمل دون انقطاع"
+                : "You are offline — saved Surahs & Adhkar continue to work"}
+            </span>
+          </div>
+        )}
+
         {message && (
           <div className="notice" role="status">
             <span>{message}</span>
@@ -2607,11 +2633,29 @@ export default function YaqeenHome() {
               <p className="muted settings-footnote">{t.browserAudioNotice}</p>
             </div>
 
-            {/* Ads Dashboard Link */}
+            {/* Ads Dashboard & Support Links */}
             <div className="settings-card settings-links-card">
               <a href="/admin-ads" className="settings-link-row">
                 <div>
-                  <strong>{isArabic ? "إدارة الإعلانات" : "Manage announcements"}</strong>
+                  <strong>{isArabic ? "إدارة الإعلانات ولوحة التحكم" : "Admin Dashboard"}</strong>
+                </div>
+                <span aria-hidden="true">{isArabic ? "‹" : "›"}</span>
+              </a>
+              <button
+                type="button"
+                className="settings-link-row"
+                style={{ width: "100%", textAlign: "start", background: "transparent", border: 0, cursor: "pointer" }}
+                onClick={() => setOccasionsOpen(true)}
+              >
+                <div>
+                  <strong>{isArabic ? "📅 التقويم الهجري والمناسبات الإسلامية" : "📅 Islamic Occasions & Hijri Calendar"}</strong>
+                  <small>{isArabic ? "رمضان، العيدين، عاشوراء، ليلة القدر والأيام البيض" : "Ramadan, Eid, Ashura, White Days countdown"}</small>
+                </div>
+                <span aria-hidden="true">{isArabic ? "‹" : "›"}</span>
+              </button>
+              <a href="/privacy" className="settings-link-row">
+                <div>
+                  <strong>{isArabic ? "🛡️ سياسة الخصوصية وشروط الاستخدام" : "🛡️ Privacy Policy & Terms"}</strong>
                 </div>
                 <span aria-hidden="true">{isArabic ? "‹" : "›"}</span>
               </a>
@@ -2624,6 +2668,26 @@ export default function YaqeenHome() {
                   <span aria-hidden="true">{isArabic ? "‹" : "›"}</span>
                 </a>
               )}
+              <div className="settings-support-grid">
+                <a
+                  href="https://wa.me/963940400722"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="settings-support-btn whatsapp"
+                >
+                  <span>💬</span>
+                  <span>{isArabic ? "واتساب الدعم" : "WhatsApp"}</span>
+                </a>
+                <a
+                  href="https://t.me/+963940400722"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="settings-support-btn"
+                >
+                  <span>✈️</span>
+                  <span>{isArabic ? "تواصل تليجرام" : "Telegram"}</span>
+                </a>
+              </div>
             </div>
           </section>
         )}
@@ -2742,6 +2806,12 @@ export default function YaqeenHome() {
         onNotify={setMessage}
       />
 
+      <IslamicOccasionsModal
+        open={occasionsOpen}
+        isArabic={isArabic}
+        onClose={() => setOccasionsOpen(false)}
+      />
+
       <audio
         ref={adhanAudioRef}
         preload="none"
@@ -2858,7 +2928,7 @@ export default function YaqeenHome() {
               <path d="M12 2.5 4.5 5.8v5.7c0 5 3.3 8.8 7.5 10.2 4.2-1.4 7.5-5.2 7.5-10.2V5.8L12 2.5Z" />
               <path d="m9 12.2 2.1 2.1 4.2-4.3" />
             </svg>
-            <span>{isArabic ? "تطبيق آمن 100%" : "100% Safe App"}</span>
+            <span>{isArabic ? "آمن 100%" : "100% Safe"}</span>
           </span>
           <span className="trust-badge trust-badge-verified">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -2872,8 +2942,20 @@ export default function YaqeenHome() {
               <rect x="5" y="11" width="14" height="9" rx="2.2" />
               <path d="M8.2 11V8a3.8 3.8 0 0 1 7.6 0v3" />
             </svg>
-            <span>{isArabic ? "اتصال مشفّر SSL" : "SSL Encrypted"}</span>
+            <span>{isArabic ? "مشفّر SSL" : "SSL Secure"}</span>
           </span>
+        </div>
+
+        <div className="footer-links-row">
+          <a href="/privacy">{isArabic ? "سياسة الخصوصية وشروط الاستخدام" : "Privacy Policy & Terms"}</a>
+          <span aria-hidden="true">•</span>
+          <button
+            type="button"
+            style={{ background: "none", border: 0, padding: 0, color: "var(--gold)", font: "inherit", fontWeight: 700, cursor: "pointer" }}
+            onClick={() => setOccasionsOpen(true)}
+          >
+            {isArabic ? "المناسبات الإسلامية" : "Islamic Occasions"}
+          </button>
         </div>
 
         <div className="footer-copyright">
