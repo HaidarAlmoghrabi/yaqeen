@@ -164,8 +164,10 @@ input,
 textarea,
 select,
 [contenteditable="true"] {
-  -webkit-user-select: text;
-  user-select: text;
+  -webkit-touch-callout: default !important;
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  touch-action: manipulation;
 }
 
 button,

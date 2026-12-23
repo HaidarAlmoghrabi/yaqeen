@@ -134,26 +134,39 @@ export function ProfileModal({
           </span>
         </div>
 
-        <label className="profile-modal-field">
-          <span>
-            {isEditing
-              ? isArabic ? "الاسم المسجّل (ثابت)" : "Registered Name (locked)"
-              : isArabic ? "الاسم الكامل *" : "Full Name *"}
-          </span>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => {
-              if (!isEditing) setName(e.target.value);
-            }}
-            placeholder={isArabic ? "أدخل اسمك الكامل…" : "Enter your full name…"}
-            maxLength={60}
-            readOnly={isEditing}
-            autoFocus={!isEditing}
-            required
-            style={isEditing ? { opacity: 0.78, cursor: "not-allowed" } : undefined}
-          />
-        </label>
+        {isEditing && existingProfile?.firstName?.trim() ? (
+          <div className="profile-modal-field">
+            <span>{isArabic ? "الاسم المسجّل (ثابت)" : "Registered Name (locked)"}</span>
+            <div
+              style={{
+                padding: "12px 14px",
+                borderRadius: 12,
+                border: "1px solid var(--border)",
+                background: "var(--surface2)",
+                color: "var(--heading)",
+                fontWeight: 700,
+                fontSize: 15,
+              }}
+            >
+              🔒 {`${existingProfile.firstName} ${existingProfile.lastName}`.trim()}
+            </div>
+          </div>
+        ) : (
+          <label className="profile-modal-field">
+            <span>{isArabic ? "الاسم الكامل *" : "Full Name *"}</span>
+            <input
+              type="text"
+              autoComplete="name"
+              enterKeyHint="next"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={isArabic ? "أدخل اسمك الكامل…" : "Enter your full name…"}
+              maxLength={60}
+              autoFocus
+              required
+            />
+          </label>
+        )}
 
         <div className="profile-modal-field">
           <span>{isArabic ? "الجنس (للمساعدة في اختيار الهدايا)" : "Gender (helps pick suitable gifts)"}</span>
