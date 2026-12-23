@@ -57,6 +57,31 @@ function csvCell(value: string | number | undefined | null): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
+function haversineKm(aLat: number, aLon: number, bLat: number, bLon: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(bLat - aLat);
+  const dLon = toRad(bLon - aLon);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function extractNeighborhood(address?: string, fallback?: string): string {
+  if (!address) return fallback ?? "غير محدد";
+  const first = address.split("،")[0]?.trim();
+  return first || fallback || "غير محدد";
+}
+
+function buildWhatsappUrl(phone?: string): string | null {
+  if (!phone) return null;
+  const digits = phone.replace(/[^\d]/g, "");
+  if (!digits) return null;
+  // Convert Syrian local 09xxxxxxxx to international 9639xxxxxxxx
+  const intl = digits.startsWith("09") && digits.length === 10 ? `963${digits.slice(1)}` : digits;
+  return `https://wa.me/${intl}`;
+}
+
 function getUserStatus(u: MapUserItem, serverTime: number): "online" | "recent" | "inactive" {
   if (u.status === "online" || u.status === "recent" || u.status === "inactive") return u.status;
   const diff = serverTime - u.lastSeenAt;
@@ -187,6 +212,7 @@ export function SyriaLiveMap({
   const [historyPoints, setHistoryPoints] = useState<LocationHistoryPoint[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [selectedPointIdx, setSelectedPointIdx] = useState<number | null>(null);
+  const [historyTab, setHistoryTab] = useState<"timeline" | "profile">("timeline");
   const [tileMode, setTileMode] = useState<TileMode>("hybrid");
   const mapElRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletTypes.Map | null>(null);
@@ -437,6 +463,7 @@ export function SyriaLiveMap({
     setSelectedUserId(u.id);
     setHistoryUserId(u.id);
     setSelectedPointIdx(0);
+    setHistoryTab("timeline");
     setHistoryLoading(true);
     try {
       const loaded = onLoadHistory ? await onLoadHistory(u.id) : [];
@@ -513,6 +540,28 @@ export function SyriaLiveMap({
   const onlineCount = users.filter((u) => getUserStatus(u, serverTime) === "online").length;
   const recentCount = users.filter((u) => getUserStatus(u, serverTime) === "recent").length;
   const inactiveCount = users.filter((u) => getUserStatus(u, serverTime) === "inactive").length;
+
+  const activeHistoryUser = useMemo(
+    () => (historyUserId ? users.find((u) => u.id === historyUserId) ?? null : null),
+    [historyUserId, users],
+  );
+
+  const historySummary = useMemo(() => {
+    const chrono = [...historyPoints].reverse();
+    let totalKm = 0;
+    for (let i = 1; i < chrono.length; i += 1) {
+      totalKm += haversineKm(chrono[i - 1].lat, chrono[i - 1].lon, chrono[i].lat, chrono[i].lon);
+    }
+    const latest = historyPoints[0];
+    const oldest = historyPoints[historyPoints.length - 1];
+    return {
+      count: historyPoints.length,
+      totalKm: totalKm < 1 ? `${Math.round(totalKm * 1000)} م` : `${totalKm.toFixed(1)} كم`,
+      latestNeighborhood: extractNeighborhood(latest?.address ?? activeHistoryUser?.address, latest?.zoneNameAr ?? activeHistoryUser?.zoneNameAr),
+      latestAt: latest ? formatExactTime(latest.recordedAt) : activeHistoryUser ? formatExactTime(activeHistoryUser.lastSeenAt) : "—",
+      firstAt: oldest ? formatExactTime(oldest.recordedAt) : "—",
+    };
+  }, [historyPoints, activeHistoryUser]);
 
   const audienceStats = useMemo(() => {
     const total = users.length;
@@ -814,38 +863,239 @@ export function SyriaLiveMap({
       </div>
 
       {/* Interactive Realistic Map (Syria bounded, exact GPS, Google Maps link) */}
-      {historyUserId && (
+      {historyUserId && activeHistoryUser && (
         <div
           style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 10,
-            padding: "11px 14px",
-            borderRadius: 14,
-            border: "1.5px solid var(--gold)",
-            background: "var(--gold-bg)",
+            display: "grid",
+            gap: 12,
+            padding: 16,
+            borderRadius: 18,
+            border: "1.5px solid var(--gold-soft)",
+            background:
+              "radial-gradient(circle at 100% 0%, rgba(226, 194, 117, 0.14), transparent 45%), var(--surface-card)",
+            boxShadow: "0 12px 32px rgba(0, 0, 0, 0.25)",
           }}
         >
-          <div>
-            <strong style={{ color: "var(--gold)", fontSize: 14 }}>
-              📍 كل مواقع:{" "}
-              {users.find((u) => u.id === historyUserId)?.firstName ?? "المستخدم"}{" "}
-              ({historyLoading ? "جارٍ التحميل…" : `${historyPoints.length} نقطة`})
-            </strong>
-            <small className="muted" style={{ display: "block", fontSize: 11.5 }}>
-              الأخضر = آخر موقع • الذهبي = المواقع السابقة مرتبطة بخط زمني
-            </small>
-          </div>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={handleCloseUserHistory}
-            style={{ padding: "7px 12px", fontSize: 12.5, fontWeight: 700 }}
+          {/* Top Row: Avatar + Name + Status + Back Button */}
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+            }}
           >
-            ← عرض كل الأشخاص
-          </button>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 16,
+                  background: "linear-gradient(135deg, #E7C97E 0%, #C69E3B 100%)",
+                  color: "#121008",
+                  display: "grid",
+                  placeItems: "center",
+                  fontSize: 20,
+                  fontWeight: 800,
+                  flexShrink: 0,
+                  boxShadow: "0 6px 18px rgba(226, 194, 117, 0.28)",
+                }}
+              >
+                {activeHistoryUser.firstName.trim().slice(0, 1) || "👤"}
+              </div>
+              <div>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                  <strong style={{ color: "var(--heading)", fontSize: 17 }}>
+                    {`${activeHistoryUser.firstName} ${activeHistoryUser.lastName}`.trim()}
+                  </strong>
+                  <span
+                    style={{
+                      padding: "2px 9px",
+                      borderRadius: 99,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      background:
+                        getUserStatus(activeHistoryUser, serverTime) === "online"
+                          ? "rgba(60, 216, 156, 0.18)"
+                          : getUserStatus(activeHistoryUser, serverTime) === "recent"
+                            ? "rgba(217, 119, 6, 0.2)"
+                            : "rgba(220, 38, 38, 0.2)",
+                      color: getStatusMeta(
+                        getUserStatus(activeHistoryUser, serverTime),
+                        activeHistoryUser.lastSeenAt,
+                        serverTime,
+                      ).color,
+                    }}
+                  >
+                    ●{" "}
+                    {getStatusMeta(
+                      getUserStatus(activeHistoryUser, serverTime),
+                      activeHistoryUser.lastSeenAt,
+                      serverTime,
+                    ).label}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 6,
+                    marginTop: 5,
+                    fontSize: 11.5,
+                  }}
+                >
+                  <span
+                    style={{
+                      padding: "2px 8px",
+                      borderRadius: 8,
+                      background: "var(--surface2)",
+                      border: "1px solid var(--border)",
+                      color: "var(--text)",
+                    }}
+                  >
+                    {activeHistoryUser.zoneNameAr}
+                  </span>
+                  {activeHistoryUser.gender && (
+                    <span
+                      style={{
+                        padding: "2px 8px",
+                        borderRadius: 8,
+                        background: "var(--surface2)",
+                        border: "1px solid var(--border)",
+                        color: "var(--text)",
+                      }}
+                    >
+                      {activeHistoryUser.gender === "male" ? "👨 ذكر" : "👩 أنثى"}
+                    </span>
+                  )}
+                  {activeHistoryUser.ageGroup && (
+                    <span
+                      style={{
+                        padding: "2px 8px",
+                        borderRadius: 8,
+                        background: "var(--surface2)",
+                        border: "1px solid var(--border)",
+                        color: "var(--text)",
+                      }}
+                    >
+                      🎂 {AGE_GROUP_LABELS[activeHistoryUser.ageGroup]}
+                    </span>
+                  )}
+                  {activeHistoryUser.phone && (
+                    <span
+                      style={{
+                        padding: "2px 8px",
+                        borderRadius: 8,
+                        background: "var(--gold-bg)",
+                        border: "1px solid var(--gold-soft)",
+                        color: "var(--gold)",
+                        fontWeight: 700,
+                        direction: "ltr",
+                      }}
+                    >
+                      📞 {activeHistoryUser.phone}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {activeHistoryUser.phone && buildWhatsappUrl(activeHistoryUser.phone) && (
+                <a
+                  href={buildWhatsappUrl(activeHistoryUser.phone) ?? "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="secondary-button"
+                  style={{
+                    padding: "7px 12px",
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    textDecoration: "none",
+                    color: "#3CD89C",
+                    borderColor: "rgba(60, 216, 156, 0.35)",
+                  }}
+                >
+                  💬 واتساب
+                </a>
+              )}
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={handleCloseUserHistory}
+                style={{ padding: "7px 12px", fontSize: 12.5, fontWeight: 700 }}
+              >
+                ← عرض كل الأشخاص
+              </button>
+            </div>
+          </div>
+
+          {/* 4 Sleek KPI Mini-Cards */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
+              gap: 8,
+            }}
+          >
+            <div
+              style={{
+                padding: "9px 11px",
+                borderRadius: 12,
+                background: "var(--surface2)",
+                border: "1px solid var(--border)",
+              }}
+            >
+              <small className="muted" style={{ display: "block", fontSize: 11 }}>عدد النقاط</small>
+              <strong style={{ color: "var(--gold)", fontSize: 15 }}>
+                {historyLoading ? "…" : `${historySummary.count} نقطة`}
+              </strong>
+            </div>
+            <div
+              style={{
+                padding: "9px 11px",
+                borderRadius: 12,
+                background: "var(--surface2)",
+                border: "1px solid var(--border)",
+              }}
+            >
+              <small className="muted" style={{ display: "block", fontSize: 11 }}>المسافة بين النقاط</small>
+              <strong style={{ color: "var(--green)", fontSize: 15 }}>
+                {historyLoading ? "…" : historySummary.totalKm}
+              </strong>
+            </div>
+            <div
+              style={{
+                padding: "9px 11px",
+                borderRadius: 12,
+                background: "var(--surface2)",
+                border: "1px solid var(--border)",
+              }}
+            >
+              <small className="muted" style={{ display: "block", fontSize: 11 }}>آخر حي مسجّل</small>
+              <strong style={{ color: "var(--heading)", fontSize: 13.5 }}>
+                {historySummary.latestNeighborhood}
+              </strong>
+            </div>
+            <div
+              style={{
+                padding: "9px 11px",
+                borderRadius: 12,
+                background: "var(--surface2)",
+                border: "1px solid var(--border)",
+              }}
+            >
+              <small className="muted" style={{ display: "block", fontSize: 11 }}>آخر ظهور</small>
+              <strong style={{ color: "var(--text)", fontSize: 12 }}>
+                {historySummary.latestAt}
+              </strong>
+            </div>
+          </div>
+
+          <small className="muted" style={{ fontSize: 11.5 }}>
+            🟢 الأخضر = آخر موقع • 🟡 الذهبي = المواقع السابقة مرتبطة بخط ذهبي متقطّع
+          </small>
         </div>
       )}
 
@@ -917,77 +1167,261 @@ export function SyriaLiveMap({
         )}
       </div>
 
-      {/* Selected User Location History Timeline */}
-      {historyUserId && (
-        <div className="syria-users-list">
-          <div className="syria-users-header">
-            <h3>
-              🕒 سجل نقاط ومواقع:{" "}
-              {users.find((u) => u.id === historyUserId)?.firstName ?? "المستخدم"} (
-              {historyPoints.length})
-            </h3>
+      {/* Selected User Tabbed Details (Timeline + Full Profile Card) */}
+      {historyUserId && activeHistoryUser && (
+        <div
+          style={{
+            display: "grid",
+            gap: 12,
+            padding: 15,
+            borderRadius: 18,
+            border: "1px solid var(--border)",
+            background: "var(--surface-card)",
+          }}
+        >
+          {/* Sleek Tab Switcher */}
+          <div
+            role="tablist"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: 6,
+              padding: 4,
+              borderRadius: 13,
+              background: "var(--input-bg)",
+              border: "1px solid var(--border)",
+            }}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={historyTab === "timeline"}
+              className={historyTab === "timeline" ? "primary-button" : "secondary-button"}
+              onClick={() => setHistoryTab("timeline")}
+              style={{
+                borderRadius: 10,
+                padding: "9px 12px",
+                fontSize: 13,
+                fontWeight: 700,
+                border: historyTab === "timeline" ? undefined : "none",
+                background: historyTab === "timeline" ? undefined : "transparent",
+              }}
+            >
+              🕒 السجل الزمني ({historyPoints.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={historyTab === "profile"}
+              className={historyTab === "profile" ? "primary-button" : "secondary-button"}
+              onClick={() => setHistoryTab("profile")}
+              style={{
+                borderRadius: 10,
+                padding: "9px 12px",
+                fontSize: 13,
+                fontWeight: 700,
+                border: historyTab === "profile" ? undefined : "none",
+                background: historyTab === "profile" ? undefined : "transparent",
+              }}
+            >
+              👤 بطاقة الشخص الكاملة
+            </button>
           </div>
-          {historyLoading ? (
-            <p className="muted">جارٍ تحميل سجل المواقع…</p>
-          ) : historyPoints.length === 0 ? (
-            <p className="muted">لا توجد نقاط مسجلة بعد.</p>
-          ) : (
-            historyPoints.map((p, idx) => {
-              const orderNum = historyPoints.length - idx;
-              const isLatest = idx === 0;
-              return (
-                <div
-                  key={`${p.id ?? p.recordedAt}-${idx}`}
-                  className={`syria-user-row ${selectedPointIdx === idx ? "selected" : ""}`}
-                >
-                  <button
-                    type="button"
-                    className="syria-user-row-main"
-                    onClick={() => handleFocusHistoryPoint(idx, p)}
-                  >
-                    <span
+
+          {historyTab === "timeline" ? (
+            historyLoading ? (
+              <p className="muted" style={{ textAlign: "center", padding: 12 }}>
+                جارٍ تحميل سجل المواقع…
+              </p>
+            ) : historyPoints.length === 0 ? (
+              <p className="muted" style={{ textAlign: "center", padding: 12 }}>
+                لا توجد نقاط مسجلة بعد.
+              </p>
+            ) : (
+              <div style={{ display: "grid", gap: 10 }}>
+                {historyPoints.map((p, idx) => {
+                  const orderNum = historyPoints.length - idx;
+                  const isLatest = idx === 0;
+                  const isFocused = selectedPointIdx === idx;
+                  const hasNext = idx < historyPoints.length - 1;
+                  return (
+                    <div
+                      key={`${p.id ?? p.recordedAt}-${idx}`}
                       style={{
-                        width: 28,
-                        height: 28,
-                        borderRadius: 99,
-                        background: isLatest ? "#059669" : "#b88920",
-                        color: "#fff",
-                        fontWeight: 800,
-                        fontSize: 12,
                         display: "grid",
-                        placeItems: "center",
-                        flexShrink: 0,
+                        gridTemplateColumns: "34px 1fr auto",
+                        gap: 10,
+                        alignItems: "stretch",
                       }}
                     >
-                      {orderNum}
-                    </span>
-                    <div className="syria-user-info">
-                      <strong>
-                        نقطة #{orderNum} {isLatest ? "• آخر موقع" : ""} — {p.zoneNameAr}
-                      </strong>
-                      <small>
-                        {p.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة"} •{" "}
-                        {formatExactTime(p.recordedAt)}
-                      </small>
-                      {p.address && (
-                        <small style={{ color: "var(--gold)", display: "block", marginTop: 2 }}>
-                          🏠 {p.address}
+                      {/* Numbered Node + Connecting Vertical Line */}
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: 30,
+                            height: 30,
+                            borderRadius: 99,
+                            background: isLatest
+                              ? "linear-gradient(135deg, #3CD89C 0%, #059669 100%)"
+                              : "linear-gradient(135deg, #E7C97E 0%, #b88920 100%)",
+                            color: isLatest ? "#061A15" : "#121008",
+                            fontWeight: 800,
+                            fontSize: 12.5,
+                            display: "grid",
+                            placeItems: "center",
+                            flexShrink: 0,
+                            boxShadow: isFocused
+                              ? "0 0 0 3px rgba(226, 194, 117, 0.45)"
+                              : undefined,
+                          }}
+                        >
+                          {orderNum}
+                        </span>
+                        {hasNext && (
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              flex: 1,
+                              width: 2,
+                              marginTop: 4,
+                              borderRadius: 99,
+                              background:
+                                "repeating-linear-gradient(to bottom, var(--gold-soft) 0 5px, transparent 5px 9px)",
+                            }}
+                          />
+                        )}
+                      </div>
+
+                      {/* Point Card */}
+                      <button
+                        type="button"
+                        onClick={() => handleFocusHistoryPoint(idx, p)}
+                        style={{
+                          textAlign: "right",
+                          padding: "11px 13px",
+                          borderRadius: 14,
+                          border: isFocused
+                            ? "1.5px solid var(--gold)"
+                            : "1px solid var(--border)",
+                          background: isFocused ? "var(--gold-bg)" : "var(--surface2)",
+                          color: "var(--text)",
+                          display: "grid",
+                          gap: 3,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            alignItems: "center",
+                            gap: 6,
+                          }}
+                        >
+                          <strong style={{ color: "var(--heading)", fontSize: 13.5 }}>
+                            {extractNeighborhood(p.address, p.zoneNameAr)}
+                          </strong>
+                          <span
+                            style={{
+                              padding: "1px 7px",
+                              borderRadius: 99,
+                              fontSize: 10.5,
+                              fontWeight: 700,
+                              background: isLatest
+                                ? "rgba(60, 216, 156, 0.18)"
+                                : "var(--badge-bg)",
+                              color: isLatest ? "var(--green)" : "var(--gold)",
+                            }}
+                          >
+                            {isLatest ? "آخر موقع" : `نقطة #${orderNum}`}
+                          </span>
+                        </div>
+                        {p.address && (
+                          <small style={{ color: "var(--gold)", fontSize: 12, lineHeight: 1.45 }}>
+                            🏠 {p.address}
+                          </small>
+                        )}
+                        <small className="muted" style={{ fontSize: 11.5 }}>
+                          🕒 {formatExactTime(p.recordedAt)} • {p.zoneNameAr} •{" "}
+                          {p.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة"}
                         </small>
-                      )}
+                      </button>
+
+                      {/* Direct Google Maps Link */}
+                      <a
+                        href={`https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="syria-gmaps-link"
+                        style={{
+                          alignSelf: "center",
+                          whiteSpace: "nowrap",
+                          padding: "8px 10px",
+                          fontSize: 11.5,
+                        }}
+                      >
+                        خرائط ↗
+                      </a>
                     </div>
-                  </button>
-                  <a
-                    href={`https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="syria-gmaps-link"
-                    style={{ alignSelf: "center", whiteSpace: "nowrap" }}
+                  );
+                })}
+              </div>
+            )
+          ) : (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+                gap: 10,
+              }}
+            >
+              {[
+                { label: "👤 الاسم الكامل", value: `${activeHistoryUser.firstName} ${activeHistoryUser.lastName}`.trim() },
+                { label: "📞 رقم الهاتف", value: activeHistoryUser.phone || "غير مسجّل", ltr: true },
+                { label: "⚧ الجنس", value: genderLabel(activeHistoryUser.gender) },
+                {
+                  label: "🎂 الفئة العمرية",
+                  value: activeHistoryUser.ageGroup
+                    ? AGE_GROUP_LABELS[activeHistoryUser.ageGroup]
+                    : "غير محدد",
+                },
+                { label: "🏙️ المدينة", value: activeHistoryUser.zoneNameAr },
+                { label: "🏠 آخر حي مسجّل", value: historySummary.latestNeighborhood },
+                { label: "📍 عدد النقاط المسجلة", value: `${historySummary.count} نقطة` },
+                { label: "🧭 إجمالي المسافة", value: historySummary.totalKm },
+                { label: "⏱ أول نقطة مسجلة", value: historySummary.firstAt },
+                { label: "🕒 آخر ظهور", value: historySummary.latestAt },
+              ].map((info) => (
+                <div
+                  key={info.label}
+                  style={{
+                    padding: "11px 13px",
+                    borderRadius: 13,
+                    border: "1px solid var(--border)",
+                    background: "var(--surface2)",
+                    display: "grid",
+                    gap: 3,
+                  }}
+                >
+                  <small className="muted" style={{ fontSize: 11.5 }}>{info.label}</small>
+                  <strong
+                    dir={info.ltr ? "ltr" : undefined}
+                    style={{
+                      color: "var(--heading)",
+                      fontSize: 14,
+                      textAlign: info.ltr ? "right" : undefined,
+                    }}
                   >
-                    خرائط جوجل ↗
-                  </a>
+                    {info.value}
+                  </strong>
                 </div>
-              );
-            })
+              ))}
+            </div>
           )}
         </div>
       )}
