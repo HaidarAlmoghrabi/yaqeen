@@ -2678,7 +2678,7 @@ export default function YaqeenHome() {
               )}
               <div className="settings-support-grid">
                 <a
-                  href="https://wa.me/963940400722"
+                  href="https://wa.me/963940665690"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="settings-support-btn whatsapp"
@@ -2687,7 +2687,7 @@ export default function YaqeenHome() {
                   <span>{isArabic ? "واتساب الدعم" : "WhatsApp"}</span>
                 </a>
                 <a
-                  href="https://t.me/+963940400722"
+                  href="https://t.me/+963940665690"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="settings-support-btn"

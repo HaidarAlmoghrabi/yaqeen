@@ -69,7 +69,7 @@ export default function PrivacyPage() {
               للاستفسار أو طلب حذف بياناتك من السحوبات والنظام، يمكنك التواصل مباشرة مع الإدارة عبر واتساب:
             </p>
             <a
-              href="https://wa.me/963940400722"
+              href="https://wa.me/963940665690"
               target="_blank"
               rel="noopener noreferrer"
               className="primary-button"
