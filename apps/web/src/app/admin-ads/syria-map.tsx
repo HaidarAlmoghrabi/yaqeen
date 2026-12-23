@@ -100,13 +100,17 @@ function formatRelativeTime(ts: number, serverTime: number): string {
 
 function formatExactTime(ts: number): string {
   try {
-    return new Intl.DateTimeFormat("ar-SY", {
+    const d = new Date(ts);
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    const timePart = new Intl.DateTimeFormat("ar-SY", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: true,
-      day: "numeric",
-      month: "short",
-    }).format(new Date(ts));
+      numberingSystem: "latn",
+    }).format(d);
+    return `${day}/${month}/${year} • ${timePart}`;
   } catch {
     return "";
   }

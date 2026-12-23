@@ -382,9 +382,12 @@ export default function YaqeenHome() {
         const parsed = JSON.parse(raw) as UserProfile;
         if (parsed && parsed.id && parsed.firstName?.trim()) {
           setUserProfile(parsed);
-          const missingDrawInfo = !parsed.gender || !parsed.ageGroup || !parsed.phone;
-          const alreadyPrompted = localStorage.getItem("yaqeen:draw-prompt-done-v1") === "1";
-          if (missingDrawInfo && !alreadyPrompted) {
+          const cleanPhoneDigits = (parsed.phone ?? "")
+            .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+            .replace(/[^\d]/g, "");
+          const missingDrawInfo =
+            !parsed.gender || !parsed.ageGroup || cleanPhoneDigits.length !== 10;
+          if (missingDrawInfo) {
             setShowProfileModal(true);
           }
           return;
@@ -2605,16 +2608,6 @@ export default function YaqeenHome() {
         isArabic={isArabic}
         existingProfile={userProfile}
         onSave={handleSaveProfile}
-        onClose={
-          userProfile
-            ? () => {
-                try {
-                  localStorage.setItem("yaqeen:draw-prompt-done-v1", "1");
-                } catch {}
-                setShowProfileModal(false);
-              }
-            : undefined
-        }
       />
 
       <footer className="public-footer">
