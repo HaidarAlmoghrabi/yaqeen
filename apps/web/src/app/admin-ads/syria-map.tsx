@@ -245,6 +245,7 @@ export function SyriaLiveMap({
   const [historyTab, setHistoryTab] = useState<"timeline" | "profile">("timeline");
   const [timelineLimit, setTimelineLimit] = useState<number>(10);
   const [isWalking, setIsWalking] = useState(false);
+  const [walkSpeed, setWalkSpeed] = useState<"slow" | "fast">("slow");
   const [walkProgressText, setWalkProgressText] = useState("");
   const [tileMode, setTileMode] = useState<TileMode>("hybrid");
   const mapElRef = useRef<HTMLDivElement>(null);
@@ -578,8 +579,10 @@ export function SyriaLiveMap({
     const ringColor = isFemale ? "#E2C275" : "#3CD89C";
     const chrono = [...historyPoints].reverse(); // oldest (#1) -> newest (#N)
     const segments = chrono.length - 1;
-    // Fast, smooth, ordered traversal capped to max 8s total even on long routes
-    const totalDurationMs = Math.min(8_000, Math.max(1_400, segments * 750));
+    // User-selectable speed: slow (2.2s/segment, clear) or fast (0.8s/segment, brisk)
+    const msPerSegment = walkSpeed === "slow" ? 2_200 : 800;
+    const maxCapMs = walkSpeed === "slow" ? 28_000 : 10_000;
+    const totalDurationMs = Math.min(maxCapMs, Math.max(1_600, segments * msPerSegment));
 
     const walkerIcon = L.divIcon({
       className: "osm-pin-wrapper",
@@ -628,7 +631,7 @@ export function SyriaLiveMap({
 
     walkRafRef.current = window.requestAnimationFrame(tick);
     return cleanupWalker;
-  }, [historyUserId, historyPoints, isWalking, users]);
+  }, [historyUserId, historyPoints, isWalking, walkSpeed, users]);
 
   function handleFocusHistoryPoint(idx: number, p: LocationHistoryPoint) {
     setSelectedPointIdx(idx);
@@ -1239,18 +1242,58 @@ export function SyriaLiveMap({
                 "🟢 الأخضر = آخر موقع • 🟡 الذهبي = المواقع السابقة مرتبطة بخط ذهبي متقطّع"}
             </small>
             {historyPoints.length >= 2 && (
-              <button
-                type="button"
-                className="primary-button"
-                onClick={() => setIsWalking((prev) => !prev)}
-                style={{ padding: "6px 12px", fontSize: 12, fontWeight: 700 }}
-              >
-                {isWalking
-                  ? "⏸ إيقاف الحركة"
-                  : activeHistoryUser.gender === "female"
-                    ? "🚶‍♀️ تشغيل حركة الفتاة"
-                    : "🚶‍♂️ تشغيل حركة الرجل"}
-              </button>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+                <div
+                  style={{
+                    display: "inline-flex",
+                    padding: 2,
+                    borderRadius: 99,
+                    border: "1px solid var(--border)",
+                    background: "var(--input-bg)",
+                  }}
+                >
+                  <button
+                    type="button"
+                    className={walkSpeed === "slow" ? "primary-button" : "secondary-button"}
+                    onClick={() => setWalkSpeed("slow")}
+                    style={{
+                      padding: "4px 10px",
+                      fontSize: 11.5,
+                      borderRadius: 99,
+                      border: walkSpeed === "slow" ? undefined : "none",
+                      background: walkSpeed === "slow" ? undefined : "transparent",
+                    }}
+                  >
+                    🐢 بطيء
+                  </button>
+                  <button
+                    type="button"
+                    className={walkSpeed === "fast" ? "primary-button" : "secondary-button"}
+                    onClick={() => setWalkSpeed("fast")}
+                    style={{
+                      padding: "4px 10px",
+                      fontSize: 11.5,
+                      borderRadius: 99,
+                      border: walkSpeed === "fast" ? undefined : "none",
+                      background: walkSpeed === "fast" ? undefined : "transparent",
+                    }}
+                  >
+                    ⚡ أسرع
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() => setIsWalking((prev) => !prev)}
+                  style={{ padding: "6px 12px", fontSize: 12, fontWeight: 700 }}
+                >
+                  {isWalking
+                    ? "⏸ إيقاف الحركة"
+                    : activeHistoryUser.gender === "female"
+                      ? "🚶‍♀️ تشغيل حركة الفتاة"
+                      : "🚶‍♂️ تشغيل حركة الرجل"}
+                </button>
+              </div>
             )}
           </div>
         </div>
