@@ -34,6 +34,10 @@ import { AdhkarModal } from "./adhkar-modal";
 import { ShareCardModal } from "./share-card-modal";
 import { AyatKursiModal } from "./ayat-kursi-modal";
 import { ProfileModal, type UserProfile } from "./profile-modal";
+import {
+  IstighfarChallengeCard,
+  type ActiveChallenge,
+} from "./istighfar-challenge-card";
 
 type Locale = "ar" | "en";
 type Section = "home" | "quran" | "qibla" | "settings";
@@ -372,6 +376,9 @@ export default function YaqeenHome() {
     requiresCleanReinstall?: boolean;
   } | null>(null);
   const [updatingApp, setUpdatingApp] = useState(false);
+  const [userPoints, setUserPoints] = useState(0);
+  const [activeChallenge, setActiveChallenge] = useState<ActiveChallenge | null>(null);
+  const [challengeClaimed, setChallengeClaimed] = useState(false);
 
   // Load saved v2 user profile — prompt new users for name + draw info,
   // and prompt existing users missing draw info ONCE (with their name locked)
@@ -677,6 +684,42 @@ export default function YaqeenHome() {
 
     return () => {
       delete window.__yaqeenRegisterFcmToken;
+    };
+  }, [userProfile]);
+
+  // Fetch user points & active timed Istighfar challenge window (only exists when admin sends it)
+  useEffect(() => {
+    if (!userProfile) return;
+    let disposed = false;
+    const loadChallenge = () => {
+      void fetch(`/api/challenge?userId=${encodeURIComponent(userProfile.id)}`, {
+        cache: "no-store",
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then(
+          (
+            data: {
+              activeChallenge?: ActiveChallenge | null;
+              alreadyClaimed?: boolean;
+              points?: number;
+            } | null,
+          ) => {
+            if (disposed || !data) return;
+            setUserPoints(typeof data.points === "number" ? data.points : 0);
+            setActiveChallenge(data.activeChallenge ?? null);
+            setChallengeClaimed(Boolean(data.alreadyClaimed));
+          },
+        )
+        .catch(() => {});
+    };
+    loadChallenge();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") loadChallenge();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      disposed = true;
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [userProfile]);
 
@@ -1945,6 +1988,23 @@ export default function YaqeenHome() {
 
         {section === "home" && (
           <div className="section-enter home-stack">
+            {userProfile && activeChallenge && !challengeClaimed && (
+              <IstighfarChallengeCard
+                challenge={activeChallenge}
+                isArabic={isArabic}
+                userId={userProfile.id}
+                userName={userProfile.firstName}
+                onCompleted={(newTotal, awarded) => {
+                  setUserPoints(newTotal);
+                  setChallengeClaimed(true);
+                  setMessage(
+                    isArabic
+                      ? `🎉 مبارك ${userProfile.firstName}! أتممت التحدي وحصلت على +${awarded} نقطة (مجموعك: ${newTotal} نقطة) ودخل اسمك في السحب!`
+                      : `🎉 Congrats! Earned +${awarded} pts (total: ${newTotal} pts) and entered the draw!`,
+                  );
+                }}
+              />
+            )}
             {/* Compact Top Utility Row (City + Today + Share) */}
             <div className="roznama-utility-bar">
               <label className="city-pill">
@@ -2272,10 +2332,28 @@ export default function YaqeenHome() {
             <div className="settings-card">
               <div className="theme-settings-box inline">
                 <div className="theme-settings-copy">
-                  <h2>
-                    {isArabic
-                      ? `أهلاً وسهلاً${userProfile?.firstName ? `، ${userProfile.firstName}` : ""}`
-                      : `Welcome${userProfile?.firstName ? `, ${userProfile.firstName}` : ""}`}
+                  <h2 style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                    <span>
+                      {isArabic
+                        ? `أهلاً وسهلاً${userProfile?.firstName ? `، ${userProfile.firstName}` : ""}`
+                        : `Welcome${userProfile?.firstName ? `, ${userProfile.firstName}` : ""}`}
+                    </span>
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 4,
+                        padding: "3px 10px",
+                        borderRadius: 99,
+                        background: "var(--gold-bg)",
+                        border: "1px solid var(--gold-soft)",
+                        color: "var(--gold)",
+                        fontSize: 13,
+                        fontWeight: 800,
+                      }}
+                    >
+                      ⭐ {userPoints} {isArabic ? "نقطة" : "pts"}
+                    </span>
                   </h2>
                   <p className="muted">
                     {userProfile && (!userProfile.phone || !userProfile.gender || !userProfile.ageGroup)

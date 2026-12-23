@@ -105,3 +105,38 @@ create index if not exists idx_push_receipts_user_time on public.push_receipts (
 alter table public.push_receipts enable row level security;
 grant select, insert, update, delete on table public.push_receipts to service_role;
 
+-- Timed Istighfar / Dhikr Challenges triggered from /admin-ads notifications
+create table if not exists public.istighfar_challenges (
+  id text primary key,
+  phrase text not null default 'أستغفر الله العظيم وأتوب إليه',
+  target_count integer not null default 100,
+  points_reward integer not null default 100,
+  starts_at bigint not null,
+  ends_at bigint not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.user_points (
+  user_id text primary key,
+  user_name text not null default '',
+  points integer not null default 0,
+  challenges_completed integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.istighfar_claims (
+  id text primary key,
+  challenge_id text not null,
+  user_id text not null,
+  points_awarded integer not null default 0,
+  claimed_at bigint not null
+);
+
+alter table public.istighfar_challenges enable row level security;
+alter table public.user_points enable row level security;
+alter table public.istighfar_claims enable row level security;
+
+grant select, insert, update, delete on table public.istighfar_challenges to service_role;
+grant select, insert, update, delete on table public.user_points to service_role;
+grant select, insert, update, delete on table public.istighfar_claims to service_role;
+

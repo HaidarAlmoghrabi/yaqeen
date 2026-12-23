@@ -85,11 +85,36 @@ export default function AdminAdsPage() {
     }[]
   >([]);
   const [receiptsLoading, setReceiptsLoading] = useState(false);
+  const [attachChallenge, setAttachChallenge] = useState(false);
+  const [challengeTarget, setChallengeTarget] = useState(100);
+  const [challengeDuration, setChallengeDuration] = useState(30);
+  const [challengeReward, setChallengeReward] = useState(100);
+  const [leaderboard, setLeaderboard] = useState<
+    { userId: string; userName: string; points: number; challengesCompleted: number }[]
+  >([]);
   const [mapUsers, setMapUsers] = useState<MapUserItem[]>([]);
   const [mapServerTime, setMapServerTime] = useState<number>(0);
   const [mapLoading, setMapLoading] = useState(false);
   const [mapDbError, setMapDbError] = useState<string | null>(null);
   const [mapPersistent, setMapPersistent] = useState<boolean | null>(null);
+
+  const loadLeaderboard = useCallback(async (pwd: string) => {
+    const trimmed = pwd.trim();
+    if (!trimmed) return;
+    try {
+      const res = await fetch("/api/challenge", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "leaderboard", password: trimmed }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        items?: { userId: string; userName: string; points: number; challengesCompleted: number }[];
+      };
+      setLeaderboard(data.items ?? []);
+    } catch {}
+  }, []);
 
   const loadPushReceipts = useCallback(async (pwd: string) => {
     const trimmed = pwd.trim();
@@ -193,6 +218,21 @@ export default function AdminAdsPage() {
       if (!res.ok) {
         setPushError(data.error ?? "تعذر إرسال الإشعار.");
         return;
+      }
+      if (attachChallenge) {
+        await fetch("/api/challenge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "start",
+            password: password.trim(),
+            phrase: "أستغفر الله العظيم وأتوب إليه",
+            targetCount: challengeTarget,
+            durationMinutes: challengeDuration,
+            pointsReward: challengeReward,
+          }),
+        }).catch(() => {});
+        void loadLeaderboard(password);
       }
       if (!data.webPushConfigured && !data.fcmConfigured) {
         setPushError(
@@ -523,6 +563,7 @@ export default function AdminAdsPage() {
                   void loadPresenceMap(password);
                   void loadPushStats(password);
                   void loadPushReceipts(password);
+                  void loadLeaderboard(password);
                 }}
               >
                 🕌 إرسال إشعار
@@ -731,6 +772,76 @@ export default function AdminAdsPage() {
                   />
                 </label>
 
+                {/* Optional Timed Istighfar Challenge Trigger */}
+                <div
+                  style={{
+                    display: "grid",
+                    gap: 10,
+                    padding: 12,
+                    borderRadius: 14,
+                    border: attachChallenge ? "1.5px solid var(--gold)" : "1px solid var(--border)",
+                    background: attachChallenge ? "var(--gold-bg)" : "var(--surface2)",
+                  }}
+                >
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                      cursor: "pointer",
+                      fontWeight: 700,
+                      color: "var(--gold)",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={attachChallenge}
+                      onChange={(e) => setAttachChallenge(e.target.checked)}
+                    />
+                    <span>🏆 إرفاق تحدي استغفار موقوت (يكسب نقاطاً للسحب فقط خلال هذه المدة)</span>
+                  </label>
+                  {attachChallenge && (
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+                        gap: 8,
+                      }}
+                    >
+                      <label style={{ fontSize: 12 }}>
+                        عدد الاستغفار
+                        <input
+                          type="number"
+                          min={10}
+                          max={1000}
+                          value={challengeTarget}
+                          onChange={(e) => setChallengeTarget(Number(e.target.value) || 100)}
+                        />
+                      </label>
+                      <label style={{ fontSize: 12 }}>
+                        مدة التحدي (دقيقة)
+                        <input
+                          type="number"
+                          min={5}
+                          max={1440}
+                          value={challengeDuration}
+                          onChange={(e) => setChallengeDuration(Number(e.target.value) || 30)}
+                        />
+                      </label>
+                      <label style={{ fontSize: 12 }}>
+                        النقاط المكافأة
+                        <input
+                          type="number"
+                          min={10}
+                          max={5000}
+                          value={challengeReward}
+                          onChange={(e) => setChallengeReward(Number(e.target.value) || 100)}
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
+
                 {pushError && (
                   <p className="error-message" role="alert">
                     {pushError}
@@ -866,6 +977,58 @@ export default function AdminAdsPage() {
                         </div>
                       );
                     })}
+                  </div>
+                )}
+              </section>
+
+              {/* Points Leaderboard for Gift Draws */}
+              <section className="admin-ads-card">
+                <div className="settings-card-head">
+                  <div>
+                    <h2>🏆 لوحة النقاط والتحديات</h2>
+                    <small className="muted">
+                      تجميع النقاط للمستخدمين الذين أتمّوا تحديات الاستغفار في وقتها المحدّد.
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => void loadLeaderboard(password)}
+                  >
+                    ↻ تحديث
+                  </button>
+                </div>
+                {leaderboard.length === 0 ? (
+                  <p className="muted">لا توجد نقاط مسجّلة بعد.</p>
+                ) : (
+                  <div style={{ display: "grid", gap: 6 }}>
+                    {leaderboard.map((row, idx) => (
+                      <div
+                        key={row.userId}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          padding: "9px 12px",
+                          borderRadius: 12,
+                          border: "1px solid var(--border)",
+                          background: idx === 0 ? "var(--gold-bg)" : "var(--surface2)",
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          <strong style={{ color: "var(--gold)", minWidth: 24 }}>#{idx + 1}</strong>
+                          <div>
+                            <strong>{row.userName || row.userId.slice(0, 8)}</strong>
+                            <small className="muted" style={{ display: "block", fontSize: 11 }}>
+                              أتمّ {row.challengesCompleted} تحدي
+                            </small>
+                          </div>
+                        </div>
+                        <strong style={{ color: "var(--gold)", fontSize: 14 }}>
+                          ⭐ {row.points} نقطة
+                        </strong>
+                      </div>
+                    ))}
                   </div>
                 )}
               </section>
