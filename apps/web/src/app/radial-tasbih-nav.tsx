@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type SectionId = "home" | "quran" | "qibla" | "settings";
 
@@ -55,41 +55,74 @@ export function RadialTasbihNav({
   renderIcon: (id: SectionId) => React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
 
   const firstPair = navItems.slice(0, 2);
   const secondPair = navItems.slice(2, 4);
 
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const toggleMenu = (nextState?: boolean) => {
+    const target = typeof nextState === "boolean" ? nextState : !open;
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (target) {
+      setMounted(true);
+      // Wait a frame so the CSS transition triggers cleanly
+      window.requestAnimationFrame(() => {
+        setOpen(true);
+      });
+    } else {
+      setOpen(false);
+      // Keep mounted during the smooth reverse fan-sweep closing animation
+      closeTimerRef.current = window.setTimeout(() => {
+        setMounted(false);
+        closeTimerRef.current = null;
+      }, 360);
+    }
+  };
+
   const handleAction = (fn: () => void) => {
-    setOpen(false);
     try {
       if ("vibrate" in navigator) navigator.vibrate(20);
     } catch {}
+    toggleMenu(false);
     fn();
   };
 
   return (
     <>
-      {open && (
+      {mounted && (
         <div
-          className="radial-backdrop"
+          className={`radial-backdrop ${open ? "is-open" : "is-closing"}`}
           aria-hidden="true"
-          onClick={() => setOpen(false)}
+          onClick={() => toggleMenu(false)}
         />
       )}
 
-      {open && (
+      {mounted && (
         <div
           className="radial-fan-shell"
           role="dialog"
           aria-label={isArabic ? "اختصارات الذكر والمسبحة" : "Dhikr & Tasbih Shortcuts"}
         >
-          {/* Decorative semicircular arch with 4 luxury emerald-gold wedges */}
-          <div className="radial-fan-arc">
+          <div className={`radial-fan-arc ${open ? "is-open" : "is-closing"}`}>
+            {/* Subtle alternating radial wedge shading like a real folding fan */}
+            <div className="radial-wedge-bg" aria-hidden="true" />
             <span className="radial-divider radial-divider-v" aria-hidden="true" />
             <span className="radial-divider radial-divider-l" aria-hidden="true" />
             <span className="radial-divider radial-divider-r" aria-hidden="true" />
 
-            {/* Top-left wedge: Morning/Evening Adhkar */}
+            {/* Top-left wedge: Adhkar */}
             <button
               type="button"
               className="radial-item radial-pos-1"
@@ -156,7 +189,7 @@ export function RadialTasbihNav({
             key={item.id}
             className={`dock-tab ${section === item.id ? "active" : ""}`}
             onClick={() => {
-              setOpen(false);
+              toggleMenu(false);
               onSelectSection(item.id);
             }}
           >
@@ -165,7 +198,7 @@ export function RadialTasbihNav({
           </button>
         ))}
 
-        {/* Elevated Center Glowing Tasbih Button */}
+        {/* Elevated Center Glowing Tasbih Button — stays a Tasbih and animates (NO X icon!) */}
         <div className="dock-center-slot">
           <button
             type="button"
@@ -176,16 +209,12 @@ export function RadialTasbihNav({
               try {
                 if ("vibrate" in navigator) navigator.vibrate(25);
               } catch {}
-              setOpen((prev) => !prev);
+              toggleMenu();
             }}
           >
-            {open ? (
-              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            ) : (
+            <span className="dock-tasbih-icon-wrap">
               <TasbihBeadsIcon size={30} />
-            )}
+            </span>
           </button>
         </div>
 
@@ -195,7 +224,7 @@ export function RadialTasbihNav({
             key={item.id}
             className={`dock-tab ${section === item.id ? "active" : ""}`}
             onClick={() => {
-              setOpen(false);
+              toggleMenu(false);
               onSelectSection(item.id);
             }}
           >
