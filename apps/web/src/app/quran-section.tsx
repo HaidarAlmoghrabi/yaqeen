@@ -21,6 +21,8 @@ type Props = {
 const BASMALAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ";
 const AUDIO_CACHE = "yaqeen-quran-audio-v1";
 const FONT_SIZE_KEY = "yaqeen:quran:fontSize";
+const PAPER_THEME_KEY = "yaqeen:quran:paper";
+type MushafPaperTheme = "emerald" | "sepia" | "amoled";
 const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
 const QUICK_QURAN_GEMS = [
@@ -94,6 +96,7 @@ export const QuranSection = memo(function QuranSection({ isArabic, bookmark, ini
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [fontSize, setFontSize] = useState(19);
+  const [paperTheme, setPaperTheme] = useState<MushafPaperTheme>("emerald");
   const [focusMode, setFocusMode] = useState(false);
   const [selectedAyah, setSelectedAyah] = useState<number | null>(null);
   const [actionDone, setActionDone] = useState("");
@@ -124,10 +127,21 @@ export const QuranSection = memo(function QuranSection({ isArabic, bookmark, ini
       if (Number.isFinite(saved) && saved >= 15 && saved <= 34) {
         setFontSize(saved);
       }
+      const savedPaper = localStorage.getItem(PAPER_THEME_KEY);
+      if (savedPaper === "emerald" || savedPaper === "sepia" || savedPaper === "amoled") {
+        setPaperTheme(savedPaper);
+      }
     } catch {
       // Ignore storage errors.
     }
   }, []);
+
+  function updatePaperTheme(next: MushafPaperTheme) {
+    setPaperTheme(next);
+    try {
+      localStorage.setItem(PAPER_THEME_KEY, next);
+    } catch {}
+  }
 
   function updateFontSize(next: number) {
     const clamped = Math.max(15, Math.min(34, next));
@@ -634,7 +648,41 @@ export const QuranSection = memo(function QuranSection({ isArabic, bookmark, ini
             </div>
           </div>
 
-          <article className="mushaf-ornate-frame">
+          <div className="mushaf-paper-bar" role="radiogroup" aria-label={isArabic ? "لون خلفية المصحف" : "Mushaf paper tone"}>
+            <small>{isArabic ? "راحة العين:" : "Paper:"}</small>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={paperTheme === "emerald"}
+              className={`paper-chip paper-chip-emerald ${paperTheme === "emerald" ? "active" : ""}`}
+              onClick={() => updatePaperTheme("emerald")}
+            >
+              <span className="paper-dot" aria-hidden="true" />
+              {isArabic ? "هادئ" : "Calm"}
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={paperTheme === "sepia"}
+              className={`paper-chip paper-chip-sepia ${paperTheme === "sepia" ? "active" : ""}`}
+              onClick={() => updatePaperTheme("sepia")}
+            >
+              <span className="paper-dot" aria-hidden="true" />
+              {isArabic ? "ورقي كريمي" : "Cream"}
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={paperTheme === "amoled"}
+              className={`paper-chip paper-chip-amoled ${paperTheme === "amoled" ? "active" : ""}`}
+              onClick={() => updatePaperTheme("amoled")}
+            >
+              <span className="paper-dot" aria-hidden="true" />
+              {isArabic ? "ليلي" : "Night"}
+            </button>
+          </div>
+
+          <article className="mushaf-ornate-frame" data-paper={paperTheme}>
             <span className="ornate-corner tl" aria-hidden="true" />
             <span className="ornate-corner tr" aria-hidden="true" />
             <span className="ornate-corner bl" aria-hidden="true" />

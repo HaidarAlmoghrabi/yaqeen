@@ -2577,6 +2577,120 @@ body[data-theme="light"],
   outline: none;
 }
 
+/* Eye-comfortable Mushaf paper tone switcher & pure reading surfaces */
+.mushaf-paper-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.mushaf-paper-bar small {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.paper-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--heading);
+  cursor: pointer;
+}
+
+.paper-chip.active {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold-bg);
+  color: var(--gold);
+}
+
+.paper-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+}
+
+.paper-chip-emerald .paper-dot {
+  background: #0d2a23;
+}
+.paper-chip-sepia .paper-dot {
+  background: #f5eedb;
+  border-color: rgba(120, 88, 30, 0.45);
+}
+.paper-chip-amoled .paper-dot {
+  background: #080b0a;
+  border-color: rgba(226, 194, 117, 0.55);
+}
+
+/* Calm, distraction-free backgrounds & comfortable line-height */
+.mushaf-ornate-frame[data-paper="emerald"] {
+  background: #0d2a23 !important;
+  background-image: none !important;
+}
+.mushaf-ornate-frame[data-paper="emerald"] .mushaf {
+  color: #ede9dd;
+  line-height: 2.22;
+}
+
+.mushaf-ornate-frame[data-paper="sepia"] {
+  background: #f5eedb !important;
+  background-image: none !important;
+  border-color: #c8a86a !important;
+  box-shadow: inset 0 0 0 1px rgba(154, 112, 32, 0.25), 0 12px 30px rgba(0, 0, 0, 0.16) !important;
+}
+.mushaf-ornate-frame[data-paper="sepia"] .ornate-corner {
+  border-color: #a98135 !important;
+}
+.mushaf-ornate-frame[data-paper="sepia"] .surah-banner.ornate {
+  background: #ebe0c4 !important;
+  border-color: #c4a059 !important;
+}
+.mushaf-ornate-frame[data-paper="sepia"] .surah-banner h3,
+.mushaf-ornate-frame[data-paper="sepia"] .banner-badge b,
+.mushaf-ornate-frame[data-paper="sepia"] .basmallah {
+  color: #2c2115 !important;
+}
+.mushaf-ornate-frame[data-paper="sepia"] .surah-banner small,
+.mushaf-ornate-frame[data-paper="sepia"] .banner-badge small {
+  color: #6b5332 !important;
+}
+.mushaf-ornate-frame[data-paper="sepia"] .mushaf {
+  color: #2a1f14 !important;
+  line-height: 2.22;
+}
+.mushaf-ornate-frame[data-paper="sepia"] .ayah-end {
+  color: #9a7020 !important;
+  border-color: #b58d3e !important;
+}
+
+.mushaf-ornate-frame[data-paper="amoled"] {
+  background: #0a0d0c !important;
+  background-image: none !important;
+  border-color: rgba(212, 175, 95, 0.45) !important;
+}
+.mushaf-ornate-frame[data-paper="amoled"] .surah-banner.ornate {
+  background: #121715 !important;
+  border-color: rgba(212, 175, 95, 0.35) !important;
+}
+.mushaf-ornate-frame[data-paper="amoled"] .mushaf {
+  color: #e4dfd0 !important;
+  line-height: 2.22;
+}
+.mushaf-ornate-frame[data-paper="amoled"] .ayah-end {
+  color: #d4b264 !important;
+}
+
 .bookmark-resume-banner {
   display: flex;
   align-items: center;
