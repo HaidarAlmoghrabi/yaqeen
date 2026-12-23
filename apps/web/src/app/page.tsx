@@ -373,7 +373,8 @@ export default function YaqeenHome() {
   } | null>(null);
   const [updatingApp, setUpdatingApp] = useState(false);
 
-  // Load saved v2 user profile — prompt ALL users without v2 profile to enter their name before using the app
+  // Load saved v2 user profile — prompt new users for name + draw info,
+  // and prompt existing users missing draw info ONCE (with their name locked)
   useEffect(() => {
     try {
       const raw = localStorage.getItem("yaqeen:user-profile:v2");
@@ -381,6 +382,11 @@ export default function YaqeenHome() {
         const parsed = JSON.parse(raw) as UserProfile;
         if (parsed && parsed.id && parsed.firstName?.trim()) {
           setUserProfile(parsed);
+          const missingDrawInfo = !parsed.gender || !parsed.ageGroup || !parsed.phone;
+          const alreadyPrompted = localStorage.getItem("yaqeen:draw-prompt-done-v1") === "1";
+          if (missingDrawInfo && !alreadyPrompted) {
+            setShowProfileModal(true);
+          }
           return;
         }
       }
@@ -549,14 +555,28 @@ export default function YaqeenHome() {
 
   const handleSaveProfile = useCallback((profile: UserProfile) => {
     setUserProfile((existing) => {
-      if (existing && existing.id && existing.firstName?.trim()) {
-        return existing;
-      }
+      // Always keep the user's original ID & name locked once registered;
+      // only merge optional gift-draw fields (phone, gender, ageGroup).
+      const next: UserProfile =
+        existing && existing.id && existing.firstName?.trim()
+          ? {
+              id: existing.id,
+              firstName: existing.firstName,
+              lastName: existing.lastName,
+              zoneId: existing.zoneId,
+              ...(profile.phone || existing.phone ? { phone: profile.phone || existing.phone } : {}),
+              ...(profile.gender || existing.gender ? { gender: profile.gender || existing.gender } : {}),
+              ...(profile.ageGroup || existing.ageGroup
+                ? { ageGroup: profile.ageGroup || existing.ageGroup }
+                : {}),
+            }
+          : profile;
       try {
-        localStorage.setItem("yaqeen:user-profile:v2", JSON.stringify(profile));
-        localStorage.setItem("yaqeen:user-profile", JSON.stringify(profile));
+        localStorage.setItem("yaqeen:user-profile:v2", JSON.stringify(next));
+        localStorage.setItem("yaqeen:user-profile", JSON.stringify(next));
+        localStorage.setItem("yaqeen:draw-prompt-done-v1", "1");
       } catch {}
-      return profile;
+      return next;
     });
     setShowProfileModal(false);
   }, []);
@@ -2200,9 +2220,24 @@ export default function YaqeenHome() {
                       : `Welcome${userProfile?.firstName ? `, ${userProfile.firstName}` : ""}`}
                   </h2>
                   <p className="muted">
-                    {isArabic ? "اسمك المسجّل في تطبيق يقين" : "Your registered name in Yaqeen"}
+                    {userProfile && (!userProfile.phone || !userProfile.gender || !userProfile.ageGroup)
+                      ? isArabic
+                        ? "🎁 أكمل بياناتك للمشاركة في سحوبات الهدايا الدورية"
+                        : "🎁 Complete your details to join periodic gift draws"
+                      : isArabic
+                        ? "اسمك المسجّل في تطبيق يقين ✓"
+                        : "Your registered name in Yaqeen ✓"}
                   </p>
                 </div>
+                {userProfile && (!userProfile.phone || !userProfile.gender || !userProfile.ageGroup) && (
+                  <button
+                    type="button"
+                    className="primary-button"
+                    onClick={() => setShowProfileModal(true)}
+                  >
+                    {isArabic ? "🎁 أكمل بيانات السحب" : "🎁 Join Gift Draw"}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -2566,7 +2601,16 @@ export default function YaqeenHome() {
         isArabic={isArabic}
         existingProfile={userProfile}
         onSave={handleSaveProfile}
-        onClose={userProfile ? () => setShowProfileModal(false) : undefined}
+        onClose={
+          userProfile
+            ? () => {
+                try {
+                  localStorage.setItem("yaqeen:draw-prompt-done-v1", "1");
+                } catch {}
+                setShowProfileModal(false);
+              }
+            : undefined
+        }
       />
 
       <footer className="public-footer">

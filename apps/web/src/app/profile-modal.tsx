@@ -135,15 +135,23 @@ export function ProfileModal({
         </div>
 
         <label className="profile-modal-field">
-          <span>{isArabic ? "الاسم الكامل *" : "Full Name *"}</span>
+          <span>
+            {isEditing
+              ? isArabic ? "الاسم المسجّل (ثابت)" : "Registered Name (locked)"
+              : isArabic ? "الاسم الكامل *" : "Full Name *"}
+          </span>
           <input
             type="text"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              if (!isEditing) setName(e.target.value);
+            }}
             placeholder={isArabic ? "أدخل اسمك الكامل…" : "Enter your full name…"}
             maxLength={60}
-            autoFocus
+            readOnly={isEditing}
+            autoFocus={!isEditing}
             required
+            style={isEditing ? { opacity: 0.78, cursor: "not-allowed" } : undefined}
           />
         </label>
 
@@ -209,13 +217,22 @@ export function ProfileModal({
             : "🔒 Your information is kept private and never shared with third parties."}
         </small>
 
-        <button
-          type="submit"
-          className="primary-button profile-modal-submit"
-          disabled={!name.trim()}
-        >
-          {isArabic ? "دخول والمشاركة في السحوبات" : "Continue & Join Draws"}
-        </button>
+        <div className={isEditing && onClose ? "form-actions" : undefined}>
+          {isEditing && onClose && (
+            <button type="button" className="secondary-button" onClick={onClose}>
+              {isArabic ? "لاحقاً" : "Later"}
+            </button>
+          )}
+          <button
+            type="submit"
+            className="primary-button profile-modal-submit"
+            disabled={!name.trim()}
+          >
+            {isEditing
+              ? isArabic ? "حفظ والمشاركة في السحب" : "Save & Join Draw"
+              : isArabic ? "دخول والمشاركة في السحوبات" : "Continue & Join Draws"}
+          </button>
+        </div>
       </form>
     </div>
   );
