@@ -16,13 +16,20 @@ export type UserProfile = {
   ageGroup?: UserAgeGroup;
 };
 
-const AGE_GROUPS: { id: UserAgeGroup; ar: string; en: string }[] = [
-  { id: "under_18", ar: "أقل من 18", en: "< 18" },
-  { id: "18_24", ar: "18–24", en: "18–24" },
-  { id: "25_34", ar: "25–34", en: "25–34" },
-  { id: "35_44", ar: "35–44", en: "35–44" },
-  { id: "45_plus", ar: "45+", en: "45+" },
-];
+function ageToGroup(rawAge: string): UserAgeGroup | undefined {
+  const n = Number.parseInt(rawAge.trim(), 10);
+  if (!Number.isFinite(n) || n < 5 || n > 120) return undefined;
+  if (n < 18) return "under_18";
+  if (n <= 24) return "18_24";
+  if (n <= 34) return "25_34";
+  if (n <= 44) return "35_44";
+  return "45_plus";
+}
+
+function groupToDefaultAge(group?: UserAgeGroup): string {
+  if (!group) return "";
+  return "";
+}
 
 export function ProfileModal({
   open,
@@ -40,7 +47,7 @@ export function ProfileModal({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [gender, setGender] = useState<UserGender | "">("");
-  const [ageGroup, setAgeGroup] = useState<UserAgeGroup | "">("");
+  const [age, setAge] = useState("");
   const isEditing = Boolean(existingProfile);
 
   useEffect(() => {
@@ -48,7 +55,7 @@ export function ProfileModal({
       setName(existingProfile ? `${existingProfile.firstName} ${existingProfile.lastName}`.trim() : "");
       setPhone(existingProfile?.phone ?? "");
       setGender(existingProfile?.gender ?? "");
-      setAgeGroup(existingProfile?.ageGroup ?? "");
+      setAge(groupToDefaultAge(existingProfile?.ageGroup));
     }
   }, [open, existingProfile]);
 
@@ -59,6 +66,7 @@ export function ProfileModal({
     const cleaned = name.trim();
     if (!cleaned) return;
     const cleanedPhone = phone.trim().slice(0, 32);
+    const computedAgeGroup = ageToGroup(age) ?? existingProfile?.ageGroup;
     const id =
       existingProfile?.id ||
       (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -71,7 +79,7 @@ export function ProfileModal({
       zoneId: existingProfile?.zoneId || "damascus",
       ...(cleanedPhone ? { phone: cleanedPhone } : {}),
       ...(gender ? { gender } : {}),
-      ...(ageGroup ? { ageGroup } : {}),
+      ...(computedAgeGroup ? { ageGroup: computedAgeGroup } : {}),
     });
   }
 
@@ -90,48 +98,31 @@ export function ProfileModal({
         aria-modal="true"
         aria-labelledby="profile-modal-title"
         onSubmit={handleSubmit}
-        style={{ maxHeight: "90dvh", overflowY: "auto" }}
+        style={{
+          maxHeight: "92dvh",
+          overflowY: "auto",
+          gap: 14,
+          padding: "20px 18px",
+        }}
       >
-        <div className="profile-modal-hero">
+        <div className="profile-modal-hero" style={{ gap: 6 }}>
           <div className="profile-modal-icon-wrap">
             <Image
               src="/yaqeen-emblem-512.png"
-              width={64}
-              height={64}
+              width={56}
+              height={56}
               alt="يقين"
               className="app-icon-rounded"
             />
           </div>
           <h2 id="profile-modal-title">
-            {isArabic ? "أهلاً بك في يقين" : "Welcome to Yaqeen"}
+            {isArabic ? "🎁 سحوبات الهدايا" : "🎁 Gift Draws"}
           </h2>
-          <p className="muted">
+          <p className="muted" style={{ fontSize: 13 }}>
             {isArabic
-              ? "أدخل بياناتك الصحيحة لتخصيص تجربتك والمشاركة في السحوبات"
-              : "Enter your details to personalize your experience and join gift draws"}
+              ? "أدخل بياناتك الصحيحة لتكون مؤهلاً للفوز بهدايا مميزة"
+              : "Enter your accurate details to qualify for special gifts"}
           </p>
-        </div>
-
-        {/* Gift draw incentive banner */}
-        <div
-          style={{
-            padding: "11px 13px",
-            borderRadius: 14,
-            border: "1px solid var(--gold-soft)",
-            background: "var(--gold-bg)",
-            fontSize: 12.5,
-            lineHeight: 1.55,
-            textAlign: "center",
-          }}
-        >
-          <strong style={{ color: "var(--gold)", display: "block", marginBottom: 2 }}>
-            {isArabic ? "🎁 سحوبات دورية على هدايا مميزة!" : "🎁 Regular Draws for Special Gifts!"}
-          </strong>
-          <span style={{ color: "var(--text)" }}>
-            {isArabic
-              ? "أكمل معلوماتك الصحيحة ليتم اختيار الهدية المناسبة لك والتواصل معك عند الفوز."
-              : "Fill in your accurate info so we can pick the right gift and contact you if you win."}
-          </span>
         </div>
 
         {isEditing && existingProfile?.firstName?.trim() ? (
@@ -160,22 +151,23 @@ export function ProfileModal({
               enterKeyHint="next"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={isArabic ? "أدخل اسمك الكامل…" : "Enter your full name…"}
+              placeholder={isArabic ? "اكتب اسمك الكامل" : "Enter your full name"}
               maxLength={60}
               autoFocus
               required
+              style={{ minHeight: 46, padding: "12px 14px" }}
             />
           </label>
         )}
 
         <div className="profile-modal-field">
-          <span>{isArabic ? "الجنس (للمساعدة في اختيار الهدايا)" : "Gender (helps pick suitable gifts)"}</span>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <span>{isArabic ? "الجنس" : "Gender"}</span>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <button
               type="button"
               className={gender === "male" ? "primary-button" : "secondary-button"}
               onClick={() => setGender(gender === "male" ? "" : "male")}
-              style={{ padding: "10px 12px" }}
+              style={{ minHeight: 46, fontSize: 15, fontWeight: 700 }}
             >
               {isArabic ? "ذكر" : "Male"}
             </button>
@@ -183,56 +175,62 @@ export function ProfileModal({
               type="button"
               className={gender === "female" ? "primary-button" : "secondary-button"}
               onClick={() => setGender(gender === "female" ? "" : "female")}
-              style={{ padding: "10px 12px" }}
+              style={{ minHeight: 46, fontSize: 15, fontWeight: 700 }}
             >
               {isArabic ? "أنثى" : "Female"}
             </button>
           </div>
         </div>
 
-        <div className="profile-modal-field">
-          <span>{isArabic ? "الفئة العمرية" : "Age Group"}</span>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
-            {AGE_GROUPS.map((g) => (
-              <button
-                type="button"
-                key={g.id}
-                className={ageGroup === g.id ? "primary-button" : "secondary-button"}
-                onClick={() => setAgeGroup(ageGroup === g.id ? "" : g.id)}
-                style={{ padding: "8px 12px", fontSize: 13 }}
-              >
-                {isArabic ? g.ar : g.en}
-              </button>
-            ))}
-          </div>
-        </div>
+        <label className="profile-modal-field">
+          <span>{isArabic ? "العمر" : "Age"}</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={5}
+            max={100}
+            enterKeyHint="next"
+            value={age}
+            onChange={(e) => setAge(e.target.value.replace(/[^\d]/g, "").slice(0, 3))}
+            placeholder={isArabic ? "مثال: 25" : "e.g. 25"}
+            style={{ minHeight: 46, padding: "12px 14px" }}
+          />
+        </label>
 
         <label className="profile-modal-field">
           <span>
             {isArabic
-              ? "رقم الهاتف / واتساب (اختياري — للتواصل عند الفوز بالهدايا)"
-              : "Phone / WhatsApp (optional — for gift draw winners)"}
+              ? "رقم الهاتف / واتساب (للتواصل عند الفوز)"
+              : "Phone / WhatsApp (for winners)"}
           </span>
           <input
             type="tel"
             inputMode="tel"
+            autoComplete="tel"
+            enterKeyHint="done"
             dir="ltr"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="09xxxxxxxx"
             maxLength={32}
+            style={{ minHeight: 46, padding: "12px 14px", textAlign: "left" }}
           />
         </label>
 
         <small className="muted" style={{ fontSize: 11.5, textAlign: "center", lineHeight: 1.5 }}>
           {isArabic
-            ? "🔒 بياناتك محفوظة بسرية تامة ولا تُشارك مع أي جهة خارجية."
-            : "🔒 Your information is kept private and never shared with third parties."}
+            ? "🔒 بياناتك سرية وتُستخدم للسحوبات واختيار الهدايا المناسبة فقط."
+            : "🔒 Your info is private and used only for gift draws."}
         </small>
 
-        <div className={isEditing && onClose ? "form-actions" : undefined}>
+        <div className={isEditing && onClose ? "form-actions" : undefined} style={{ gap: 10 }}>
           {isEditing && onClose && (
-            <button type="button" className="secondary-button" onClick={onClose}>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={onClose}
+              style={{ minHeight: 46 }}
+            >
               {isArabic ? "لاحقاً" : "Later"}
             </button>
           )}
@@ -240,10 +238,11 @@ export function ProfileModal({
             type="submit"
             className="primary-button profile-modal-submit"
             disabled={!name.trim()}
+            style={{ minHeight: 48, fontSize: 15.5, fontWeight: 800 }}
           >
             {isEditing
               ? isArabic ? "حفظ والمشاركة في السحب" : "Save & Join Draw"
-              : isArabic ? "دخول والمشاركة في السحوبات" : "Continue & Join Draws"}
+              : isArabic ? "دخول والمشاركة في السحب" : "Continue & Join Draw"}
           </button>
         </div>
       </form>
