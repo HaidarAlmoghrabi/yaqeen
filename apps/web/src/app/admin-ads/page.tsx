@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { AnnouncementItem } from "../lib/announcements";
 import { useThemeMode } from "../lib/use-theme-mode";
 import { ThemeToggleButton } from "../theme-toggle";
+import { SYRIA_ZONES } from "../lib/syria-zones";
 import {
   SyriaLiveMap,
   type LocationHistoryPoint,
@@ -54,12 +55,114 @@ export default function AdminAdsPage() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const [adminTab, setAdminTab] = useState<"ads" | "map">("ads");
+  const [adminTab, setAdminTab] = useState<"ads" | "map" | "push">("ads");
+  const [pushTitle, setPushTitle] = useState("");
+  const [pushBody, setPushBody] = useState("");
+  const [pushTargetMode, setPushTargetMode] = useState<"all" | "zone" | "users">("all");
+  const [pushTargetZone, setPushTargetZone] = useState("damascus");
+  const [pushTargetUserIds, setPushTargetUserIds] = useState<string[]>([]);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushStatus, setPushStatus] = useState("");
+  const [pushError, setPushError] = useState("");
+  const [pushStats, setPushStats] = useState<{
+    webCount: number;
+    fcmCount: number;
+    totalCount: number;
+    webPushConfigured: boolean;
+    fcmConfigured: boolean;
+  } | null>(null);
   const [mapUsers, setMapUsers] = useState<MapUserItem[]>([]);
   const [mapServerTime, setMapServerTime] = useState<number>(0);
   const [mapLoading, setMapLoading] = useState(false);
   const [mapDbError, setMapDbError] = useState<string | null>(null);
   const [mapPersistent, setMapPersistent] = useState<boolean | null>(null);
+
+  const loadPushStats = useCallback(async (pwd: string) => {
+    const trimmed = pwd.trim();
+    if (!trimmed) return;
+    try {
+      const res = await fetch("/api/push", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "stats", password: trimmed }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        webCount?: number;
+        fcmCount?: number;
+        totalCount?: number;
+        webPushConfigured?: boolean;
+        fcmConfigured?: boolean;
+      };
+      setPushStats({
+        webCount: data.webCount ?? 0,
+        fcmCount: data.fcmCount ?? 0,
+        totalCount: data.totalCount ?? 0,
+        webPushConfigured: Boolean(data.webPushConfigured),
+        fcmConfigured: Boolean(data.fcmConfigured),
+      });
+    } catch {}
+  }, []);
+
+  async function handleSendPush(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cleanedBody = pushBody.trim();
+    if (!cleanedBody) {
+      setPushError("يرجى كتابة نص الإشعار.");
+      return;
+    }
+    if (pushTargetMode === "users" && pushTargetUserIds.length === 0) {
+      setPushError("يرجى تحديد شخص واحد على الأقل.");
+      return;
+    }
+    setPushBusy(true);
+    setPushError("");
+    setPushStatus("");
+    try {
+      const res = await fetch("/api/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "send",
+          password: password.trim(),
+          title: pushTitle.trim(),
+          body: cleanedBody,
+          targetMode: pushTargetMode,
+          targetZoneId: pushTargetZone,
+          targetUserIds: pushTargetUserIds,
+        }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        matchedDevices?: number;
+        sent?: number;
+        webSent?: number;
+        fcmSent?: number;
+        failed?: number;
+        webPushConfigured?: boolean;
+        fcmConfigured?: boolean;
+      };
+      if (!res.ok) {
+        setPushError(data.error ?? "تعذر إرسال الإشعار.");
+        return;
+      }
+      if (!data.webPushConfigured && !data.fcmConfigured) {
+        setPushError(
+          "مفاتيح الإشعارات (VAPID / FCM) غير مضافة في Render بعد — يرجى إضافتها ليصل الإشعار والأجهزة مغلقة.",
+        );
+      } else {
+        setPushStatus(
+          `✅ تم الإرسال إلى ${data.sent ?? 0} من أصل ${data.matchedDevices ?? 0} جهاز (الويب/الآيفون: ${data.webSent ?? 0} • أندرويد APK: ${data.fcmSent ?? 0})`,
+        );
+      }
+      void loadPushStats(password);
+    } catch {
+      setPushError("حدث خطأ في الشبكة أثناء الإرسال.");
+    } finally {
+      setPushBusy(false);
+    }
+  }
 
   const loadPresenceMap = useCallback(async (pwd: string) => {
     const trimmed = pwd.trim();
@@ -362,9 +465,234 @@ export default function AdminAdsPage() {
               >
                 🗺️ خريطة سوريا والمستخدمين
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminTab === "push"}
+                className={adminTab === "push" ? "active" : ""}
+                onClick={() => {
+                  setAdminTab("push");
+                  void loadPresenceMap(password);
+                  void loadPushStats(password);
+                }}
+              >
+                🕌 إرسال إشعار
+              </button>
             </div>
 
-            {adminTab === "map" ? (
+            {adminTab === "push" ? (
+              <form className="admin-ads-card" onSubmit={(e) => void handleSendPush(e)}>
+                <div className="settings-card-head">
+                  <div>
+                    <h1>🕌 إرسال إشعار أنيق للمستخدمين</h1>
+                    <p className="muted" style={{ margin: "4px 0 0" }}>
+                      يصل الإشعار مع أيقونة المسجد وشعار تطبيق يقين حتى لو كان التطبيق مغلقاً.
+                    </p>
+                  </div>
+                  <button type="button" className="secondary-button" onClick={handleLogout}>
+                    تسجيل الخروج
+                  </button>
+                </div>
+
+                {/* Channel Readiness Status Pills */}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <span
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: 99,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      border: "1px solid var(--border)",
+                      background: pushStats?.webPushConfigured
+                        ? "rgba(60, 216, 156, 0.16)"
+                        : "var(--gold-bg)",
+                      color: pushStats?.webPushConfigured ? "var(--green)" : "var(--gold)",
+                    }}
+                  >
+                    🌐 Web / آيفون PWA:{" "}
+                    {pushStats?.webPushConfigured
+                      ? `جاهز (${pushStats.webCount} جهاز)`
+                      : "بانتظار مفاتيح VAPID"}
+                  </span>
+                  <span
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: 99,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      border: "1px solid var(--border)",
+                      background: pushStats?.fcmConfigured
+                        ? "rgba(60, 216, 156, 0.16)"
+                        : "var(--gold-bg)",
+                      color: pushStats?.fcmConfigured ? "var(--green)" : "var(--gold)",
+                    }}
+                  >
+                    🤖 Android APK (FCM):{" "}
+                    {pushStats?.fcmConfigured
+                      ? `جاهز (${pushStats.fcmCount} جهاز)`
+                      : "بانتظار ربط Firebase"}
+                  </span>
+                </div>
+
+                {/* Live Notification Preview Card */}
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                    padding: 13,
+                    borderRadius: 16,
+                    border: "1.5px solid var(--gold-soft)",
+                    background: "var(--surface2)",
+                  }}
+                >
+                  <Image
+                    src="/yaqeen-emblem-192.png"
+                    width={46}
+                    height={46}
+                    alt="يقين"
+                    className="app-icon-rounded"
+                  />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <strong style={{ color: "var(--gold)", fontSize: 14, display: "block" }}>
+                      🕌 {pushTitle.trim() || "تطبيق يقين"}
+                    </strong>
+                    <small style={{ color: "var(--text)", fontSize: 12.5, lineHeight: 1.5 }}>
+                      {pushBody.trim() || "معاينة شكل الإشعار كما سيصل على هاتف المستخدم…"}
+                    </small>
+                  </div>
+                </div>
+
+                {/* Target Audience Selector */}
+                <div className="index-segmented" role="tablist" aria-label="اختيار المستلمين">
+                  <button
+                    type="button"
+                    className={pushTargetMode === "all" ? "active" : ""}
+                    onClick={() => setPushTargetMode("all")}
+                  >
+                    الجميع
+                  </button>
+                  <button
+                    type="button"
+                    className={pushTargetMode === "zone" ? "active" : ""}
+                    onClick={() => setPushTargetMode("zone")}
+                  >
+                    مدينة محددة
+                  </button>
+                  <button
+                    type="button"
+                    className={pushTargetMode === "users" ? "active" : ""}
+                    onClick={() => setPushTargetMode("users")}
+                  >
+                    أشخاص محددون ({pushTargetUserIds.length})
+                  </button>
+                </div>
+
+                {pushTargetMode === "zone" && (
+                  <label>
+                    اختر المدينة
+                    <select
+                      className="settings-city-select"
+                      value={pushTargetZone}
+                      onChange={(e) => setPushTargetZone(e.target.value)}
+                    >
+                      {SYRIA_ZONES.map((z) => (
+                        <option key={z.id} value={z.id}>
+                          {z.nameAr}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                {pushTargetMode === "users" && (
+                  <div
+                    style={{
+                      display: "grid",
+                      gap: 6,
+                      maxHeight: 220,
+                      overflowY: "auto",
+                      padding: 10,
+                      borderRadius: 13,
+                      border: "1px solid var(--border)",
+                      background: "var(--input-bg)",
+                    }}
+                  >
+                    {mapUsers.length === 0 ? (
+                      <small className="muted">لا يوجد مستخدمون مسجّلون بعد.</small>
+                    ) : (
+                      mapUsers.map((u) => {
+                        const checked = pushTargetUserIds.includes(u.id);
+                        return (
+                          <label
+                            key={u.id}
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 10,
+                              padding: "7px 10px",
+                              borderRadius: 10,
+                              background: checked ? "var(--gold-bg)" : "transparent",
+                              cursor: "pointer",
+                              fontSize: 13,
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setPushTargetUserIds((prev) =>
+                                  checked ? prev.filter((id) => id !== u.id) : [...prev, u.id],
+                                )
+                              }
+                            />
+                            <strong>{`${u.firstName} ${u.lastName}`.trim()}</strong>
+                            <small className="muted">
+                              {u.zoneNameAr}
+                              {u.phone ? ` • ${u.phone}` : ""}
+                            </small>
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+
+                <label>
+                  عنوان الإشعار (اختياري)
+                  <input
+                    type="text"
+                    value={pushTitle}
+                    onChange={(e) => setPushTitle(e.target.value)}
+                    placeholder="مثال: رسالة من تطبيق يقين"
+                    maxLength={120}
+                  />
+                </label>
+
+                <label>
+                  نص الإشعار *
+                  <textarea
+                    rows={3}
+                    value={pushBody}
+                    onChange={(e) => setPushBody(e.target.value)}
+                    placeholder="اكتب الكلام الذي تريد إرساله للمستخدمين…"
+                    maxLength={600}
+                    required
+                  />
+                </label>
+
+                {pushError && (
+                  <p className="error-message" role="alert">
+                    {pushError}
+                  </p>
+                )}
+                {pushStatus && <p className="notice">{pushStatus}</p>}
+
+                <button type="submit" className="primary-button" disabled={pushBusy}>
+                  {pushBusy ? "جارٍ الإرسال…" : "🕌 إرسال الإشعار الآن"}
+                </button>
+              </form>
+            ) : adminTab === "map" ? (
               <section className="admin-ads-card">
                 <div className="settings-card-head">
                   <h1>خريطة سوريا — التتبع اللحظي</h1>

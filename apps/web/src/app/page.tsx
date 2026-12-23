@@ -558,6 +558,81 @@ export default function YaqeenHome() {
     };
   }, [userProfile]);
 
+  // Auto-register Web Push (iOS/browser) and Android FCM token for closed-app notifications
+  useEffect(() => {
+    if (!userProfile) return;
+
+    window.__yaqeenRegisterFcmToken = (token: string) => {
+      if (!token || token.length < 16) return;
+      void fetch("/api/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "subscribe",
+          channel: "fcm",
+          userId: userProfile.id,
+          zoneId: userProfile.zoneId,
+          fcmToken: token,
+        }),
+      }).catch(() => {});
+    };
+
+    const registerWebPush = async () => {
+      if (
+        typeof window === "undefined" ||
+        !("serviceWorker" in navigator) ||
+        !("PushManager" in window) ||
+        !("Notification" in window) ||
+        Notification.permission !== "granted"
+      ) {
+        return;
+      }
+      try {
+        const cfgRes = await fetch("/api/push", { cache: "no-store" });
+        if (!cfgRes.ok) return;
+        const cfg = (await cfgRes.json()) as {
+          webPushConfigured?: boolean;
+          publicKey?: string;
+        };
+        if (!cfg.webPushConfigured || !cfg.publicKey) return;
+
+        const reg = await navigator.serviceWorker.ready;
+        const padding = "=".repeat((4 - (cfg.publicKey.length % 4)) % 4);
+        const base64 = (cfg.publicKey + padding).replace(/-/g, "+").replace(/_/g, "/");
+        const raw = window.atob(base64);
+        const keyBytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i += 1) keyBytes[i] = raw.charCodeAt(i);
+
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: keyBytes,
+          });
+        }
+        await fetch("/api/push", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "subscribe",
+            channel: "web",
+            userId: userProfile.id,
+            zoneId: userProfile.zoneId,
+            subscription: sub.toJSON(),
+          }),
+        });
+      } catch {
+        // Ignore push registration errors silently
+      }
+    };
+
+    void registerWebPush();
+
+    return () => {
+      delete window.__yaqeenRegisterFcmToken;
+    };
+  }, [userProfile]);
+
   const handleSaveProfile = useCallback((profile: UserProfile) => {
     setUserProfile((existing) => {
       // Preserve original ID & zoneId so the user's map location stays intact without duplicates

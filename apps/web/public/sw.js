@@ -1,4 +1,4 @@
-const CACHE_NAME = "yaqeen-shell-v27";
+const CACHE_NAME = "yaqeen-shell-v28";
 const SHELL_URLS = [
   "/",
   "/manifest.json",
@@ -41,6 +41,57 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") void self.skipWaiting();
+});
+
+// Display stylish push notifications even when the app is completely closed
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "🕌 تطبيق يقين",
+    body: "",
+    icon: "/yaqeen-emblem-512.png",
+    badge: "/yaqeen-emblem-192.png",
+    url: "/",
+    tag: "yaqeen-broadcast",
+  };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
+    }
+  } catch {
+    try {
+      if (event.data) payload.body = event.data.text();
+    } catch {}
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title || "🕌 تطبيق يقين", {
+      body: payload.body || "",
+      icon: payload.icon || "/yaqeen-emblem-512.png",
+      badge: payload.badge || "/yaqeen-emblem-192.png",
+      tag: payload.tag || "yaqeen-broadcast",
+      dir: "rtl",
+      lang: "ar",
+      vibrate: [180, 90, 180],
+      data: { url: payload.url || "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = event.notification.data?.url || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    }),
+  );
 });
 
 async function networkFirstNavigation(request) {

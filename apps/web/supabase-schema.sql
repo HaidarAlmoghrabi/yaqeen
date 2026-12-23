@@ -68,3 +68,21 @@ alter table public.user_location_history enable row level security;
 grant select, insert, update, delete on table public.user_location_history to service_role;
 grant usage, select on sequence public.user_location_history_id_seq to service_role;
 
+-- Unified push notification tokens (Web Push VAPID for iOS/browser + FCM for Android APK)
+create table if not exists public.push_tokens (
+  id text primary key,
+  user_id text not null,
+  zone_id text not null default 'damascus',
+  channel text not null check (channel in ('web', 'fcm')),
+  token_or_endpoint text not null,
+  subscription_json text,
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_push_tokens_user on public.push_tokens (user_id);
+create index if not exists idx_push_tokens_zone on public.push_tokens (zone_id);
+create index if not exists idx_push_tokens_channel on public.push_tokens (channel);
+
+alter table public.push_tokens enable row level security;
+grant select, insert, update, delete on table public.push_tokens to service_role;
+

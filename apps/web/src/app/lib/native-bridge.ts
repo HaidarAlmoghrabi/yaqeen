@@ -28,6 +28,7 @@ declare global {
     __yaqeenStopAdhan?: () => void;
     __yaqeenSyncNativeAdhan?: (active: boolean, prayerLabel: string) => void;
     __yaqeenNativeCompass?: (headingDeg: number) => void;
+    __yaqeenRegisterFcmToken?: (token: string) => void;
   }
 }
 
