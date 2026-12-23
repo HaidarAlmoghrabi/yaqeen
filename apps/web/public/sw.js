@@ -1,4 +1,4 @@
-const CACHE_NAME = "yaqeen-shell-v28";
+const CACHE_NAME = "yaqeen-shell-v29";
 const SHELL_URLS = [
   "/",
   "/manifest.json",
@@ -72,7 +72,7 @@ self.addEventListener("push", (event) => {
       dir: "rtl",
       lang: "ar",
       vibrate: [180, 90, 180],
-      data: { url: payload.url || "/" },
+      data: { url: payload.url || "/", receiptId: payload.receiptId || "" },
     }),
   );
 });
@@ -80,17 +80,28 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const targetUrl = event.notification.data?.url || "/";
+  const receiptId = event.notification.data?.receiptId || "";
+  const trackPromise = receiptId
+    ? fetch("/api/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "opened", receiptId }),
+      }).catch(() => undefined)
+    : Promise.resolve();
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if ("focus" in client) {
-          return client.focus();
+    Promise.all([
+      trackPromise,
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+        for (const client of clients) {
+          if ("focus" in client) {
+            return client.focus();
+          }
         }
-      }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
-      }
-    }),
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(targetUrl);
+        }
+      }),
+    ]),
   );
 });
 

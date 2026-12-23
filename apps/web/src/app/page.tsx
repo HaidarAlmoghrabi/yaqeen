@@ -558,6 +558,25 @@ export default function YaqeenHome() {
     };
   }, [userProfile]);
 
+  // Record push notification open/read receipt if app was opened via notification (?pr=...)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const receiptId = params.get("pr")?.trim();
+      if (receiptId) {
+        void fetch("/api/push", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "opened", receiptId }),
+        }).catch(() => {});
+        params.delete("pr");
+        const nextSearch = params.toString();
+        const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+        window.history.replaceState({}, "", nextUrl);
+      }
+    } catch {}
+  }, []);
+
   // Auto-register Web Push (iOS/browser) and Android FCM token for closed-app notifications
   useEffect(() => {
     if (!userProfile) return;

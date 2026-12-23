@@ -18,6 +18,19 @@ export type PushPayload = {
   body: string;
   url?: string;
   tag?: string;
+  receiptId?: string;
+};
+
+export type StoredPushReceipt = {
+  id: string;
+  notificationId: string;
+  userId: string;
+  userName: string;
+  title: string;
+  body: string;
+  sentAt: number;
+  openedAt?: number;
+  channel: PushChannel;
 };
 
 // ---------------------------------------------------------------------------
@@ -197,6 +210,7 @@ export async function sendWebPush(
         badge: "/yaqeen-emblem-192.png",
         url: payload.url || "/",
         tag: payload.tag || `yaqeen-${Date.now()}`,
+        ...(payload.receiptId ? { receiptId: payload.receiptId } : {}),
       }),
       { TTL: 86_400 },
     );
@@ -297,6 +311,7 @@ export async function sendFcmPush(
               url: payload.url || "/",
               title: payload.title,
               body: payload.body,
+              ...(payload.receiptId ? { receiptId: payload.receiptId } : {}),
             },
             android: {
               priority: "HIGH",
@@ -317,5 +332,108 @@ export async function sendFcmPush(
     return { ok: false, expired };
   } catch {
     return { ok: false };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Push Delivery & Open/Read Receipts (Supabase + memory fallback)
+// ---------------------------------------------------------------------------
+
+const memoryReceipts = new Map<string, StoredPushReceipt>();
+
+export async function dbInsertPushReceipt(receipt: StoredPushReceipt): Promise<void> {
+  memoryReceipts.set(receipt.id, receipt);
+  const cfg = getSupabaseConfig();
+  if (!cfg) return;
+  try {
+    await fetch(`${cfg.url}/rest/v1/push_receipts?on_conflict=id`, {
+      method: "POST",
+      headers: buildSupabaseHeaders(cfg.key, {
+        Prefer: "resolution=merge-duplicates,return=minimal",
+      }),
+      body: JSON.stringify({
+        id: receipt.id,
+        notification_id: receipt.notificationId,
+        user_id: receipt.userId,
+        user_name: receipt.userName,
+        title: receipt.title,
+        body: receipt.body,
+        sent_at: receipt.sentAt,
+        opened_at: receipt.openedAt ?? null,
+        channel: receipt.channel,
+      }),
+    });
+  } catch {
+    // Ignore DB errors so sending never fails
+  }
+}
+
+export async function dbMarkPushReceiptOpened(receiptId: string): Promise<boolean> {
+  const now = Date.now();
+  const mem = memoryReceipts.get(receiptId);
+  if (mem && !mem.openedAt) {
+    memoryReceipts.set(receiptId, { ...mem, openedAt: now });
+  }
+  const cfg = getSupabaseConfig();
+  if (!cfg) return Boolean(mem);
+  try {
+    const res = await fetch(
+      `${cfg.url}/rest/v1/push_receipts?id=eq.${encodeURIComponent(receiptId)}&opened_at=is.null`,
+      {
+        method: "PATCH",
+        headers: buildSupabaseHeaders(cfg.key, { Prefer: "return=minimal" }),
+        body: JSON.stringify({ opened_at: now }),
+      },
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function dbListPushReceipts(limit = 300): Promise<StoredPushReceipt[]> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) {
+    return Array.from(memoryReceipts.values())
+      .sort((a, b) => b.sentAt - a.sentAt)
+      .slice(0, limit);
+  }
+  try {
+    const safeLimit = Math.max(1, Math.min(500, Math.round(limit)));
+    const res = await fetch(
+      `${cfg.url}/rest/v1/push_receipts?select=*&order=sent_at.desc&limit=${safeLimit}`,
+      { headers: buildSupabaseHeaders(cfg.key), cache: "no-store" },
+    );
+    if (!res.ok) {
+      return Array.from(memoryReceipts.values())
+        .sort((a, b) => b.sentAt - a.sentAt)
+        .slice(0, limit);
+    }
+    const rows = (await res.json()) as {
+      id: string;
+      notification_id: string;
+      user_id: string;
+      user_name: string;
+      title: string;
+      body: string;
+      sent_at: number;
+      opened_at?: number | null;
+      channel: string;
+    }[];
+    return rows.map((r) => ({
+      id: r.id,
+      notificationId: r.notification_id,
+      userId: r.user_id,
+      userName: r.user_name ?? "",
+      title: r.title,
+      body: r.body,
+      sentAt: Number(r.sent_at),
+      ...(typeof r.opened_at === "number" && r.opened_at > 0 ? { openedAt: Number(r.opened_at) } : {}),
+      channel: r.channel === "fcm" ? "fcm" : "web",
+    }));
+  } catch {
+    return Array.from(memoryReceipts.values())
+      .sort((a, b) => b.sentAt - a.sentAt)
+      .slice(0, limit);
   }
 }

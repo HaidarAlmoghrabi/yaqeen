@@ -71,11 +71,58 @@ export default function AdminAdsPage() {
     webPushConfigured: boolean;
     fcmConfigured: boolean;
   } | null>(null);
+  const [pushReceipts, setPushReceipts] = useState<
+    {
+      id: string;
+      notificationId: string;
+      userId: string;
+      userName: string;
+      title: string;
+      body: string;
+      sentAt: number;
+      openedAt?: number;
+      channel: "web" | "fcm";
+    }[]
+  >([]);
+  const [receiptsLoading, setReceiptsLoading] = useState(false);
   const [mapUsers, setMapUsers] = useState<MapUserItem[]>([]);
   const [mapServerTime, setMapServerTime] = useState<number>(0);
   const [mapLoading, setMapLoading] = useState(false);
   const [mapDbError, setMapDbError] = useState<string | null>(null);
   const [mapPersistent, setMapPersistent] = useState<boolean | null>(null);
+
+  const loadPushReceipts = useCallback(async (pwd: string) => {
+    const trimmed = pwd.trim();
+    if (!trimmed) return;
+    setReceiptsLoading(true);
+    try {
+      const res = await fetch("/api/push", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "receipts", password: trimmed }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        items?: {
+          id: string;
+          notificationId: string;
+          userId: string;
+          userName: string;
+          title: string;
+          body: string;
+          sentAt: number;
+          openedAt?: number;
+          channel: "web" | "fcm";
+        }[];
+      };
+      setPushReceipts(data.items ?? []);
+    } catch {
+      // Ignore network errors
+    } finally {
+      setReceiptsLoading(false);
+    }
+  }, []);
 
   const loadPushStats = useCallback(async (pwd: string) => {
     const trimmed = pwd.trim();
@@ -157,6 +204,7 @@ export default function AdminAdsPage() {
         );
       }
       void loadPushStats(password);
+      void loadPushReceipts(password);
     } catch {
       setPushError("حدث خطأ في الشبكة أثناء الإرسال.");
     } finally {
@@ -474,6 +522,7 @@ export default function AdminAdsPage() {
                   setAdminTab("push");
                   void loadPresenceMap(password);
                   void loadPushStats(password);
+                  void loadPushReceipts(password);
                 }}
               >
                 🕌 إرسال إشعار
@@ -481,6 +530,7 @@ export default function AdminAdsPage() {
             </div>
 
             {adminTab === "push" ? (
+              <>
               <form className="admin-ads-card" onSubmit={(e) => void handleSendPush(e)}>
                 <div className="settings-card-head">
                   <div>
@@ -692,6 +742,134 @@ export default function AdminAdsPage() {
                   {pushBusy ? "جارٍ الإرسال…" : "🕌 إرسال الإشعار الآن"}
                 </button>
               </form>
+
+              {/* Notification Delivery & Read Receipts Log */}
+              <section className="admin-ads-card">
+                <div className="settings-card-head">
+                  <div>
+                    <h2>📊 سجل الإشعارات وحالة القراءة</h2>
+                    <small className="muted">
+                      يوضح لكل إشعار: كم شخصاً وصله وكم شخصاً ضغط عليه وفتحه فعلياً.
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={receiptsLoading}
+                    onClick={() => void loadPushReceipts(password)}
+                  >
+                    {receiptsLoading ? "تحديث…" : "↻ تحديث"}
+                  </button>
+                </div>
+
+                {pushReceipts.length === 0 ? (
+                  <p className="muted">لا توجد إشعارات مرسلة مسجّلة بعد.</p>
+                ) : (
+                  <div style={{ display: "grid", gap: 10, maxHeight: 420, overflowY: "auto" }}>
+                    {Array.from(
+                      pushReceipts.reduce((acc, r) => {
+                        const list = acc.get(r.notificationId) ?? [];
+                        list.push(r);
+                        acc.set(r.notificationId, list);
+                        return acc;
+                      }, new Map<string, typeof pushReceipts>()),
+                    ).map(([notifId, group]) => {
+                      const first = group[0];
+                      const openedCount = group.filter((r) => Boolean(r.openedAt)).length;
+                      const formatNumeric = (ts: number) => {
+                        const d = new Date(ts);
+                        const day = String(d.getDate()).padStart(2, "0");
+                        const mon = String(d.getMonth() + 1).padStart(2, "0");
+                        const yr = d.getFullYear();
+                        const t = new Intl.DateTimeFormat("ar-SY", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          hour12: true,
+                          numberingSystem: "latn",
+                        }).format(d);
+                        return `${day}/${mon}/${yr} • ${t}`;
+                      };
+                      return (
+                        <div
+                          key={notifId}
+                          style={{
+                            padding: 13,
+                            borderRadius: 14,
+                            border: "1px solid var(--border)",
+                            background: "var(--surface2)",
+                            display: "grid",
+                            gap: 8,
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              flexWrap: "wrap",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              gap: 8,
+                            }}
+                          >
+                            <div>
+                              <strong style={{ color: "var(--gold)", fontSize: 13.5 }}>
+                                {first.title}
+                              </strong>
+                              <small className="muted" style={{ display: "block", fontSize: 11.5 }}>
+                                {formatNumeric(first.sentAt)}
+                              </small>
+                            </div>
+                            <span
+                              style={{
+                                padding: "4px 10px",
+                                borderRadius: 99,
+                                fontSize: 11.5,
+                                fontWeight: 700,
+                                background: "var(--badge-bg)",
+                                border: "1px solid var(--border-strong)",
+                                color: "var(--heading)",
+                              }}
+                            >
+                              تم الإرسال: {group.length} • تم الفتح: {openedCount}
+                            </span>
+                          </div>
+                          <small style={{ color: "var(--text)", fontSize: 12.5 }}>{first.body}</small>
+                          <div style={{ display: "grid", gap: 5 }}>
+                            {group.map((r) => (
+                              <div
+                                key={r.id}
+                                style={{
+                                  display: "flex",
+                                  flexWrap: "wrap",
+                                  alignItems: "center",
+                                  justifyContent: "space-between",
+                                  gap: 6,
+                                  padding: "6px 10px",
+                                  borderRadius: 10,
+                                  background: "var(--input-bg)",
+                                  fontSize: 12,
+                                }}
+                              >
+                                <strong>{r.userName || r.userId.slice(0, 8)}</strong>
+                                <span
+                                  style={{
+                                    color: r.openedAt ? "var(--green)" : "var(--muted)",
+                                    fontWeight: 700,
+                                  }}
+                                >
+                                  {r.openedAt
+                                    ? `✓ تمت القراءة (${formatNumeric(r.openedAt)})`
+                                    : "⏳ لم يُفتح بعد"}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+              </>
             ) : adminTab === "map" ? (
               <section className="admin-ads-card">
                 <div className="settings-card-head">

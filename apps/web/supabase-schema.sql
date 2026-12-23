@@ -86,3 +86,22 @@ create index if not exists idx_push_tokens_channel on public.push_tokens (channe
 alter table public.push_tokens enable row level security;
 grant select, insert, update, delete on table public.push_tokens to service_role;
 
+-- Push notification delivery & open/read receipts per user
+create table if not exists public.push_receipts (
+  id text primary key,
+  notification_id text not null,
+  user_id text not null,
+  user_name text not null default '',
+  title text not null,
+  body text not null,
+  sent_at bigint not null,
+  opened_at bigint,
+  channel text not null default 'web'
+);
+
+create index if not exists idx_push_receipts_notif on public.push_receipts (notification_id);
+create index if not exists idx_push_receipts_user_time on public.push_receipts (user_id, sent_at desc);
+
+alter table public.push_receipts enable row level security;
+grant select, insert, update, delete on table public.push_receipts to service_role;
+

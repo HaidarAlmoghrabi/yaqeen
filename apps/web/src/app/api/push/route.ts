@@ -2,7 +2,10 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   dbDeletePushToken,
+  dbInsertPushReceipt,
+  dbListPushReceipts,
   dbListPushTokens,
+  dbMarkPushReceiptOpened,
   dbUpsertPushToken,
   getVapidPublicKey,
   isFcmConfigured,
@@ -11,6 +14,7 @@ import {
   sendWebPush,
   type PushChannel,
 } from "../../lib/push-service";
+import { dbListPresenceUsers, isSupabaseConfigured } from "../../lib/supabase-store";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +61,7 @@ export async function POST(request: NextRequest) {
     targetMode?: "all" | "zone" | "users";
     targetZoneId?: string;
     targetUserIds?: string[];
+    receiptId?: string;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -104,9 +109,25 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, channel: "web" });
   }
 
+  // 1b) Public notification open/read receipt ping (fired when user taps notification)
+  if (body.action === "opened") {
+    const receiptId = (body.receiptId ?? "").trim().slice(0, 120);
+    if (!receiptId) {
+      return NextResponse.json({ error: "receiptId مفقود" }, { status: 400 });
+    }
+    await dbMarkPushReceiptOpened(receiptId);
+    return NextResponse.json({ ok: true });
+  }
+
   // All other actions require admin password
   if (!verifyPasswordValue(body.password ?? "")) {
     return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
+  }
+
+  // 2b) Admin list notification history & read receipts
+  if (body.action === "receipts") {
+    const items = await dbListPushReceipts(300);
+    return NextResponse.json({ items }, { headers: { "Cache-Control": "no-store" } });
   }
 
   // 2) Admin stats
@@ -154,20 +175,50 @@ export async function POST(request: NextRequest) {
       return true;
     });
 
+    const notificationId = `n_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const sentAt = Date.now();
+    const userNamesMap = new Map<string, string>();
+    if (isSupabaseConfigured()) {
+      const usersList = await dbListPresenceUsers();
+      if (usersList) {
+        for (const u of usersList) {
+          userNamesMap.set(u.id, `${u.firstName} ${u.lastName}`.trim());
+        }
+      }
+    }
+
     let webSent = 0;
     let fcmSent = 0;
     let failed = 0;
+    const recordedUsers = new Set<string>();
 
     await Promise.all(
       recipients.map(async (tok) => {
+        const receiptId = `r_${notificationId}_${tok.userId}`;
+        const url = `/?pr=${encodeURIComponent(receiptId)}`;
         if (tok.channel === "web" && tok.subscriptionJson) {
           const result = await sendWebPush(tok.subscriptionJson, {
             title: finalTitle,
             body: msgBody,
-            url: "/",
+            url,
+            receiptId,
           });
-          if (result.ok) webSent += 1;
-          else {
+          if (result.ok) {
+            webSent += 1;
+            if (!recordedUsers.has(tok.userId)) {
+              recordedUsers.add(tok.userId);
+              await dbInsertPushReceipt({
+                id: receiptId,
+                notificationId,
+                userId: tok.userId,
+                userName: userNamesMap.get(tok.userId) ?? "",
+                title: finalTitle,
+                body: msgBody,
+                sentAt,
+                channel: "web",
+              });
+            }
+          } else {
             failed += 1;
             if (result.expired) await dbDeletePushToken(tok.id);
           }
@@ -175,10 +226,25 @@ export async function POST(request: NextRequest) {
           const result = await sendFcmPush(tok.tokenOrEndpoint, {
             title: finalTitle,
             body: msgBody,
-            url: "/",
+            url,
+            receiptId,
           });
-          if (result.ok) fcmSent += 1;
-          else {
+          if (result.ok) {
+            fcmSent += 1;
+            if (!recordedUsers.has(tok.userId)) {
+              recordedUsers.add(tok.userId);
+              await dbInsertPushReceipt({
+                id: receiptId,
+                notificationId,
+                userId: tok.userId,
+                userName: userNamesMap.get(tok.userId) ?? "",
+                title: finalTitle,
+                body: msgBody,
+                sentAt,
+                channel: "fcm",
+              });
+            }
+          } else {
             failed += 1;
             if (result.expired) await dbDeletePushToken(tok.id);
           }
@@ -189,6 +255,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         ok: true,
+        notificationId,
         matchedDevices: recipients.length,
         sent: webSent + fcmSent,
         webSent,
