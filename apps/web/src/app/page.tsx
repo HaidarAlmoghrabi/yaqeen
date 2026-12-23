@@ -386,10 +386,7 @@ export default function YaqeenHome() {
             .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
             .replace(/[^\d]/g, "");
           const missingDrawInfo =
-            !parsed.gender ||
-            !parsed.ageGroup ||
-            cleanPhoneDigits.length !== 10 ||
-            !parsed.address?.trim();
+            !parsed.gender || !parsed.ageGroup || cleanPhoneDigits.length !== 10;
           if (missingDrawInfo) {
             setShowProfileModal(true);
           }

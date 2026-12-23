@@ -80,6 +80,7 @@ function recordAuthFailure(ip: string): void {
 
 let memoryCache: Map<string, PresenceUser> | null = null;
 const memoryHistoryCache = new Map<string, StoredLocationHistoryPoint[]>();
+const geocodeCache = new Map<string, string>();
 const HISTORY_MAX_PER_USER = 120;
 const HISTORY_MIN_TIME_GAP_MS = 15 * 60_000; // record again if >= 15 mins passed (new session/open)
 const HISTORY_MIN_MOVE_METERS = 50; // or moved >= 50m
@@ -88,6 +89,61 @@ function approxDistanceMeters(aLat: number, aLon: number, bLat: number, bLon: nu
   const dLat = (bLat - aLat) * 111_320;
   const dLon = (bLon - aLon) * 111_320 * Math.cos((aLat * Math.PI) / 180);
   return Math.hypot(dLat, dLon);
+}
+
+async function reverseGeocodeArabic(lat: number, lon: number): Promise<string | undefined> {
+  const cacheKey = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+  const cached = geocodeCache.get(cacheKey);
+  if (cached) return cached;
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&zoom=18&addressdetails=1&accept-language=ar`;
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": "YaqeenApp/2.3.7 (https://yaqeen-44xu.onrender.com)",
+      },
+      signal: AbortSignal.timeout(3_500),
+      cache: "no-store",
+    });
+    if (!res.ok) return undefined;
+    const data = (await res.json()) as {
+      display_name?: string;
+      address?: Record<string, string | undefined>;
+    };
+    const addr = data.address;
+    let formatted = "";
+    if (addr) {
+      const parts: string[] = [];
+      const road = addr.road || addr.pedestrian || addr.residential || addr.footway;
+      const landmark = addr.amenity || addr.building || addr.shop || addr.mosque;
+      const neighbourhood = addr.neighbourhood || addr.quarter || addr.suburb || addr.city_district;
+      const city = addr.city || addr.town || addr.village || addr.county;
+      if (landmark) parts.push(landmark);
+      if (road && !parts.includes(road)) parts.push(road);
+      if (neighbourhood && !parts.includes(neighbourhood)) parts.push(neighbourhood);
+      if (city && !parts.includes(city)) parts.push(city);
+      formatted = parts.join("، ");
+    }
+    if (!formatted && typeof data.display_name === "string") {
+      formatted = data.display_name
+        .split(",")
+        .slice(0, 4)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join("، ");
+    }
+    const finalText = formatted.trim().slice(0, 200);
+    if (finalText) {
+      if (geocodeCache.size > 500) {
+        const firstKey = geocodeCache.keys().next().value;
+        if (firstKey) geocodeCache.delete(firstKey);
+      }
+      geocodeCache.set(cacheKey, finalText);
+      return finalText;
+    }
+  } catch {
+    // Ignore geocoding timeouts/errors so heartbeat never fails
+  }
+  return undefined;
 }
 
 function getAdminSecret(): string {
@@ -386,7 +442,21 @@ export async function POST(request: NextRequest) {
       : undefined;
   const ageGroup = rawAgeGroup ?? existingMem?.ageGroup ?? existing?.ageGroup;
   const rawAddress = typeof body.address === "string" ? body.address.trim().slice(0, 200) : "";
-  const address = rawAddress || existingMem?.address || existing?.address || undefined;
+  let address = rawAddress || existingMem?.address || existing?.address || undefined;
+
+  // Automatically resolve Arabic street/neighbourhood/landmark from real GPS coordinates
+  if (hasGps && !rawAddress) {
+    const movedFromExisting =
+      !existing ||
+      !existing.address ||
+      approxDistanceMeters(existing.lat, existing.lon, lat, lon) >= 25;
+    if (movedFromExisting) {
+      const autoAddress = await reverseGeocodeArabic(lat, lon);
+      if (autoAddress) {
+        address = autoAddress;
+      }
+    }
+  }
 
   const record: PresenceUser = {
     id,
