@@ -6067,32 +6067,32 @@ body[data-theme="light"],
 
   .radial-fan-arc {
     position: relative;
-    width: min(352px, calc(100vw - 16px));
+    width: min(356px, calc(100vw - 12px));
     height: 196px;
     border-radius: 999px 999px 0 0;
     border: 1.5px solid var(--gold-soft);
     border-bottom: 0;
     background: var(--surface);
-    box-shadow: 0 -14px 40px rgba(0, 10, 7, 0.52), inset 0 1px 0 rgba(244, 230, 194, 0.22);
+    box-shadow: 0 -14px 42px rgba(0, 10, 7, 0.56), inset 0 1px 0 rgba(244, 230, 194, 0.24);
     overflow: hidden;
     pointer-events: auto;
     transform-origin: 50% 100%;
-    transform: rotate(-165deg) scale(0.72);
+    transform: rotate(-165deg) scale(0.76);
     opacity: 0;
     transition:
-      transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.24s ease;
+      transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.38s ease;
   }
   .radial-fan-arc.is-open {
     transform: rotate(0deg) scale(1);
     opacity: 1;
   }
   .radial-fan-arc.is-closing {
-    transform: rotate(-165deg) scale(0.72);
+    transform: rotate(-165deg) scale(0.76);
     opacity: 0;
     transition:
-      transform 0.32s cubic-bezier(0.55, 0, 0.78, 0.2),
-      opacity 0.26s ease;
+      transform 0.52s cubic-bezier(0.55, 0, 0.78, 0.2),
+      opacity 0.36s ease;
   }
 
   .radial-wedge-bg {
@@ -6100,10 +6100,10 @@ body[data-theme="light"],
     inset: 0;
     background: conic-gradient(
       from 270deg at 50% 100%,
-      rgba(226, 194, 117, 0.06) 0deg 45deg,
-      rgba(0, 0, 0, 0.09) 45deg 90deg,
-      rgba(226, 194, 117, 0.06) 90deg 135deg,
-      rgba(0, 0, 0, 0.09) 135deg 180deg,
+      rgba(226, 194, 117, 0.08) 0deg 45deg,
+      rgba(0, 0, 0, 0.14) 45deg 90deg,
+      rgba(226, 194, 117, 0.08) 90deg 135deg,
+      rgba(0, 0, 0, 0.14) 135deg 180deg,
       transparent 180deg
     );
     pointer-events: none;
@@ -6115,7 +6115,7 @@ body[data-theme="light"],
     left: 50%;
     width: 1px;
     height: 196px;
-    background: linear-gradient(to top, var(--gold-soft), rgba(226, 194, 117, 0.1));
+    background: linear-gradient(to top, var(--gold-soft), rgba(226, 194, 117, 0.14));
     transform-origin: bottom center;
     pointer-events: none;
   }
@@ -6131,24 +6131,28 @@ body[data-theme="light"],
 
   .radial-item {
     position: absolute;
+    left: 50%;
+    bottom: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     background: transparent;
     border: 0;
     padding: 4px;
+    width: 78px;
     color: var(--heading);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 800;
+    text-align: center;
+    line-height: 1.2;
     transition: transform 0.14s ease;
   }
-  .radial-item:active {
-    transform: translateX(-50%) scale(0.92);
-  }
   .radial-item strong {
-    white-space: nowrap;
-    font-size: 11.5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.18;
+    color: var(--heading);
   }
 
   .radial-item-orb {
@@ -6158,31 +6162,39 @@ body[data-theme="light"],
     display: grid;
     place-items: center;
     color: var(--gold);
-    background: var(--surface2);
+    background: radial-gradient(circle at 35% 30%, #19453A, #0D2B24);
     border: 1.5px solid var(--gold-soft);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
   }
 
-  /* 4 symmetric radial wedge positions with generous edge clearance */
+  /* Mathematically dead-center inside each of the 4 45° radial wedges (no uneven gaps!) */
   .radial-pos-3 {
-    bottom: 34px;
-    left: 15%;
-    transform: translateX(-50%);
+    /* -67.5° */
+    transform: translate(-50%, 0) translate(-112px, -36px);
   }
   .radial-pos-1 {
-    top: 26px;
-    left: 29%;
-    transform: translateX(-50%);
+    /* -22.5° */
+    transform: translate(-50%, 0) translate(-48px, -104px);
   }
   .radial-pos-2 {
-    top: 26px;
-    left: 71%;
-    transform: translateX(-50%);
+    /* +22.5° */
+    transform: translate(-50%, 0) translate(48px, -104px);
   }
   .radial-pos-4 {
-    bottom: 34px;
-    left: 85%;
-    transform: translateX(-50%);
+    /* +67.5° */
+    transform: translate(-50%, 0) translate(112px, -36px);
+  }
+  .radial-pos-3:active {
+    transform: translate(-50%, 0) translate(-112px, -36px) scale(0.92);
+  }
+  .radial-pos-1:active {
+    transform: translate(-50%, 0) translate(-48px, -104px) scale(0.92);
+  }
+  .radial-pos-2:active {
+    transform: translate(-50%, 0) translate(48px, -104px) scale(0.92);
+  }
+  .radial-pos-4:active {
+    transform: translate(-50%, 0) translate(112px, -36px) scale(0.92);
   }
 
   .mobile-radial-dock {
@@ -6253,7 +6265,7 @@ body[data-theme="light"],
   .dock-tasbih-icon-wrap {
     display: grid;
     place-items: center;
-    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .dock-tasbih-fab.open {
     transform: scale(1.06);
