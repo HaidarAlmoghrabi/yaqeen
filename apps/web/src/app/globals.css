@@ -7209,38 +7209,45 @@ body[data-theme="light"],
   color: #2c2115 !important;
 }
 
-/* Pure Calm Night AMOLED */
-.shell.dark .mushaf-ornate-frame[data-paper="amoled"],
-.shell.light .mushaf-ornate-frame[data-paper="amoled"] {
-  background-color: #090b0a !important;
-  background-image: none !important;
-  border-color: rgba(212, 175, 95, 0.42) !important;
+/* Light Mode royal ivory & antique-gold palette for the radial Tasbih fan */
+.shell.light .radial-backdrop {
+  background: rgba(14, 38, 31, 0.34) !important;
 }
-.shell .mushaf-ornate-frame[data-paper="amoled"] .surah-banner.ornate {
-  background: #121614 !important;
-  border-color: rgba(212, 175, 95, 0.35) !important;
+.shell.light .fan-blade-1,
+.shell.light .fan-blade-3 {
+  background: linear-gradient(180deg, #fcf9f1 0%, #f1ead9 74%, #e8dec5 100%) !important;
+  box-shadow:
+    0 -6px 20px rgba(18, 42, 34, 0.12),
+    inset 0 2px 0 rgba(182, 138, 46, 0.58) !important;
 }
-.shell .mushaf-ornate-frame[data-paper="amoled"] .banner-badge {
-  background: #171c19 !important;
-  border-color: rgba(212, 175, 95, 0.38) !important;
+.shell.light .fan-blade-2,
+.shell.light .fan-blade-4 {
+  background: linear-gradient(180deg, #efe8d5 0%, #e4dac1 76%, #d9ccb0 100%) !important;
+  box-shadow:
+    0 -6px 20px rgba(18, 42, 34, 0.14),
+    inset 0 2px 0 rgba(182, 138, 46, 0.65) !important;
 }
-.shell .mushaf-ornate-frame[data-paper="amoled"] .surah-banner h3,
-.shell .mushaf-ornate-frame[data-paper="amoled"] .surah-banner-center h3,
-.shell .mushaf-ornate-frame[data-paper="amoled"] .banner-badge b,
-.shell .mushaf-ornate-frame[data-paper="amoled"] .basmallah {
-  color: #f0e6cc !important;
+.shell.light .radial-item-orb {
+  background: radial-gradient(circle at 35% 28%, #fffdf7, #efe5ca) !important;
+  border: 1.5px solid #c59b3e !important;
+  color: #8e6514 !important;
+  box-shadow: 0 5px 14px rgba(142, 101, 20, 0.18) !important;
 }
-.shell .mushaf-ornate-frame[data-paper="amoled"] .mushaf,
-.shell .mushaf-ornate-frame[data-paper="amoled"] .mushaf .ayah {
-  color: #e6e0d2 !important;
-  line-height: 2.24 !important;
+.shell.light .fan-item-btn strong {
+  color: #12342b !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72) !important;
 }
-.shell .mushaf-ornate-frame[data-paper="amoled"] .ayah-end {
-  color: #d4b264 !important;
-  border-color: rgba(212, 175, 95, 0.48) !important;
+.shell.light .mobile-radial-dock {
+  background: #fbf8f0 !important;
+  border-top-color: rgba(182, 138, 46, 0.35) !important;
+  box-shadow: 0 -8px 24px rgba(18, 42, 34, 0.12) !important;
 }
-.shell .mushaf-ornate-frame[data-paper="amoled"] .secondary-button {
-  background: #141917 !important;
-  border-color: rgba(212, 175, 95, 0.35) !important;
-  color: #e6e0d2 !important;
+.shell.light .dock-tab {
+  color: #556b63 !important;
+}
+.shell.light .dock-tab.active {
+  color: #9e741c !important;
+}
+.shell.light .dock-tasbih-fab {
+  border-color: #fbf8f0 !important;
 }
