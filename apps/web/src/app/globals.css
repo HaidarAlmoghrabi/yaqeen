@@ -5152,99 +5152,244 @@ body[data-theme="light"],
   gap: 10px;
 }
 
-/* Ayat al-Kursi Standalone Ornate Modal */
+/* Ayat al-Kursi Standalone Royal Illuminated Modal — zero-scroll mobile layout */
+.kursi-backdrop {
+  padding: 10px 10px calc(12px + env(safe-area-inset-bottom));
+}
+
 .kursi-modal {
-  width: min(100%, 540px);
+  width: min(100%, 460px);
+  max-height: 96dvh;
   display: grid;
-  gap: 15px;
-  padding: 20px 20px 18px;
+  gap: 10px;
+  padding: 12px 12px 13px;
+  border-radius: 24px;
+  border: 1.5px solid var(--gold-soft);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(226, 194, 117, 0.14), transparent 52%),
+    var(--surface);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.5);
+  overflow-y: auto;
 }
 
 .kursi-modal-head {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .kursi-title-badge {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  min-width: 0;
 }
 
-.kursi-title-badge > span {
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
+.kursi-emblem {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 11px;
   display: grid;
   place-items: center;
   background: var(--btn-primary-bg);
   color: var(--btn-primary-text);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
   box-shadow: var(--shadow-gold);
 }
 
 .kursi-title-badge h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
+  line-height: 1.2;
   color: var(--heading);
+  white-space: nowrap;
 }
 
 .kursi-title-badge small {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 10.5px;
+  white-space: nowrap;
 }
 
 .kursi-head-tools {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
+.kursi-font-pills {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 11px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.kursi-font-pills button {
+  border: 0;
+  background: transparent;
+  color: var(--heading);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 9px;
+  min-height: 30px;
+}
+
+.kursi-font-pills button + button {
+  border-inline-start: 1px solid var(--border);
+}
+
+.kursi-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--heading);
+  font-size: 13px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+/* Outer gilded manuscript frame */
 .kursi-frame {
-  padding: 18px 16px;
-  border: 1.5px solid var(--border-strong);
+  padding: 4px;
   border-radius: 20px;
+  border: 1.5px solid var(--gold);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(226, 194, 117, 0.09), transparent 70%),
+    linear-gradient(180deg, rgba(16, 62, 50, 0.55) 0%, rgba(8, 33, 27, 0.72) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 194, 117, 0.2),
+    0 10px 26px rgba(0, 0, 0, 0.24);
+}
+
+.kursi-frame-inner {
+  position: relative;
+  padding: 20px 15px 14px;
+  border-radius: 15px;
+  border: 1px solid rgba(226, 194, 117, 0.42);
   background-color: var(--mushaf-bg);
-  box-shadow: inset 0 0 0 1px var(--border);
-  max-height: 46dvh;
-  overflow-y: auto;
+  background-image:
+    radial-gradient(circle at 50% 10%, rgba(226, 194, 117, 0.08), transparent 55%),
+    radial-gradient(circle at 50% 95%, rgba(226, 194, 117, 0.06), transparent 50%);
+}
+
+/* Four SVG corner flourishes */
+.kursi-corner {
+  position: absolute;
+  color: var(--gold);
+  pointer-events: none;
+}
+.kursi-corner.tl {
+  top: 5px;
+  left: 5px;
+}
+.kursi-corner.tr {
+  top: 5px;
+  right: 5px;
+  transform: scaleX(-1);
+}
+.kursi-corner.bl {
+  bottom: 5px;
+  left: 5px;
+  transform: scaleY(-1);
+}
+.kursi-corner.br {
+  bottom: 5px;
+  right: 5px;
+  transform: scale(-1, -1);
+}
+
+.kursi-crest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.kursi-crest-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0.72;
+}
+
+.kursi-crest-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 194, 117, 0.55);
+  background: var(--gold-bg);
+  color: var(--gold);
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .kursi-ayah-text {
   margin: 0;
   font-family: var(--font-quran), "Amiri", serif;
-  line-height: 2.05;
+  line-height: 1.92;
   color: var(--heading);
-  text-align: justify;
-  text-justify: inter-word;
+  text-align: center;
+  letter-spacing: 0;
 }
 
-.kursi-virtue {
-  margin: 0;
-  padding: 10px 13px;
-  border-radius: 13px;
-  background-color: var(--gold-bg);
-  border: 1px solid var(--border);
+.kursi-ayah-num {
+  display: inline-block;
+  margin-inline-start: 4px;
   color: var(--gold);
-  font-size: 12.5px;
-  line-height: 1.6;
+  font-weight: 800;
+  font-size: 0.92em;
+}
+
+.kursi-bottom-ornament {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 8px;
+}
+
+.kursi-diamond {
+  color: var(--gold);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.kursi-virtue-inline {
+  margin: 0;
+  color: var(--gold);
+  font-size: 11px;
+  line-height: 1.48;
   font-weight: 600;
+  text-align: center;
+  opacity: 0.92;
 }
 
 .kursi-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
 }
 
 .kursi-actions button {
-  flex: 1 1 120px;
+  min-height: 40px;
+  padding: 8px 10px;
+  font-size: 13px;
+  border-radius: 13px;
+}
+
+.kursi-btn-primary {
+  font-weight: 800;
 }
 
 @keyframes toastSlideDown {
