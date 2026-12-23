@@ -198,6 +198,19 @@ async function persistUsers(map: Map<string, PresenceUser>): Promise<void> {
   }
 }
 
+function isValidGlobalCoords(lat: unknown, lon: unknown): boolean {
+  return (
+    typeof lat === "number" &&
+    typeof lon === "number" &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lon >= -180 &&
+    lon <= 180
+  );
+}
+
 function findNearestSyriaZone(lat: number, lon: number) {
   let best = SYRIA_ZONES[0];
   let bestDist = Infinity;
@@ -395,7 +408,7 @@ export async function POST(request: NextRequest) {
         ? await dbGetPresenceUser(id)
         : null;
   const hasValidExistingGps = Boolean(
-    existing && existing.hasGps && isInsideSyriaBounds(existing.lat, existing.lon),
+    existing && existing.hasGps && isValidGlobalCoords(existing.lat, existing.lon),
   );
 
   const incomingAccuracy =
@@ -403,11 +416,9 @@ export async function POST(request: NextRequest) {
       ? Math.round(body.accuracy)
       : undefined;
 
-  if (
-    typeof body.lat === "number" &&
-    typeof body.lon === "number" &&
-    isInsideSyriaBounds(body.lat, body.lon)
-  ) {
+  let outsideSyria = false;
+
+  if (isValidGlobalCoords(body.lat, body.lon)) {
     // Do not let a very coarse reading (>1200m) overwrite a saved GPS location
     const isTooCoarseOverExisting =
       hasValidExistingGps && incomingAccuracy !== undefined && incomingAccuracy > 1200;
@@ -416,13 +427,16 @@ export async function POST(request: NextRequest) {
       lon = existing.lon;
       accuracy = existingMem?.accuracy;
       hasGps = true;
-      zone = findNearestSyriaZone(lat, lon);
     } else {
-      lat = body.lat;
-      lon = body.lon;
+      lat = body.lat as number;
+      lon = body.lon as number;
       accuracy = incomingAccuracy;
       hasGps = true;
+    }
+    if (isInsideSyriaBounds(lat, lon)) {
       zone = findNearestSyriaZone(lat, lon);
+    } else {
+      outsideSyria = true;
     }
   } else if (hasValidExistingGps && existing) {
     // Preserve previously saved real GPS coordinates instead of overwriting with city center
@@ -430,7 +444,11 @@ export async function POST(request: NextRequest) {
     lon = existing.lon;
     accuracy = existingMem?.accuracy;
     hasGps = true;
-    zone = findNearestSyriaZone(lat, lon);
+    if (isInsideSyriaBounds(lat, lon)) {
+      zone = findNearestSyriaZone(lat, lon);
+    } else {
+      outsideSyria = true;
+    }
   }
 
   // Preserve optional demographic fields if heartbeat doesn't resend them
@@ -465,12 +483,17 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const resolvedZoneId = outsideSyria ? "international" : zone.id;
+  const resolvedZoneNameAr = outsideSyria
+    ? address?.split("،").slice(-1)[0]?.trim() || "دولي / خارج سوريا"
+    : zone.nameAr;
+
   const record: PresenceUser = {
     id,
     firstName,
     lastName,
-    zoneId: zone.id,
-    zoneNameAr: zone.nameAr,
+    zoneId: resolvedZoneId,
+    zoneNameAr: resolvedZoneNameAr,
     lat,
     lon,
     ...(accuracy !== undefined ? { accuracy } : {}),

@@ -299,14 +299,12 @@ export function SyriaLiveMap({
       if (disposed || !mapElRef.current) return;
       leafletRef.current = L;
 
-      const syriaBounds = L.latLngBounds([31.85, 35.15], [37.65, 42.85]);
       const map = L.map(mapElRef.current, {
         center: [34.85, 38.65],
         zoom: 6,
-        minZoom: 6,
+        minZoom: 2,
         maxZoom: 19,
-        maxBounds: syriaBounds,
-        maxBoundsViscosity: 0.9,
+        worldCopyJump: true,
         zoomControl: true,
         attributionControl: true,
       });
