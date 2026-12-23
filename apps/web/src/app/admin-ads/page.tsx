@@ -18,6 +18,64 @@ import type { SocialClickRow } from "../api/social-clicks/route";
 
 const PASS_STORAGE_KEY = "yaqeen:ads-admin-pass";
 
+const PUSH_TEMPLATES: {
+  id: string;
+  chip: string;
+  title: string;
+  body: string;
+  withChallenge?: boolean;
+}[] = [
+  {
+    id: "morning",
+    chip: "🌅 أذكار الصباح",
+    title: "أذكار الصباح",
+    body: "صباح الخير بذكر الله — خصّص دقيقتين لأذكار الصباح لتحفظك وتبارك يومك بإذن الله.",
+  },
+  {
+    id: "evening",
+    chip: "🌆 أذكار المساء",
+    title: "أذكار المساء",
+    body: "مساء الطمأنينة والسكينة — لا تنسَ أذكار المساء لتحصّن نفسك وأهلك.",
+  },
+  {
+    id: "kursi",
+    chip: "📖 آية الكرسي",
+    title: "تذكير بآية الكرسي",
+    body: "اقرأ آية الكرسي الآن للحفظ والبركة — أعظم آية في كتاب الله.",
+  },
+  {
+    id: "prayer",
+    chip: "🕌 تذكير بالصلاة",
+    title: "أقم صلاتك تنعم بحياتك",
+    body: "تذكير لطيف بموعد الصلاة القادمة — بادر إليها يبارك الله لك في وقتك ورزقك.",
+  },
+  {
+    id: "istighfar",
+    chip: "✨ تحدي الاستغفار",
+    title: "تحدي الاستغفار المباشر!",
+    body: "استغفر ربك 100 مرة الآن واربح +100 نقطة تدخل بها السحب على الهدايا!",
+    withChallenge: true,
+  },
+  {
+    id: "gift",
+    chip: "🎁 السحب والهدايا",
+    title: "اقترب موعد السحب!",
+    body: "تابع تطبيق يقين وتأكد من اكتمال بياناتك — السحب على الهدايا قريب جداً، بالتوفيق للجميع!",
+  },
+  {
+    id: "update",
+    chip: "📢 ميزة جديدة",
+    title: "تحديث جديد في يقين",
+    body: "أضفنا مزايا وتحسينات جديدة لراحتك داخل التطبيق — افتح يقين الآن وجرّبها!",
+  },
+  {
+    id: "calm",
+    chip: "🤍 رسالة طمأنينة",
+    title: "رسالة لك اليوم",
+    body: "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ — خذ لحظة وقل: سبحان الله وبحمده، سبحان الله العظيم.",
+  },
+];
+
 async function compressImageToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -821,6 +879,66 @@ export default function AdminAdsPage() {
                     )}
                   </div>
                 )}
+
+                {/* Ready-made 1-tap notification templates */}
+                <div style={{ display: "grid", gap: 7 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <small style={{ color: "var(--gold)", fontWeight: 800, fontSize: 12.5 }}>
+                      ⚡ قوالب إشعارات جاهزة (اضغط لتعبئة العنوان والنص فوراً):
+                    </small>
+                    {(pushTitle || pushBody) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPushTitle("");
+                          setPushBody("");
+                          setAttachChallenge(false);
+                        }}
+                        style={{
+                          background: "transparent",
+                          border: 0,
+                          color: "var(--muted)",
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          padding: 0,
+                        }}
+                      >
+                        مسح ✕
+                      </button>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    {PUSH_TEMPLATES.map((tpl) => {
+                      const active = pushTitle === tpl.title && pushBody === tpl.body;
+                      return (
+                        <button
+                          type="button"
+                          key={tpl.id}
+                          onClick={() => {
+                            setPushTitle(tpl.title);
+                            setPushBody(tpl.body);
+                            setAttachChallenge(Boolean(tpl.withChallenge));
+                            setPushError("");
+                          }}
+                          style={{
+                            padding: "6px 11px",
+                            borderRadius: 999,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            border: `1px solid ${active ? "var(--gold)" : "var(--border-strong)"}`,
+                            background: active ? "var(--gold-bg)" : "var(--surface2)",
+                            color: active ? "var(--gold)" : "var(--heading)",
+                            cursor: "pointer",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {tpl.chip}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 <label>
                   عنوان الإشعار (اختياري)
