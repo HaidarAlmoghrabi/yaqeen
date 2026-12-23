@@ -631,7 +631,7 @@ export default function AdminAdsPage() {
                 className={adminTab === "ads" ? "active" : ""}
                 onClick={() => setAdminTab("ads")}
               >
-                📢 إدارة الإعلانات
+                📢 الإعلانات
               </button>
               <button
                 type="button"
@@ -640,7 +640,7 @@ export default function AdminAdsPage() {
                 className={adminTab === "map" ? "active" : ""}
                 onClick={() => setAdminTab("map")}
               >
-                🗺️ خريطة سوريا والمستخدمين
+                🗺️ الخريطة
               </button>
               <button
                 type="button"
@@ -655,7 +655,7 @@ export default function AdminAdsPage() {
                   void loadLeaderboard(password);
                 }}
               >
-                🕌 إرسال إشعار
+                🕌 إشعارات
               </button>
               <button
                 type="button"
@@ -668,7 +668,7 @@ export default function AdminAdsPage() {
                   void loadLeaderboard(password);
                 }}
               >
-                🎲 السحب والجدولة
+                🎲 السحب
               </button>
               <button
                 type="button"
@@ -680,7 +680,7 @@ export default function AdminAdsPage() {
                   void loadSocialClicks(password);
                 }}
               >
-                📱 سجل التواصل
+                📱 التواصل
               </button>
             </div>
 
