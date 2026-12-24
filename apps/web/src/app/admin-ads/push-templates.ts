@@ -8,6 +8,12 @@ export type PushTemplate = {
 
 export const PUSH_TEMPLATES: PushTemplate[] = [
   {
+    id: "confirm-draw",
+    chip: "🎁 تأكيد دخول السحب",
+    title: "🎁 ادخل في السحب على الجوائز!",
+    body: "عزيزي المشترك، افتح تطبيق يقين الآن لتأكيد دخول اسمك في السحب على الجوائز وتحديث بياناتك!",
+  },
+  {
     id: "streak-save",
     chip: "🔥 حافظ على سلسلتك",
     title: "لا تخسر سلسلتك اليوم!",
