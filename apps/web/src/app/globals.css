@@ -759,15 +759,16 @@ a {
 }
 
 .roznama-card > .roznama-utility-bar {
-  padding: 14px 14px 10px;
+  padding: 9px 11px 8px;
+  gap: 6px;
   border-bottom: 1px solid var(--border);
-  background: linear-gradient(180deg, rgba(226, 194, 117, 0.08) 0%, transparent 100%);
+  background: linear-gradient(180deg, rgba(226, 194, 117, 0.07) 0%, transparent 100%);
 }
 
 .hero-top-actions {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -775,15 +776,21 @@ a {
   position: relative;
   overflow: hidden;
   border: 1.5px solid var(--border-strong);
-  border-radius: 28px;
+  border-radius: 26px;
   background-color: var(--surface-card);
   background-image: var(--hero-bg);
   box-shadow: var(--shadow-md);
+  transform: translate3d(0, 0, 0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 .roznama-card > *:not(.roznama-atmosphere) {
   position: relative;
   z-index: 1;
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 .roznama-atmosphere {
@@ -792,6 +799,10 @@ a {
   pointer-events: none;
   overflow: hidden;
   z-index: 0;
+  contain: layout paint;
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 .hero-lantern {
@@ -1662,12 +1673,13 @@ body[data-theme="light"],
 .city-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
   flex: 1 1 auto;
   max-width: 100%;
+  height: 34px;
   overflow: hidden;
-  padding: 7px 13px;
+  padding: 0 11px;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
   background-color: var(--surface2);
@@ -1677,7 +1689,7 @@ body[data-theme="light"],
 
 .city-pill span {
   color: var(--gold);
-  font-size: 12px;
+  font-size: 11px;
   flex-shrink: 0;
 }
 
@@ -1687,10 +1699,13 @@ body[data-theme="light"],
   color: var(--text);
   font-size: 13px;
   font-weight: 700;
+  line-height: 1;
   outline: none;
   cursor: pointer;
   min-width: 0;
   width: 100%;
+  height: 100%;
+  padding: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1701,14 +1716,20 @@ body[data-theme="light"],
 }
 
 .hero-icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 10px;
   background-color: var(--surface2);
   color: var(--gold);
+  flex-shrink: 0;
+}
+
+.hero-icon-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .hero-icon-btn:hover {
@@ -7613,4 +7634,14 @@ body[data-theme="light"],
   font-size: 12px;
   width: 100%;
   justify-content: center;
+}
+
+/* Prevent Android WebView tile-eviction flicker during fast vertical scrolling */
+.home-stack > *,
+.weather-pro-card,
+.streak-gift-card,
+.prayer-tile {
+  transform: translate3d(0, 0, 0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
