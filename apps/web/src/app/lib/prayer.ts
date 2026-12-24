@@ -79,6 +79,12 @@ export function getCityDateParts(date: Date, timeZone: string) {
   return { year: value("year"), month: value("month"), day: value("day") };
 }
 
+function snapToExactMinute(date: Date): Date {
+  // Snap prayer time cleanly to :00.000 seconds matching the displayed minute (nearest minute)
+  const ms = date.getTime();
+  return new Date(Math.floor((ms + 30_000) / 60_000) * 60_000);
+}
+
 export function getPrayerDay(date: Date, city: PrayerCity = DEFAULT_CITY): PrayerDay {
   const { year, month, day } = getCityDateParts(date, city.timeZone);
   const cacheKey = `${city.id}:${year}-${month}-${day}`;
@@ -87,15 +93,15 @@ export function getPrayerDay(date: Date, city: PrayerCity = DEFAULT_CITY): Praye
 
   const coordinates = new Coordinates(city.latitude, city.longitude);
   const parameters = getCalculationParameters(city.method);
-  const calendarDate = new Date(year, month - 1, day, 12);
+  const calendarDate = new Date(Date.UTC(year, month - 1, day, 12));
   const times = new PrayerTimes(coordinates, calendarDate, parameters);
   const result: PrayerDay = {
-    fajr: times.fajr,
-    sunrise: times.sunrise,
-    dhuhr: times.dhuhr,
-    asr: times.asr,
-    maghrib: times.maghrib,
-    isha: times.isha,
+    fajr: snapToExactMinute(times.fajr),
+    sunrise: snapToExactMinute(times.sunrise),
+    dhuhr: snapToExactMinute(times.dhuhr),
+    asr: snapToExactMinute(times.asr),
+    maghrib: snapToExactMinute(times.maghrib),
+    isha: snapToExactMinute(times.isha),
   };
 
   if (prayerDayCache.size > 96) {
@@ -114,7 +120,7 @@ export function getNextPrayer(
   const upcoming = keys.find((key) => prayers[key].getTime() > date.getTime());
   if (upcoming) return { key: upcoming, time: prayers[upcoming] };
   const { year, month, day } = getCityDateParts(date, city.timeZone);
-  const tomorrow = new Date(year, month - 1, day + 1, 12);
+  const tomorrow = new Date(Date.UTC(year, month - 1, day + 1, 12));
   const nextDay = getPrayerDay(tomorrow, city);
   return { key: "fajr", time: nextDay.fajr };
 }

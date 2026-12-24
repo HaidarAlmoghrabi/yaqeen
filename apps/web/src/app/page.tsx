@@ -1461,7 +1461,7 @@ export default function YaqeenHome() {
         });
       }
     };
-    const timer = window.setInterval(checkPrayerTime, 5_000);
+    const timer = window.setInterval(checkPrayerTime, 1_000);
     checkPrayerTime();
     return () => window.clearInterval(timer);
   }, [alerts, city, labels, locale, triggerPrayerAlert, triggerPrePrayerReminder]);
@@ -1485,9 +1485,9 @@ export default function YaqeenHome() {
         openTarget?: string;
       }[] = [];
 
+      const baseParts = getCityDateParts(new Date(nowMs), city.timeZone);
       for (let dayOffset = 0; dayOffset < 2; dayOffset++) {
-        const d = new Date();
-        d.setDate(d.getDate() + dayOffset);
+        const d = new Date(Date.UTC(baseParts.year, baseParts.month - 1, baseParts.day + dayOffset, 12));
         const day = getPrayerDay(d, city);
         ALERT_PRAYERS.forEach((prayer, idx) => {
           const mode = alerts.modes[prayer] ?? "none";
