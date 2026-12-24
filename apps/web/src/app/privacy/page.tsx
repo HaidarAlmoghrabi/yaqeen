@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useThemeMode } from "../lib/use-theme-mode";
 import { ThemeToggleButton } from "../theme-toggle";
+import { SOCIAL_LINKS } from "../components/social-icons";
 
 export default function PrivacyPage() {
   const { dark, toggleTheme } = useThemeMode();
@@ -69,7 +70,7 @@ export default function PrivacyPage() {
               للاستفسار أو طلب حذف بياناتك من السحوبات والنظام، يمكنك التواصل مباشرة مع الإدارة عبر واتساب:
             </p>
             <a
-              href="https://wa.me/963940665690"
+              href={SOCIAL_LINKS.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
               className="primary-button"

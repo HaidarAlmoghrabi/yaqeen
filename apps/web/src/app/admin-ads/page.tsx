@@ -15,66 +15,9 @@ import {
 import { WinnerDrawAndSchedulerPanel } from "./winner-draw-panel";
 import { SocialClicksPanel } from "./social-clicks-panel";
 import type { SocialClickRow } from "../api/social-clicks/route";
+import { PUSH_TEMPLATES } from "./push-templates";
 
 const PASS_STORAGE_KEY = "yaqeen:ads-admin-pass";
-
-const PUSH_TEMPLATES: {
-  id: string;
-  chip: string;
-  title: string;
-  body: string;
-  withChallenge?: boolean;
-}[] = [
-  {
-    id: "morning",
-    chip: "🌅 أذكار الصباح",
-    title: "أذكار الصباح",
-    body: "صباح الخير بذكر الله — خصّص دقيقتين لأذكار الصباح لتحفظك وتبارك يومك بإذن الله.",
-  },
-  {
-    id: "evening",
-    chip: "🌆 أذكار المساء",
-    title: "أذكار المساء",
-    body: "مساء الطمأنينة والسكينة — لا تنسَ أذكار المساء لتحصّن نفسك وأهلك.",
-  },
-  {
-    id: "kursi",
-    chip: "📖 آية الكرسي",
-    title: "تذكير بآية الكرسي",
-    body: "اقرأ آية الكرسي الآن للحفظ والبركة — أعظم آية في كتاب الله.",
-  },
-  {
-    id: "prayer",
-    chip: "🕌 تذكير بالصلاة",
-    title: "أقم صلاتك تنعم بحياتك",
-    body: "تذكير لطيف بموعد الصلاة القادمة — بادر إليها يبارك الله لك في وقتك ورزقك.",
-  },
-  {
-    id: "istighfar",
-    chip: "✨ تحدي الاستغفار",
-    title: "تحدي الاستغفار المباشر!",
-    body: "استغفر ربك 100 مرة الآن واربح +100 نقطة تدخل بها السحب على الهدايا!",
-    withChallenge: true,
-  },
-  {
-    id: "gift",
-    chip: "🎁 السحب والهدايا",
-    title: "اقترب موعد السحب!",
-    body: "تابع تطبيق يقين وتأكد من اكتمال بياناتك — السحب على الهدايا قريب جداً، بالتوفيق للجميع!",
-  },
-  {
-    id: "update",
-    chip: "📢 ميزة جديدة",
-    title: "تحديث جديد في يقين",
-    body: "أضفنا مزايا وتحسينات جديدة لراحتك داخل التطبيق — افتح يقين الآن وجرّبها!",
-  },
-  {
-    id: "calm",
-    chip: "🤍 رسالة طمأنينة",
-    title: "رسالة لك اليوم",
-    body: "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ — خذ لحظة وقل: سبحان الله وبحمده، سبحان الله العظيم.",
-  },
-];
 
 async function compressImageToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {

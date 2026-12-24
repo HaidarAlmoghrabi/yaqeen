@@ -37,6 +37,8 @@ import { AyatKursiModal } from "./ayat-kursi-modal";
 import { IslamicOccasionsModal } from "./islamic-occasions-modal";
 import { PrivacyModal } from "./privacy-modal";
 import { WeatherForecastCard } from "./weather-forecast-card";
+import { AppFooter } from "./components/app-footer";
+import { InstagramIcon, SOCIAL_LINKS, TelegramIcon, WhatsAppIcon } from "./components/social-icons";
 import { ProfileModal, type UserProfile } from "./profile-modal";
 import {
   IstighfarChallengeCard,
@@ -2726,44 +2728,36 @@ export default function YaqeenHome() {
               )}
               <div className="settings-support-grid">
                 <a
-                  href="https://www.instagram.com/yaqeen.apk?evlk=dmFuOGU1MjdrZzhx"
+                  href={SOCIAL_LINKS.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="settings-support-btn instagram"
                   aria-label="Instagram"
                   onClick={() => trackSocialClick("instagram", "settings")}
                 >
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="3" y="3" width="18" height="18" rx="5" />
-                    <circle cx="12" cy="12" r="4" />
-                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-                  </svg>
+                  <InstagramIcon size={16} />
                   <span>{isArabic ? "انستغرام" : "Instagram"}</span>
                 </a>
                 <a
-                  href="https://wa.me/963940665690"
+                  href={SOCIAL_LINKS.whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="settings-support-btn whatsapp"
                   aria-label="WhatsApp"
                   onClick={() => trackSocialClick("whatsapp", "settings")}
                 >
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                    <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.97L0 24l6.24-1.64a11.94 11.94 0 0 0 5.82 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.24-6.2-3.51-8.4Zm-8.46 18.34h-.01a9.92 9.92 0 0 1-5.05-1.38l-.36-.22-3.7.97.99-3.6-.24-.37a9.9 9.9 0 0 1-1.52-5.26c0-5.47 4.45-9.92 9.93-9.92 2.65 0 5.14 1.03 7.01 2.9a9.86 9.86 0 0 1 2.9 7.02c0 5.47-4.45 9.86-9.95 9.86Zm5.44-7.43c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z" />
-                  </svg>
+                  <WhatsAppIcon size={16} />
                   <span>{isArabic ? "واتساب" : "WhatsApp"}</span>
                 </a>
                 <a
-                  href="https://t.me/+963940665690"
+                  href={SOCIAL_LINKS.telegram}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="settings-support-btn telegram"
                   aria-label="Telegram"
                   onClick={() => trackSocialClick("telegram", "settings")}
                 >
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                    <path d="M21.94 4.6a1.1 1.1 0 0 0-1.17-.2L2.6 11.42a1 1 0 0 0 .06 1.89l4.55 1.48 1.75 5.36a.9.9 0 0 0 1.48.38l2.58-2.46 4.74 3.49a1.1 1.1 0 0 0 1.73-.64l2.7-15.17a1.1 1.1 0 0 0-.25-1.15ZM9.23 14.3l8.67-5.43-6.93 6.72-.3 3.02-1.44-4.31Z" />
-                  </svg>
+                  <TelegramIcon size={16} />
                   <span>{isArabic ? "تليجرام" : "Telegram"}</span>
                 </a>
               </div>
@@ -2977,119 +2971,26 @@ export default function YaqeenHome() {
         onSave={handleSaveProfile}
       />
 
-      <footer className="public-footer">
-        <div className="footer-top-row">
-          <div className="footer-brand-row">
-            <Image src="/yaqeen-emblem-512.png" width={36} height={36} alt={t.title} className="app-icon-rounded" />
-            <div>
-              <strong>{t.title}</strong>
-              <small>{t.footerNote}</small>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="secondary-button footer-share-btn"
-            onClick={() => {
-              const url = `${window.location.origin}/download?v=5`;
-              const shareText = isArabic
-                ? `تطبيق «يقين» — القرآن الكريم المزخرف، بوصلة القبلة، مواقيت الصلاة، والأذكار. جربه وشارك الأجر:\n${url}`
-                : `Try Yaqeen — Noble Quran, Qibla Compass, Prayer Times & Adhkar:\n${url}`;
-              if (window.YaqeenNative?.shareText) {
-                window.YaqeenNative.shareText(t.title, shareText);
-              } else if (navigator.share) {
-                void navigator.share({ title: t.title, text: shareText, url }).catch(() => {});
-              } else {
-                void navigator.clipboard.writeText(shareText).then(() => setMessage(t.copied)).catch(() => {});
-              }
-            }}
-          >
-            {isArabic ? "شارك الأجر وانشر التطبيق" : "Share Yaqeen App"}
-          </button>
-        </div>
-
-        <div className="footer-trust-badges" aria-label={isArabic ? "شعارات الأمان والتوثيق" : "Security and verification badges"}>
-          <span className="trust-badge trust-badge-safe">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 2.5 4.5 5.8v5.7c0 5 3.3 8.8 7.5 10.2 4.2-1.4 7.5-5.2 7.5-10.2V5.8L12 2.5Z" />
-              <path d="m9 12.2 2.1 2.1 4.2-4.3" />
-            </svg>
-            <span>{isArabic ? "آمن 100%" : "100% Safe"}</span>
-          </span>
-          <span className="trust-badge trust-badge-verified">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="8.5" />
-              <path d="m8.8 12.1 2.2 2.2 4.3-4.4" />
-            </svg>
-            <span>{isArabic ? "موثّق ومعتمد" : "Verified & Trusted"}</span>
-          </span>
-          <span className="trust-badge trust-badge-ssl">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="5" y="11" width="14" height="9" rx="2.2" />
-              <path d="M8.2 11V8a3.8 3.8 0 0 1 7.6 0v3" />
-            </svg>
-            <span>{isArabic ? "مشفّر SSL" : "SSL Secure"}</span>
-          </span>
-        </div>
-
-        <div className="footer-social-row" aria-label={isArabic ? "روابط التواصل الاجتماعي" : "Social links"}>
-          <a
-            href="https://www.instagram.com/yaqeen.apk?evlk=dmFuOGU1MjdrZzhx"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="social-icon-btn instagram"
-            aria-label="Instagram"
-            onClick={() => trackSocialClick("instagram", "footer")}
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="5" />
-              <circle cx="12" cy="12" r="4" />
-              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-            </svg>
-          </a>
-          <a
-            href="https://wa.me/963940665690"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="social-icon-btn whatsapp"
-            aria-label="WhatsApp"
-            onClick={() => trackSocialClick("whatsapp", "footer")}
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-              <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.97L0 24l6.24-1.64a11.94 11.94 0 0 0 5.82 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.24-6.2-3.51-8.4Zm-8.46 18.34h-.01a9.92 9.92 0 0 1-5.05-1.38l-.36-.22-3.7.97.99-3.6-.24-.37a9.9 9.9 0 0 1-1.52-5.26c0-5.47 4.45-9.92 9.93-9.92 2.65 0 5.14 1.03 7.01 2.9a9.86 9.86 0 0 1 2.9 7.02c0 5.47-4.45 9.86-9.95 9.86Zm5.44-7.43c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z" />
-            </svg>
-          </a>
-          <a
-            href="https://t.me/+963940665690"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="social-icon-btn telegram"
-            aria-label="Telegram"
-            onClick={() => trackSocialClick("telegram", "footer")}
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-              <path d="M21.94 4.6a1.1 1.1 0 0 0-1.17-.2L2.6 11.42a1 1 0 0 0 .06 1.89l4.55 1.48 1.75 5.36a.9.9 0 0 0 1.48.38l2.58-2.46 4.74 3.49a1.1 1.1 0 0 0 1.73-.64l2.7-15.17a1.1 1.1 0 0 0-.25-1.15ZM9.23 14.3l8.67-5.43-6.93 6.72-.3 3.02-1.44-4.31Z" />
-            </svg>
-          </a>
-        </div>
-
-        <div className="footer-links-row">
-          <button
-            type="button"
-            style={{ background: "none", border: 0, padding: 0, color: "var(--gold)", font: "inherit", fontWeight: 700, cursor: "pointer" }}
-            onClick={() => setPrivacyOpen(true)}
-          >
-            {isArabic ? "سياسة الخصوصية وشروط الاستخدام" : "Privacy Policy & Terms"}
-          </button>
-        </div>
-
-        <div className="footer-copyright">
-          <span>
-            {isArabic
-              ? `© ${new Date().getFullYear()} تطبيق يقين — جميع الحقوق محفوظة`
-              : `© ${new Date().getFullYear()} Yaqeen App — All Rights Reserved`}
-          </span>
-        </div>
-      </footer>
+      <AppFooter
+        title={t.title}
+        footerNote={t.footerNote}
+        isArabic={isArabic}
+        onOpenPrivacy={() => setPrivacyOpen(true)}
+        onTrackSocial={trackSocialClick}
+        onShareApp={() => {
+          const url = `${window.location.origin}/download?v=5`;
+          const shareText = isArabic
+            ? `تطبيق «يقين» — القرآن الكريم المزخرف، بوصلة القبلة، مواقيت الصلاة، والأذكار. جربه وشارك الأجر:\n${url}`
+            : `Try Yaqeen — Noble Quran, Qibla Compass, Prayer Times & Adhkar:\n${url}`;
+          if (window.YaqeenNative?.shareText) {
+            window.YaqeenNative.shareText(t.title, shareText);
+          } else if (navigator.share) {
+            void navigator.share({ title: t.title, text: shareText, url }).catch(() => {});
+          } else {
+            void navigator.clipboard.writeText(shareText).then(() => setMessage(t.copied)).catch(() => {});
+          }
+        }}
+      />
     </main>
   );
 }
