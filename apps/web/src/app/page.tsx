@@ -2141,13 +2141,6 @@ export default function YaqeenHome() {
 
         {section === "home" && (
           <div className="section-enter home-stack">
-            <WeatherForecastCard
-              cityId={city.id}
-              cityName={isArabic ? city.nameAr : city.nameEn}
-              lat={city.latitude}
-              lon={city.longitude}
-              isArabic={isArabic}
-            />
             {userProfile && activeChallenge && !challengeClaimed && (
               <IstighfarChallengeCard
                 challenge={activeChallenge}
@@ -2324,6 +2317,13 @@ export default function YaqeenHome() {
                   );
                 })}
               </div>
+
+              <WeatherForecastCard
+                cityId={city.id}
+                lat={city.latitude}
+                lon={city.longitude}
+                isArabic={isArabic}
+              />
             </section>
 
             {/* Compact Adhkar & Tasbih Strip */}

@@ -6811,6 +6811,7 @@ body[data-theme="light"],
     bottom: calc(56px + env(safe-area-inset-bottom));
     height: 206px;
     overflow: hidden;
+    isolation: isolate;
     z-index: 29;
     pointer-events: none;
   }
@@ -6819,6 +6820,7 @@ body[data-theme="light"],
     position: relative;
     width: min(370px, 100vw);
     height: 206px;
+    isolation: isolate;
     pointer-events: none;
   }
 
@@ -6828,6 +6830,9 @@ body[data-theme="light"],
     position: absolute;
     inset: 0;
     pointer-events: none;
+    transform: translateZ(0);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
   }
   .fan-blades-layer {
     z-index: 1;
@@ -6856,10 +6861,13 @@ body[data-theme="light"],
     transform-origin: 50% 100%;
     pointer-events: none;
     opacity: 0;
-    transform: rotate(-108deg) scale(0.86);
+    transform: rotate(-108deg) scale(0.86) translateZ(0);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
     transition:
-      transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.28s ease;
+      transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease;
   }
 
   /* Alternate blade shading for crystal-clear deck-of-cards depth */
@@ -6938,10 +6946,13 @@ body[data-theme="light"],
     transform-origin: 0 100%;
     pointer-events: none;
     opacity: 0;
-    transform: rotate(-108deg) scale(0.82);
+    transform: rotate(-108deg) scale(0.82) translateZ(0);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
     transition:
-      transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.24s ease;
+      transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
   }
   .fan-item-arm-1,
   .fan-item-arm-4 {
@@ -7271,110 +7282,64 @@ body[data-theme="light"],
   border-color: #fbf8f0 !important;
 }
 
-/* Professional 3-Day Weather Forecast Card on Home */
-.weather-card {
-  display: grid;
-  gap: 10px;
-  padding: 12px 13px;
-  border-radius: 20px;
-  border: 1px solid var(--border-strong);
-  background-color: var(--surface-card);
-  box-shadow: var(--shadow-sm);
-  min-width: 0;
-  max-width: 100%;
-}
-
-.weather-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.weather-card-head strong {
-  color: var(--heading);
-  font-size: 13.5px;
-  font-weight: 800;
-  display: block;
-}
-
-.weather-card-head small {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.weather-now-pill {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--gold-bg);
-  border: 1px solid var(--gold-soft);
-  color: var(--gold);
-  font-size: 13px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.weather-days-grid {
+/* Ultra-slim 3-Day Weather Strip inside Roznama Prayer Card */
+.roznama-weather-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(226, 194, 117, 0.22);
 }
 
-.weather-day-tile {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  padding: 9px 6px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  background: var(--surface-muted);
-  text-align: center;
+.roznama-weather-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 4px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(226, 194, 117, 0.14);
   min-width: 0;
+  white-space: nowrap;
 }
 
-.weather-day-tile.is-today {
-  border-color: var(--gold-soft);
-  background: linear-gradient(180deg, var(--gold-bg), var(--surface-muted));
+.roznama-weather-item.is-today {
+  background: var(--gold-bg);
+  border-color: rgba(226, 194, 117, 0.38);
 }
 
-.weather-day-label {
-  font-size: 11.5px;
-  font-weight: 800;
+.shell.light .roznama-weather-item {
+  background: rgba(18, 52, 43, 0.04);
+  border-color: rgba(182, 138, 46, 0.22);
+}
+
+.rw-label {
+  font-size: 11px;
+  font-weight: 700;
   color: var(--heading);
-  white-space: nowrap;
 }
 
-.weather-day-icon {
-  font-size: 22px;
-  line-height: 1.15;
+.rw-icon {
+  font-size: 14px;
+  line-height: 1;
 }
 
-.weather-day-cond {
-  font-size: 10.5px;
-  color: var(--muted);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.weather-day-temps {
+.rw-temps {
   display: inline-flex;
   align-items: baseline;
-  gap: 5px;
-  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
 }
 
-.weather-day-temps b {
-  font-size: 13.5px;
+.rw-temps b {
+  font-size: 11.5px;
   font-weight: 800;
   color: var(--gold);
 }
 
-.weather-day-temps small {
-  font-size: 11px;
-  font-weight: 700;
+.rw-temps small {
+  font-size: 10px;
+  font-weight: 600;
   color: var(--muted);
 }

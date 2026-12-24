@@ -18,18 +18,18 @@ type CachedWeather = {
 };
 
 function describeWmoCode(code: number, isArabic: boolean): { icon: string; condition: string } {
-  if (code === 0) return { icon: "☀️", condition: isArabic ? "صافٍ ومشمس" : "Clear" };
-  if (code === 1 || code === 2) return { icon: "⛅", condition: isArabic ? "غائم جزئياً" : "Partly cloudy" };
+  if (code === 0) return { icon: "☀️", condition: isArabic ? "صافٍ" : "Clear" };
+  if (code === 1 || code === 2) return { icon: "⛅", condition: isArabic ? "غائم جزئياً" : "Partly" };
   if (code === 3) return { icon: "☁️", condition: isArabic ? "غائم" : "Cloudy" };
   if (code === 45 || code === 48) return { icon: "🌫️", condition: isArabic ? "ضباب" : "Fog" };
-  if (code >= 51 && code <= 57) return { icon: "🌦️", condition: isArabic ? "رذاذ خفيف" : "Drizzle" };
+  if (code >= 51 && code <= 57) return { icon: "🌦️", condition: isArabic ? "رذاذ" : "Drizzle" };
   if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) {
-    return { icon: "🌧️", condition: isArabic ? "أمطار" : "Rain" };
+    return { icon: "🌧️", condition: isArabic ? "مطر" : "Rain" };
   }
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
-    return { icon: "❄️", condition: isArabic ? "ثلوج" : "Snow" };
+    return { icon: "❄️", condition: isArabic ? "ثلج" : "Snow" };
   }
-  if (code >= 95) return { icon: "⛈️", condition: isArabic ? "عاصفة رعدية" : "Storm" };
+  if (code >= 95) return { icon: "⛈️", condition: isArabic ? "رعد" : "Storm" };
   return { icon: "🌤️", condition: isArabic ? "معتدل" : "Fair" };
 }
 
@@ -38,7 +38,7 @@ function formatDayLabel(dateStr: string, index: number, isArabic: boolean): stri
   if (index === 1) return isArabic ? "غداً" : "Tomorrow";
   try {
     const d = new Date(`${dateStr}T12:00:00`);
-    return new Intl.DateTimeFormat(isArabic ? "ar-SY" : "en-US", { weekday: "long" }).format(d);
+    return new Intl.DateTimeFormat(isArabic ? "ar-SY" : "en-US", { weekday: "short" }).format(d);
   } catch {
     return isArabic ? "بعد غد" : "Day 3";
   }
@@ -46,13 +46,12 @@ function formatDayLabel(dateStr: string, index: number, isArabic: boolean): stri
 
 export const WeatherForecastCard = memo(function WeatherForecastCard({
   cityId,
-  cityName,
   lat,
   lon,
   isArabic,
 }: {
   cityId: string;
-  cityName: string;
+  cityName?: string;
   lat: number;
   lon: number;
   isArabic: boolean;
@@ -131,32 +130,17 @@ export const WeatherForecastCard = memo(function WeatherForecastCard({
   if (!data) return null;
 
   return (
-    <section className="weather-card" aria-label={isArabic ? "حالة الطقس لثلاثة أيام" : "3-day weather forecast"}>
-      <div className="weather-card-head">
-        <div>
-          <strong>{isArabic ? "🌤️ حالة الطقس" : "🌤️ Weather"}</strong>
-          <small>{cityName}</small>
-        </div>
-        {data.currentTemp !== null && (
-          <span className="weather-now-pill" dir="ltr">
-            {data.currentTemp}°C
+    <div className="roznama-weather-strip" aria-label={isArabic ? "حالة الطقس لثلاثة أيام" : "3-day weather forecast"}>
+      {data.days.map((day, idx) => (
+        <div key={day.date} className={`roznama-weather-item ${idx === 0 ? "is-today" : ""}`}>
+          <span className="rw-label">{day.label}</span>
+          <span className="rw-icon" aria-hidden="true">{day.icon}</span>
+          <span className="rw-temps" dir="ltr">
+            <b>{day.max}°</b>
+            <small>/{day.min}°</small>
           </span>
-        )}
-      </div>
-
-      <div className="weather-days-grid">
-        {data.days.map((day, idx) => (
-          <div key={day.date} className={`weather-day-tile ${idx === 0 ? "is-today" : ""}`}>
-            <span className="weather-day-label">{day.label}</span>
-            <span className="weather-day-icon" aria-hidden="true">{day.icon}</span>
-            <span className="weather-day-cond">{day.condition}</span>
-            <div className="weather-day-temps" dir="ltr">
-              <b>{day.max}°</b>
-              <small>{day.min}°</small>
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
+        </div>
+      ))}
+    </div>
   );
 });
