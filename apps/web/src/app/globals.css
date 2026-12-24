@@ -5441,6 +5441,21 @@ body[data-theme="light"],
   animation: pulseGold 1.8s ease-in-out infinite;
 }
 
+.boot-minimal-ring {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(226, 194, 117, 0.22);
+  border-top-color: #e2c275;
+  animation: bootSpin 0.8s linear infinite;
+}
+
+@keyframes bootSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .section-enter {
   animation: sectionEnter 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }

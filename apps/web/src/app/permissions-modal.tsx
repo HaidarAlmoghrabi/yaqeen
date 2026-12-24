@@ -16,6 +16,9 @@ export function PermissionsModal({ open, isArabic, onActivateAll, onDismiss }: P
 
   if (!open) return null;
 
+  const isIos =
+    typeof navigator !== "undefined" && /iPad|iPhone|iPod/i.test(navigator.userAgent);
+
   const L = isArabic
     ? {
         title: "تفعيل الموقع مطلوب",
@@ -27,6 +30,7 @@ export function PermissionsModal({ open, isArabic, onActivateAll, onDismiss }: P
         allowBtn: "📍 تفعيل الموقع والدخول للتطبيق",
         allowing: "جارٍ تحديد موقعك…",
         deniedHint: "لم يتم تفعيل الموقع بعد — يرجى السماح بإذن الموقع (GPS) من إعدادات الجهاز ثم الضغط مجدداً لتظهر البوصلة ويظهر التاريخ واليوم بشكل صحيح.",
+        iosHint: "على الآيفون: الإعدادات ← الخصوصية والأمان ← خدمات الموقع ← مواقع Safari ← أثناء استخدام التطبيق.",
       }
     : {
         title: "Location Required",
@@ -38,6 +42,7 @@ export function PermissionsModal({ open, isArabic, onActivateAll, onDismiss }: P
         allowBtn: "📍 Enable Location & Continue",
         allowing: "Getting location…",
         deniedHint: "Location is not enabled yet — please allow GPS in device settings and tap again.",
+        iosHint: "On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using the App.",
       };
 
   async function handleEnable() {
@@ -91,9 +96,24 @@ export function PermissionsModal({ open, isArabic, onActivateAll, onDismiss }: P
         </div>
 
         {gpsError && (
-          <p className="error-message" role="alert" style={{ margin: 0, textAlign: "center", fontSize: 12.5 }}>
-            {gpsError}
-          </p>
+          <div style={{ display: "grid", gap: 6 }}>
+            <p className="error-message" role="alert" style={{ margin: 0, textAlign: "center", fontSize: 12.5 }}>
+              {gpsError}
+            </p>
+            {isIos && (
+              <small
+                style={{
+                  textAlign: "center",
+                  color: "var(--gold)",
+                  fontSize: 11.5,
+                  lineHeight: 1.5,
+                  fontWeight: 700,
+                }}
+              >
+                {L.iosHint}
+              </small>
+            )}
+          </div>
         )}
 
         <div className="permissions-actions">

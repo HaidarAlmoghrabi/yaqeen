@@ -1892,10 +1892,8 @@ export default function YaqeenHome() {
 
   if (!hasHydrated) {
     return (
-      <main className="shell auth-shell splash-shell">
-        <div className="splash-loader">
-          <Image src="/yaqeen-emblem-512.png" width={104} height={104} alt="يقين" className="app-icon-rounded" priority />
-        </div>
+      <main className="shell auth-shell splash-shell" aria-busy="true">
+        <div className="boot-minimal-ring" aria-label="يقين" />
       </main>
     );
   }
