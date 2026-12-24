@@ -1,7 +1,15 @@
 "use client";
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchSurah, QURAN_AJZA, QURAN_SURAHS, type QuranAyah, type QuranSurah } from "./lib/quran";
+import {
+  downloadFullQuranOffline,
+  fetchSurah,
+  isFullQuranCachedOffline,
+  QURAN_AJZA,
+  QURAN_SURAHS,
+  type QuranAyah,
+  type QuranSurah,
+} from "./lib/quran";
 import { formatAudioDuration, QURAN_RECITERS, quranAudioUrl, resolveReciterForSurah } from "./lib/quran-audio";
 import { CardRosetteOrnament } from "./prayer-art";
 
@@ -97,6 +105,8 @@ export const QuranSection = memo(function QuranSection({ isArabic, bookmark, ini
   const [loadError, setLoadError] = useState("");
   const [fontSize, setFontSize] = useState(19);
   const [paperTheme, setPaperTheme] = useState<MushafPaperTheme>("emerald");
+  const [fullQuranSaved, setFullQuranSaved] = useState<boolean>(false);
+  const [savingFullQuran, setSavingFullQuran] = useState<boolean>(false);
   const [focusMode, setFocusMode] = useState(false);
   const [selectedAyah, setSelectedAyah] = useState<number | null>(null);
   const [actionDone, setActionDone] = useState("");
@@ -136,7 +146,38 @@ export const QuranSection = memo(function QuranSection({ isArabic, bookmark, ini
     } catch {
       // Ignore storage errors.
     }
+    let cancelled = false;
+    void isFullQuranCachedOffline().then((cached) => {
+      if (cancelled) return;
+      setFullQuranSaved(cached);
+      if (!cached && navigator.onLine) {
+        setSavingFullQuran(true);
+        void downloadFullQuranOffline()
+          .then((ok) => {
+            if (!cancelled && ok) setFullQuranSaved(true);
+          })
+          .finally(() => {
+            if (!cancelled) setSavingFullQuran(false);
+          });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  async function handleSaveFullQuran() {
+    if (savingFullQuran || fullQuranSaved) return;
+    setSavingFullQuran(true);
+    const ok = await downloadFullQuranOffline();
+    setSavingFullQuran(false);
+    if (ok) {
+      setFullQuranSaved(true);
+      onNotify(isArabic ? "تم حفظ القرآن كاملاً (114 سورة) بدون إنترنت ✓" : "Full Quran (114 surahs) saved offline ✓");
+    } else {
+      onNotify(isArabic ? "تعذر حفظ المصحف الآن — تحقق من الإنترنت" : "Unable to save Quran right now");
+    }
+  }
 
   function updatePaperTheme(next: MushafPaperTheme) {
     setPaperTheme(next);
@@ -503,6 +544,34 @@ export const QuranSection = memo(function QuranSection({ isArabic, bookmark, ini
               <span className="banner-arrow" aria-hidden="true">{isArabic ? "‹" : "›"}</span>
             </button>
           )}
+
+          {/* Offline Full Quran Status Bar */}
+          <button
+            type="button"
+            onClick={() => void handleSaveFullQuran()}
+            disabled={savingFullQuran || fullQuranSaved}
+            style={{
+              width: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              padding: "8px 12px",
+              borderRadius: 12,
+              border: `1px solid ${fullQuranSaved ? "rgba(60, 216, 156, 0.45)" : "var(--gold-soft)"}`,
+              background: fullQuranSaved ? "rgba(60, 216, 156, 0.12)" : "var(--gold-bg)",
+              color: fullQuranSaved ? "#3cd89c" : "var(--gold)",
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: fullQuranSaved ? "default" : "pointer",
+            }}
+          >
+            {savingFullQuran
+              ? isArabic ? "⏳ جارٍ حفظ القرآن كاملاً بدون نت…" : "⏳ Saving full Quran offline…"
+              : fullQuranSaved
+                ? isArabic ? "✓ القرآن الكريم كاملاً محفوظ بدون إنترنت (114 سورة)" : "✓ Full Quran saved offline (114 surahs)"
+                : isArabic ? "📥 اضغط لحفظ القرآن كاملاً بدون إنترنت" : "📥 Tap to save full Quran offline"}
+          </button>
 
           {/* 1-Tap Daily Quran Gems (Ayat al-Kursi, Al-Kahf, Al-Mulk, Ya-Sin...) */}
           <div className="quran-gems-strip" aria-label={isArabic ? "سور وآيات مختارة" : "Quick Quran Gems"}>

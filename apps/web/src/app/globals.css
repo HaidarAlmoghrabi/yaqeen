@@ -3043,15 +3043,18 @@ body[data-theme="light"],
   text-align: center;
   color: var(--gold);
   font-family: var(--font-quran), "Amiri", serif;
+  font-weight: 700;
   font-size: 1.55em;
 }
 
 .mushaf {
   text-align: center;
   text-align-last: center;
-  line-height: 2.35;
+  line-height: 2.3;
   font-family: var(--font-quran), "Amiri", serif;
-  word-spacing: 0.08em;
+  font-weight: 700;
+  word-spacing: 0.06em;
+  -webkit-font-smoothing: antialiased;
 }
 
 .mushaf-ayah {
@@ -5916,6 +5919,7 @@ body[data-theme="light"],
 .kursi-ayah-text {
   margin: 0;
   font-family: var(--font-quran), "Amiri", serif;
+  font-weight: 700;
   line-height: 1.92;
   color: var(--heading);
   text-align: center;
@@ -7250,4 +7254,112 @@ body[data-theme="light"],
 }
 .shell.light .dock-tasbih-fab {
   border-color: #fbf8f0 !important;
+}
+
+/* Professional 3-Day Weather Forecast Card on Home */
+.weather-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px 13px;
+  border-radius: 20px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.weather-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.weather-card-head strong {
+  color: var(--heading);
+  font-size: 13.5px;
+  font-weight: 800;
+  display: block;
+}
+
+.weather-card-head small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.weather-now-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--gold-bg);
+  border: 1px solid var(--gold-soft);
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.weather-days-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.weather-day-tile {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 9px 6px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  text-align: center;
+  min-width: 0;
+}
+
+.weather-day-tile.is-today {
+  border-color: var(--gold-soft);
+  background: linear-gradient(180deg, var(--gold-bg), var(--surface-muted));
+}
+
+.weather-day-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--heading);
+  white-space: nowrap;
+}
+
+.weather-day-icon {
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.weather-day-cond {
+  font-size: 10.5px;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.weather-day-temps {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 1px;
+}
+
+.weather-day-temps b {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.weather-day-temps small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
 }

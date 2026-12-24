@@ -36,6 +36,7 @@ import { renderPrayerTimesCardDataUrl } from "./lib/share-card";
 import { AyatKursiModal } from "./ayat-kursi-modal";
 import { IslamicOccasionsModal } from "./islamic-occasions-modal";
 import { PrivacyModal } from "./privacy-modal";
+import { WeatherForecastCard } from "./weather-forecast-card";
 import { ProfileModal, type UserProfile } from "./profile-modal";
 import {
   IstighfarChallengeCard,
@@ -2142,6 +2143,13 @@ export default function YaqeenHome() {
 
         {section === "home" && (
           <div className="section-enter home-stack">
+            <WeatherForecastCard
+              cityId={city.id}
+              cityName={isArabic ? city.nameAr : city.nameEn}
+              lat={city.latitude}
+              lon={city.longitude}
+              isArabic={isArabic}
+            />
             {userProfile && activeChallenge && !challengeClaimed && (
               <IstighfarChallengeCard
                 challenge={activeChallenge}

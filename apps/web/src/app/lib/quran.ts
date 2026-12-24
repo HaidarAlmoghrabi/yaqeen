@@ -71,12 +71,76 @@ export const QURAN_AJZA: JuzMetadata[] = [
   startPage: startPage as number,
 }));
 
+const FULL_QURAN_CACHE = "yaqeen-quran-text-v1";
+const FULL_QURAN_KEY = "https://yaqeen.local/offline/full-quran-uthmani.json";
+
+export async function isFullQuranCachedOffline(): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
+  try {
+    const cache = await caches.open(FULL_QURAN_CACHE);
+    const hit = await cache.match(FULL_QURAN_KEY);
+    return Boolean(hit);
+  } catch {
+    return false;
+  }
+}
+
+export async function downloadFullQuranOffline(): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
+  try {
+    const response = await fetch("https://api.alquran.cloud/v1/quran/quran-uthmani");
+    if (!response.ok) return false;
+    const payload = (await response.json()) as {
+      data?: { surahs?: { number: number; name: string; englishName: string; ayahs: QuranAyah[] }[] };
+    };
+    const surahs = payload.data?.surahs;
+    if (!Array.isArray(surahs) || surahs.length < 114) return false;
+
+    const map: Record<number, QuranSurah> = {};
+    for (const s of surahs) {
+      map[s.number] = {
+        number: s.number,
+        name: s.name,
+        englishName: s.englishName,
+        ayahs: s.ayahs,
+      };
+    }
+
+    const cache = await caches.open(FULL_QURAN_CACHE);
+    await cache.put(
+      FULL_QURAN_KEY,
+      new Response(JSON.stringify(map), {
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function readSurahFromFullCache(number: number): Promise<QuranSurah | null> {
+  if (typeof caches === "undefined") return null;
+  try {
+    const cache = await caches.open(FULL_QURAN_CACHE);
+    const hit = await cache.match(FULL_QURAN_KEY);
+    if (!hit) return null;
+    const map = (await hit.json()) as Record<number, QuranSurah>;
+    return map[number] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchSurah(number: number): Promise<QuranSurah> {
   const cacheKey = `yaqeen:quran:surah:${number}`;
   const cached = localStorage.getItem(cacheKey);
   if (cached) {
     try { return JSON.parse(cached) as QuranSurah; } catch { localStorage.removeItem(cacheKey); }
   }
+  const fromFull = await readSurahFromFullCache(number);
+  if (fromFull) return fromFull;
+
   const response = await fetch(`https://api.alquran.cloud/v1/surah/${number}/quran-uthmani`);
   if (!response.ok) throw new Error("تعذر تحميل السورة");
   const payload = await response.json() as {
@@ -88,6 +152,10 @@ export async function fetchSurah(number: number): Promise<QuranSurah> {
     englishName: payload.data.englishName,
     ayahs: payload.data.ayahs,
   };
-  localStorage.setItem(cacheKey, JSON.stringify(surah));
+  try {
+    localStorage.setItem(cacheKey, JSON.stringify(surah));
+  } catch {
+    // Ignore localStorage quota error when full cache is already used
+  }
   return surah;
 }
