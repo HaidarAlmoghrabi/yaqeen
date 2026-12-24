@@ -791,7 +791,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        @JavascriptInterface
         fun getAppVersionCode(): Int {
             return try {
                 val pInfo = packageManager.getPackageInfo(packageName, 0)
