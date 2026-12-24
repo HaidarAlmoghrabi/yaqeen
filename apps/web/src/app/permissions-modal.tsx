@@ -51,13 +51,17 @@ export function PermissionsModal({ open, isArabic, onActivateAll, onDismiss }: P
     setGpsError("");
     try {
       const res = await onActivateAll();
-      if (res.locationOk) {
+      if (res.locationOk || isIos) {
         onDismiss();
       } else {
         setGpsError(L.deniedHint);
       }
     } catch {
-      setGpsError(L.deniedHint);
+      if (isIos) {
+        onDismiss();
+      } else {
+        setGpsError(L.deniedHint);
+      }
     } finally {
       setBusy(false);
     }
@@ -120,6 +124,11 @@ export function PermissionsModal({ open, isArabic, onActivateAll, onDismiss }: P
           <button type="button" className="primary-button" disabled={busy} onClick={() => void handleEnable()}>
             {busy ? L.allowing : L.allowBtn}
           </button>
+          {isIos && (
+            <button type="button" className="secondary-button" onClick={onDismiss}>
+              {isArabic ? "متابعة الدخول" : "Continue"}
+            </button>
+          )}
         </div>
       </section>
     </div>
