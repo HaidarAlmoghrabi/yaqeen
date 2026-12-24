@@ -15,7 +15,7 @@
   "dir": "rtl",
   "icons": [
     {
-      "src": "/yaqeen-emblem-192.png",
+      "src": "/yaqeen-circle-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
@@ -27,7 +27,7 @@
       "purpose": "maskable"
     },
     {
-      "src": "/yaqeen-emblem-512.png",
+      "src": "/yaqeen-circle-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

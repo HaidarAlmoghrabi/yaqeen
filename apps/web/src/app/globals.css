@@ -212,7 +212,7 @@ a {
 }
 
 .app-icon-rounded {
-  border-radius: 22%;
+  border-radius: 50%;
   box-shadow: 0 5px 16px rgba(4, 24, 19, 0.3), 0 0 0 1px var(--border-strong);
   object-fit: cover;
 }

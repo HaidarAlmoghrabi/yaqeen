@@ -1,7 +1,9 @@
-const CACHE_NAME = "yaqeen-shell-v73";
+const CACHE_NAME = "yaqeen-shell-v74";
 const SHELL_URLS = [
   "/",
   "/manifest.json",
+  "/yaqeen-circle-512.png",
+  "/yaqeen-circle-192.png",
   "/yaqeen-emblem-512.png",
   "/yaqeen-emblem-192.png",
   "/yaqeen-apple-180.png",

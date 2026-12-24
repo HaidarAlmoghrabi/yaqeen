@@ -21,12 +21,12 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://yaqeen-44xu.onrender.com"),
   title: "يقين | القرآن الكريم والقبلة ومواقيت الصلاة",
   description: "تطبيق يقين — القرآن الكريم المزخرف، اتجاه القبلة، مواقيت الصلاة، والأذكار",
-  manifest: "/manifest.json?v=5",
+  manifest: "/manifest.json?v=6",
   appleWebApp: { capable: true, title: "يقين", statusBarStyle: "black-translucent" },
   icons: {
     icon: [
-      { url: "/yaqeen-emblem-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/yaqeen-emblem-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/yaqeen-circle-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/yaqeen-circle-512.png", sizes: "512x512", type: "image/png" },
     ],
     apple: [{ url: "/yaqeen-apple-180.png", sizes: "180x180", type: "image/png" }],
   },
