@@ -37,6 +37,7 @@ import { AyatKursiModal } from "./ayat-kursi-modal";
 import { IslamicOccasionsModal } from "./islamic-occasions-modal";
 import { PrivacyModal } from "./privacy-modal";
 import { WeatherForecastCard } from "./weather-forecast-card";
+import { DailyStreakGiftCard } from "./daily-streak-gift-card";
 import { AppFooter } from "./components/app-footer";
 import { InstagramIcon, SOCIAL_LINKS, TelegramIcon, WhatsAppIcon } from "./components/social-icons";
 import { ProfileModal, type UserProfile } from "./profile-modal";
@@ -2369,6 +2370,12 @@ export default function YaqeenHome() {
               lat={city.latitude}
               lon={city.longitude}
               isArabic={isArabic}
+            />
+
+            <DailyStreakGiftCard
+              isArabic={isArabic}
+              onNotify={setMessage}
+              onCreateShareCard={handleCreateShareCard}
             />
 
             {/* Announcements Section (إعلانات يقين) */}

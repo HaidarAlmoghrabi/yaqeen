@@ -7429,3 +7429,188 @@ body[data-theme="light"],
   font-weight: 700;
   color: var(--muted);
 }
+
+/* Daily Streak & Gift Box Retention Card */
+.streak-gift-card {
+  display: grid;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border-strong);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(226, 194, 117, 0.12), transparent 55%),
+    var(--surface-card);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.streak-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.streak-flame-badge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.streak-flame-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  background: rgba(242, 153, 74, 0.14);
+  border: 1px solid rgba(242, 153, 74, 0.42);
+  flex-shrink: 0;
+}
+
+.streak-flame-badge strong {
+  display: block;
+  color: var(--heading);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.streak-flame-badge small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.streak-points-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--gold-bg);
+  border: 1px solid var(--gold-soft);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.daily-gift-closed {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 15px;
+  border: 1.5px dashed var(--gold);
+  background: linear-gradient(135deg, rgba(226, 194, 117, 0.15), rgba(226, 194, 117, 0.05));
+  text-align: start;
+  cursor: pointer;
+  transition: transform 0.16s ease;
+}
+
+.daily-gift-closed:active {
+  transform: scale(0.98);
+}
+
+.daily-gift-box-icon {
+  font-size: 26px;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.daily-gift-cta {
+  flex: 1;
+  min-width: 0;
+}
+
+.daily-gift-cta strong {
+  display: block;
+  color: var(--heading);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.daily-gift-cta small {
+  display: block;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.daily-gift-plus {
+  padding: 5px 9px;
+  border-radius: 10px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-size: 12.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.daily-gift-opened {
+  display: grid;
+  gap: 7px;
+  padding: 12px;
+  border-radius: 15px;
+  border: 1px solid var(--gold-soft);
+  background: var(--surface-muted);
+  text-align: center;
+}
+
+.daily-gift-opened.just-revealed {
+  animation: giftReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes giftReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.daily-gift-opened-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.daily-gift-opened-head span {
+  color: var(--gold);
+}
+
+.daily-gift-opened-head small {
+  color: #3cd89c;
+}
+
+.daily-gift-verse {
+  margin: 2px 0;
+  font-family: var(--font-quran), "Amiri", serif;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.9;
+  color: var(--heading);
+}
+
+.daily-gift-tip {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.daily-gift-share {
+  margin-top: 2px;
+  padding: 7px 12px;
+  font-size: 12px;
+  width: 100%;
+  justify-content: center;
+}
