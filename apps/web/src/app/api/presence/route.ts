@@ -496,17 +496,8 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Never store a fake city-center coordinate (e.g. ساحة المحافظة) when real GPS is missing
-  if (!hasGps) {
-    return NextResponse.json(
-      {
-        ok: false,
-        requiresGps: true,
-        error: "يجب تفعيل الموقع الجغرافي (GPS) أولاً لحفظ موقعك الدقيق",
-      },
-      { status: 200, headers: { "Cache-Control": "no-store" } },
-    );
-  }
+  // If real GPS is missing (e.g. iPhone user declined or GPS off), place at default city center
+  // with hasGps=false so the admin sees them clearly marked as "No GPS permission" on the map.
 
   // Preserve optional demographic fields if heartbeat doesn't resend them
   const rawPhone = typeof body.phone === "string" ? body.phone.trim().slice(0, 32) : "";
@@ -524,7 +515,11 @@ export async function POST(request: NextRequest) {
       : undefined;
   const ageGroup = rawAgeGroup ?? existingMem?.ageGroup ?? existing?.ageGroup;
   const rawAddress = typeof body.address === "string" ? body.address.trim().slice(0, 200) : "";
-  let address = rawAddress || existingMem?.address || existing?.address || undefined;
+  let address =
+    rawAddress ||
+    existingMem?.address ||
+    existing?.address ||
+    (!hasGps ? "⚠️ لم يسمح بتفعيل الـ GPS (موقع افتراضي)" : undefined);
 
   // Automatically resolve Arabic street/neighbourhood/landmark from real GPS coordinates
   if (hasGps && !rawAddress) {

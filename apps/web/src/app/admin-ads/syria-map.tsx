@@ -418,7 +418,7 @@ export function SyriaLiveMap({
         const safeZone = escapeHtml(p.zoneNameAr || targetUser?.zoneNameAr || "");
         const safeAddr = p.address ? escapeHtml(p.address) : "";
         const exactTime = formatExactTime(p.recordedAt);
-        const gpsLabel = p.hasGps ? "📍 موقع GPS دقيق" : "🏙️ موقع تقريبي (مركز المحافظة)";
+        const gpsLabel = p.hasGps ? "📍 موقع GPS دقيق" : "⚠️ لم يسمح بتفعيل GPS (موقع افتراضي)";
         const gmapsUrl = `https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;
 
         const marker = L.marker([p.lat, p.lon], { icon })
@@ -471,7 +471,7 @@ export function SyriaLiveMap({
       const safeAddr = u.address ? escapeHtml(u.address) : "";
       const statusText = statusMeta.label;
       const exactTime = formatExactTime(u.lastSeenAt);
-      const gpsLabel = u.hasGps ? "📍 موقع GPS دقيق" : "🏙️ موقع تقريبي (مركز المحافظة)";
+      const gpsLabel = u.hasGps ? "📍 موقع GPS دقيق" : "⚠️ لم يسمح بتفعيل GPS (موقع افتراضي)";
       const gmapsUrl = `https://www.google.com/maps?q=${u.lat.toFixed(6)},${u.lon.toFixed(6)}`;
 
       const marker = L.marker([pos.lat, pos.lon], { icon })
@@ -480,7 +480,7 @@ export function SyriaLiveMap({
             <strong style="font-size:14px;color:#0f172a;display:block;">${fullName}</strong>
             <span style="font-size:12px;color:#475569;display:block;">${zoneName}</span>
             ${safeAddr ? `<span style="font-size:11.5px;color:#0f5132;font-weight:700;display:block;margin-top:2px;">🏠 ${safeAddr}</span>` : ""}
-            <span style="font-size:11px;color:${u.hasGps ? "#059669" : "#64748b"};display:block;margin-top:2px;">${gpsLabel}</span>
+            <span style="font-size:11px;color:${u.hasGps ? "#059669" : "#d97706"};font-weight:700;display:block;margin-top:2px;">${gpsLabel}</span>
             <span style="font-size:11.5px;font-weight:700;color:${statusMeta.color};display:block;margin-top:3px;">${statusText}</span>
             ${exactTime ? `<span style="font-size:11px;color:#64748b;display:block;margin-top:2px;">آخر تحديث: ${exactTime}</span>` : ""}
             <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;padding:4px 8px;border-radius:6px;background:#0d5b46;color:#ffffff;font-size:11px;font-weight:700;text-decoration:none;">
@@ -762,7 +762,7 @@ export function SyriaLiveMap({
         csvCell(formatExactTime(u.lastSeenAt)),
         csvCell(u.lat.toFixed(6)),
         csvCell(u.lon.toFixed(6)),
-        csvCell(u.hasGps ? "GPS دقيق" : "مركز المحافظة"),
+        csvCell(u.hasGps ? "GPS دقيق" : "بدون GPS (افتراضي)"),
       ].join(",");
     });
     const bom = "\uFEFF";
@@ -1594,7 +1594,7 @@ export function SyriaLiveMap({
                           )}
                           <small className="muted" style={{ fontSize: 11.5 }}>
                             🕒 {formatExactTime(p.recordedAt)} • {p.zoneNameAr} •{" "}
-                            {p.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة"}
+                            {p.hasGps ? "📍 GPS دقيق" : "⚠️ بدون GPS (افتراضي)"}
                           </small>
                         </button>
 
@@ -1722,7 +1722,7 @@ export function SyriaLiveMap({
                       <small>
                         {[
                           u.zoneNameAr,
-                          u.hasGps ? "📍 GPS دقيق" : "🏙️ مركز المحافظة",
+                          u.hasGps ? "📍 GPS دقيق" : "⚠️ بدون GPS (لم يسمح بالموقع)",
                           u.gender ? genderLabel(u.gender) : "",
                           formatUserAge(u),
                           u.phone ? `📞 ${u.phone}` : "",
