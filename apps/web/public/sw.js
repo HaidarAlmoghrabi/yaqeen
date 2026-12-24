@@ -1,4 +1,4 @@
-const CACHE_NAME = "yaqeen-shell-v68";
+const CACHE_NAME = "yaqeen-shell-v69";
 const SHELL_URLS = [
   "/",
   "/manifest.json",
