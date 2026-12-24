@@ -2294,6 +2294,13 @@ export default function YaqeenHome() {
                 </div>
               </div>
 
+              <WeatherForecastCard
+                cityId={city.id}
+                lat={city.latitude}
+                lon={city.longitude}
+                isArabic={isArabic}
+              />
+
               {/* Row 5: Large Flagship 3x2 Prayer Times Grid with Custom Icons */}
               <div className="roznama-prayers-grid">
                 {ALL_PRAYERS.map((prayer) => {
@@ -2317,13 +2324,6 @@ export default function YaqeenHome() {
                   );
                 })}
               </div>
-
-              <WeatherForecastCard
-                cityId={city.id}
-                lat={city.latitude}
-                lon={city.longitude}
-                isArabic={isArabic}
-              />
             </section>
 
             {/* Compact Adhkar & Tasbih Strip */}
