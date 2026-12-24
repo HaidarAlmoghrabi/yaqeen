@@ -7322,8 +7322,13 @@ body[data-theme="light"],
 }
 
 .rw-icon {
-  font-size: 14px;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--heading);
 }
 
 .rw-temps {
