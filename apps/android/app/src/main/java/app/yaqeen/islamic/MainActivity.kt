@@ -791,7 +791,20 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        fun getAppVersionCode(): Int = 14
+        @JavascriptInterface
+        fun getAppVersionCode(): Int {
+            return try {
+                val pInfo = packageManager.getPackageInfo(packageName, 0)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    pInfo.longVersionCode.toInt()
+                } else {
+                    @Suppress("DEPRECATION")
+                    pInfo.versionCode
+                }
+            } catch (_: Exception) {
+                16
+            }
+        }
 
         @JavascriptInterface
         fun schedulePrayerAlarms(payloadJson: String) {
@@ -930,8 +943,55 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 return
             }
             isDownloadingUpdate = true
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val updateChannelId = "yaqeen_updates"
+            val updateNotifId = 9001
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val ch = NotificationChannel(
+                    updateChannelId,
+                    "تحديثات تطبيق يقين",
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply {
+                    description = "شريط تقدم تنزيل تحديث تطبيق يقين"
+                    setSound(null, null)
+                    enableVibration(false)
+                }
+                nm.createNotificationChannel(ch)
+            }
+            fun postProgress(pct: Int, title: String, text: String, ongoing: Boolean, contentIntent: PendingIntent? = null) {
+                try {
+                    val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Notification.Builder(this@MainActivity, updateChannelId)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        Notification.Builder(this@MainActivity)
+                    }
+                    b.setSmallIcon(android.R.drawable.stat_sys_download)
+                        .setContentTitle(title)
+                        .setContentText(text)
+                        .setOngoing(ongoing)
+                        .setOnlyAlertOnce(true)
+                        .setAutoCancel(!ongoing)
+                    if (ongoing) {
+                        if (pct >= 0) {
+                            b.setProgress(100, pct.coerceIn(0, 100), false)
+                        } else {
+                            b.setProgress(0, 0, true)
+                        }
+                    } else {
+                        b.setSmallIcon(android.R.drawable.stat_sys_download_done)
+                        b.setProgress(0, 0, false)
+                    }
+                    if (contentIntent != null) {
+                        b.setContentIntent(contentIntent)
+                    }
+                    nm.notify(updateNotifId, b.build())
+                } catch (_: Exception) {
+                }
+            }
+            postProgress(-1, "جارٍ تنزيل تحديث يقين…", "سيستمر التحميل في الخلفية", true)
             runOnUiThread {
-                Toast.makeText(this@MainActivity, "جارٍ تنزيل التحديث الآن…", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, "بدأ تنزيل التحديث — يمكنك المتابعة بأعلى الشاشة", Toast.LENGTH_SHORT).show()
             }
             Thread {
                 try {
@@ -945,9 +1005,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     while (true) {
                         conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                             instanceFollowRedirects = true
-                            connectTimeout = 12_000
-                            readTimeout = 20_000
-                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.3.9")
+                            connectTimeout = 15_000
+                            readTimeout = 30_000
+                            setRequestProperty("User-Agent", "YaqeenAndroidApp/2.3.11")
                         }
                         val code = conn.responseCode
                         if (code in 300..399 && redirects < 5) {
@@ -963,9 +1023,34 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                         conn.disconnect()
                         throw IllegalStateException("HTTP ${conn.responseCode}")
                     }
+                    val totalBytes = conn.contentLengthLong
+                    var downloadedBytes = 0L
+                    var lastPct = -1
+                    var lastNotifyMs = 0L
                     conn.inputStream.use { input ->
                         tempFile.outputStream().use { output ->
-                            input.copyTo(output, bufferSize = 32_768)
+                            val buf = ByteArray(32_768)
+                            while (true) {
+                                val read = input.read(buf)
+                                if (read <= 0) break
+                                output.write(buf, 0, read)
+                                downloadedBytes += read
+                                val nowMs = SystemClock.elapsedRealtime()
+                                if (totalBytes > 0) {
+                                    val pct = ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
+                                    if (pct != lastPct && (pct - lastPct >= 3 || nowMs - lastNotifyMs >= 700L || pct == 100)) {
+                                        lastPct = pct
+                                        lastNotifyMs = nowMs
+                                        val mbDone = String.format("%.1f", downloadedBytes / 1_048_576.0)
+                                        val mbTotal = String.format("%.1f", totalBytes / 1_048_576.0)
+                                        postProgress(pct, "جارٍ تنزيل تحديث يقين ($pct%)", "$mbDone / $mbTotal MB", true)
+                                    }
+                                } else if (nowMs - lastNotifyMs >= 900L) {
+                                    lastNotifyMs = nowMs
+                                    val mbDone = String.format("%.1f", downloadedBytes / 1_048_576.0)
+                                    postProgress(-1, "جارٍ تنزيل تحديث يقين…", "$mbDone MB", true)
+                                }
+                            }
                         }
                     }
                     conn.disconnect()
@@ -993,10 +1078,11 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     }
                     if (downloadedCode > 0 && downloadedCode <= getAppVersionCode()) {
                         apkFile.delete()
+                        nm.cancel(updateNotifId)
                         runOnUiThread {
                             Toast.makeText(
                                 this@MainActivity,
-                                "التحديث الجديد قيد التجهيز، يرجى المحاولة بعد دقائق قليلة",
+                                "التطبيق محدث بالفعل إلى آخر إصدار ✓",
                                 Toast.LENGTH_LONG,
                             ).show()
                         }
@@ -1008,12 +1094,19 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                         "${packageName}.fileprovider",
                         apkFile,
                     )
+                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(apkUri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    val pi = PendingIntent.getActivity(
+                        this@MainActivity,
+                        9002,
+                        installIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    postProgress(100, "✅ اكتمل تنزيل تحديث يقين", "اضغط هنا لتثبيت التحديث الآن", false, pi)
                     runOnUiThread {
-                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(apkUri, "application/vnd.android.package-archive")
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
                         try {
                             startActivity(installIntent)
                         } catch (_: Exception) {
@@ -1021,6 +1114,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                         }
                     }
                 } catch (_: Exception) {
+                    nm.cancel(updateNotifId)
                     runOnUiThread {
                         Toast.makeText(
                             this@MainActivity,
