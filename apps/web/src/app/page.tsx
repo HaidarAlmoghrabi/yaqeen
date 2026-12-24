@@ -2372,12 +2372,6 @@ export default function YaqeenHome() {
               isArabic={isArabic}
             />
 
-            <DailyStreakGiftCard
-              isArabic={isArabic}
-              onNotify={setMessage}
-              onCreateShareCard={handleCreateShareCard}
-            />
-
             {/* Announcements Section (إعلانات يقين) */}
             <section className="ads-section">
               <div className="ads-header">
@@ -2476,6 +2470,16 @@ export default function YaqeenHome() {
                 </button>
               </div>
             </section>
+
+            <DailyStreakGiftCard
+              isArabic={isArabic}
+              userId={userProfile?.id}
+              userName={userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : ""}
+              totalPoints={userPoints}
+              onPointsUpdated={setUserPoints}
+              onNotify={setMessage}
+              onCreateShareCard={handleCreateShareCard}
+            />
           </div>
         )}
 

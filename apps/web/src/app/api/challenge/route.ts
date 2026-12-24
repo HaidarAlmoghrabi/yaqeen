@@ -273,6 +273,77 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  // 1b) Public: Award daily streak (+10) or daily gift box (+5) points once per day
+  if (body.action === "award_daily") {
+    const userId = (body.userId ?? "").trim().slice(0, 64);
+    const userName = (body.userName ?? "").trim().slice(0, 100);
+    const rawKind = (body as { kind?: string }).kind;
+    const rawDayKey = String((body as { dayKey?: string }).dayKey ?? "").trim().slice(0, 20);
+    if (!userId || (rawKind !== "streak" && rawKind !== "gift") || !/^\d{4}-\d{2}-\d{2}$/.test(rawDayKey)) {
+      return NextResponse.json({ error: "بيانات غير مكتملة" }, { status: 400 });
+    }
+    const reward = rawKind === "streak" ? 10 : 5;
+    const claimId = `daily_${rawKind}_${rawDayKey}`;
+    const already = await hasUserClaimed(claimId, userId);
+    const prev = await getUserPoints(userId);
+    if (already) {
+      return NextResponse.json({
+        ok: true,
+        alreadyClaimed: true,
+        pointsAwarded: 0,
+        points: prev.points,
+      });
+    }
+
+    const fullClaimId = `${claimId}_${userId}`;
+    memClaims.add(fullClaimId);
+
+    const nextRow: UserPointsRow = {
+      userId,
+      userName: userName || prev.userName,
+      points: prev.points + reward,
+      challengesCompleted: prev.challengesCompleted,
+      updatedAt: new Date(now).toISOString(),
+    };
+    memPoints.set(userId, nextRow);
+
+    const cfg = getSupabaseConfig();
+    if (cfg) {
+      try {
+        await fetch(`${cfg.url}/rest/v1/istighfar_claims?on_conflict=id`, {
+          method: "POST",
+          headers: buildHeaders(cfg.key, { Prefer: "resolution=merge-duplicates,return=minimal" }),
+          body: JSON.stringify({
+            id: fullClaimId,
+            challenge_id: claimId,
+            user_id: userId,
+            points_awarded: reward,
+            claimed_at: now,
+          }),
+        });
+        await fetch(`${cfg.url}/rest/v1/user_points?on_conflict=user_id`, {
+          method: "POST",
+          headers: buildHeaders(cfg.key, { Prefer: "resolution=merge-duplicates,return=minimal" }),
+          body: JSON.stringify({
+            user_id: nextRow.userId,
+            user_name: nextRow.userName,
+            points: nextRow.points,
+            challenges_completed: nextRow.challengesCompleted,
+            updated_at: nextRow.updatedAt,
+          }),
+        });
+      } catch {
+        // Keep memory fallback
+      }
+    }
+
+    return NextResponse.json({
+      ok: true,
+      pointsAwarded: reward,
+      points: nextRow.points,
+    });
+  }
+
   // Admin actions require password
   if (!verifyPasswordValue(body.password ?? "")) {
     return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });

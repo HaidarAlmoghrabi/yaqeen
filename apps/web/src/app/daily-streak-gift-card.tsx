@@ -48,10 +48,18 @@ function getDayIndex(): number {
 
 export const DailyStreakGiftCard = memo(function DailyStreakGiftCard({
   isArabic,
+  userId,
+  userName,
+  totalPoints,
+  onPointsUpdated,
   onNotify,
   onCreateShareCard,
 }: {
   isArabic: boolean;
+  userId?: string;
+  userName?: string;
+  totalPoints?: number;
+  onPointsUpdated?: (newTotal: number) => void;
   onNotify?: (msg: string) => void;
   onCreateShareCard?: (card: { eyebrow: string; text: string; subtitle: string }) => void;
 }) {
@@ -60,6 +68,28 @@ export const DailyStreakGiftCard = memo(function DailyStreakGiftCard({
 
   const todayKey = getTodayKey();
   const gift = DAILY_GIFTS[getDayIndex() % DAILY_GIFTS.length];
+
+  async function syncDailyReward(kind: "streak" | "gift") {
+    if (!userId) return;
+    try {
+      const res = await fetch("/api/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "award_daily",
+          kind,
+          dayKey: todayKey,
+          userId,
+          userName: userName ?? "",
+        }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { ok?: boolean; points?: number };
+      if (typeof data.points === "number") {
+        onPointsUpdated?.(data.points);
+      }
+    } catch {}
+  }
 
   useEffect(() => {
     const yesterdayKey = getYesterdayKey();
@@ -97,11 +127,34 @@ export const DailyStreakGiftCard = memo(function DailyStreakGiftCard({
     } else {
       setState(loaded);
     }
-  }, [todayKey]);
+
+    if (userId) {
+      void fetch("/api/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "award_daily",
+          kind: "streak",
+          dayKey: todayKey,
+          userId,
+          userName: userName ?? "",
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: { points?: number } | null) => {
+          if (typeof data?.points === "number") {
+            onPointsUpdated?.(data.points);
+          }
+        })
+        .catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [todayKey, userId]);
 
   if (!state) return null;
 
   const giftOpened = state.giftClaimedDate === todayKey;
+  const displayedPoints = typeof totalPoints === "number" && totalPoints > 0 ? totalPoints : state.bonusPoints;
 
   function openDailyGift() {
     if (!state || giftOpened) return;
@@ -118,12 +171,15 @@ export const DailyStreakGiftCard = memo(function DailyStreakGiftCard({
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {}
-    onNotify?.(isArabic ? "🎁 مبروك! حصلت على +5 نقاط اليوم" : "🎁 You earned +5 daily points!");
+    if (typeof totalPoints === "number") {
+      onPointsUpdated?.(totalPoints + 5);
+    }
+    void syncDailyReward("gift");
+    onNotify?.(isArabic ? "🎁 مبروك! أُضيفت +5 نقاط إلى رصيدك" : "🎁 +5 points added to your balance!");
   }
 
   return (
     <section className="streak-gift-card" aria-label={isArabic ? "السلسلة اليومية ورسالة اليوم" : "Daily streak and gift"}>
-      {/* Daily Streak Header */}
       <div className="streak-top-row">
         <div className="streak-flame-badge">
           <span className="streak-flame-icon" aria-hidden="true">🔥</span>
@@ -133,15 +189,14 @@ export const DailyStreakGiftCard = memo(function DailyStreakGiftCard({
                 ? `يوم ${state.streak} على التوالي`
                 : `Day ${state.streak} Streak`}
             </strong>
-            <small>{isArabic ? "+10 نقاط يومياً تلقائياً" : "+10 daily login points"}</small>
+            <small>{isArabic ? "+10 نقاط يومياً لرصيدك" : "+10 daily login points"}</small>
           </div>
         </div>
         <span className="streak-points-pill">
-          ⭐ {state.bonusPoints} {isArabic ? "نقطة" : "pts"}
+          ⭐ {displayedPoints} {isArabic ? "نقطة" : "pts"}
         </span>
       </div>
 
-      {/* Daily Gift Box */}
       {!giftOpened ? (
         <button type="button" className="daily-gift-closed" onClick={openDailyGift}>
           <span className="daily-gift-box-icon" aria-hidden="true">🎁</span>
@@ -149,7 +204,7 @@ export const DailyStreakGiftCard = memo(function DailyStreakGiftCard({
             <strong>
               {isArabic ? "افتح رسالة اليوم وآيتك المخصصة" : "Open today's message & Ayah"}
             </strong>
-            <small>{isArabic ? "اضغط الآن لربح +5 نقاط إضافية" : "Tap now to claim +5 bonus points"}</small>
+            <small>{isArabic ? "اضغط الآن لربح +5 نقاط تُضاف لرصيدك" : "Tap now to claim +5 bonus points"}</small>
           </div>
           <span className="daily-gift-plus">+5</span>
         </button>
@@ -157,7 +212,7 @@ export const DailyStreakGiftCard = memo(function DailyStreakGiftCard({
         <div className={`daily-gift-opened ${justOpened ? "just-revealed" : ""}`}>
           <div className="daily-gift-opened-head">
             <span>{isArabic ? "✨ رسالتك لهذا اليوم" : "✨ Today's Message"}</span>
-            <small>{isArabic ? "✓ استلمت +5 نقاط" : "✓ +5 pts claimed"}</small>
+            <small>{isArabic ? "✓ أُضيفت +5 نقاط لرصيدك" : "✓ +5 pts added"}</small>
           </div>
           <p className="daily-gift-verse">{gift.verse}</p>
           <small className="daily-gift-tip">
