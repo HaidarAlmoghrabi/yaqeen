@@ -391,6 +391,32 @@ export async function dbMarkPushReceiptOpened(receiptId: string): Promise<boolea
   }
 }
 
+export async function dbMarkAllUserReceiptsOpened(userId: string): Promise<boolean> {
+  const cleanId = userId.trim();
+  if (!cleanId) return false;
+  const now = Date.now();
+  for (const [k, rec] of memoryReceipts.entries()) {
+    if (rec.userId === cleanId && !rec.openedAt) {
+      memoryReceipts.set(k, { ...rec, openedAt: now });
+    }
+  }
+  const cfg = getSupabaseConfig();
+  if (!cfg) return true;
+  try {
+    const res = await fetch(
+      `${cfg.url}/rest/v1/push_receipts?user_id=eq.${encodeURIComponent(cleanId)}&opened_at=is.null`,
+      {
+        method: "PATCH",
+        headers: buildSupabaseHeaders(cfg.key, { Prefer: "return=minimal" }),
+        body: JSON.stringify({ opened_at: now }),
+      },
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function dbListPushReceipts(limit = 300): Promise<StoredPushReceipt[]> {
   const cfg = getSupabaseConfig();
   if (!cfg) {

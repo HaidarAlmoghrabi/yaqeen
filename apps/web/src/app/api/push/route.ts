@@ -5,6 +5,7 @@ import {
   dbInsertPushReceipt,
   dbListPushReceipts,
   dbListPushTokens,
+  dbMarkAllUserReceiptsOpened,
   dbMarkPushReceiptOpened,
   dbUpsertPushToken,
   getVapidPublicKey,
@@ -116,6 +117,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "receiptId مفقود" }, { status: 400 });
     }
     await dbMarkPushReceiptOpened(receiptId);
+    return NextResponse.json({ ok: true });
+  }
+
+  // 1c) Mark all unread notifications for this user as read when they open the app
+  if (body.action === "mark_all_opened") {
+    const userId = (body.userId ?? "").trim().slice(0, 64);
+    if (!userId) {
+      return NextResponse.json({ error: "userId مفقود" }, { status: 400 });
+    }
+    await dbMarkAllUserReceiptsOpened(userId);
     return NextResponse.json({ ok: true });
   }
 

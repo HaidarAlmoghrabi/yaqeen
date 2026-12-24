@@ -737,6 +737,24 @@ export default function YaqeenHome() {
     };
   }, [userProfile]);
 
+  // Auto-mark all unread notifications for this user as read whenever they open/return to the app
+  useEffect(() => {
+    const userId = userProfile?.id;
+    if (!userId) return;
+    const markRead = () => {
+      if (document.visibilityState !== "visible") return;
+      void fetch("/api/push", {
+        method: "POST",
+        keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "mark_all_opened", userId }),
+      }).catch(() => {});
+    };
+    markRead();
+    document.addEventListener("visibilitychange", markRead);
+    return () => document.removeEventListener("visibilitychange", markRead);
+  }, [userProfile?.id]);
+
   // Fetch user points & active timed Istighfar challenge window (only exists when admin sends it)
   useEffect(() => {
     if (!userProfile) return;
