@@ -38,6 +38,7 @@ import { IslamicOccasionsModal } from "./islamic-occasions-modal";
 import { PrivacyModal } from "./privacy-modal";
 import { WeatherForecastCard } from "./weather-forecast-card";
 import { DailyStreakGiftCard } from "./daily-streak-gift-card";
+import { AppUpdateModal } from "./app-update-modal";
 import { AppFooter } from "./components/app-footer";
 import { InstagramIcon, SOCIAL_LINKS, TelegramIcon, WhatsAppIcon } from "./components/social-icons";
 import { ProfileModal, type UserProfile } from "./profile-modal";
@@ -387,6 +388,7 @@ export default function YaqeenHome() {
     requiresCleanReinstall?: boolean;
   } | null>(null);
   const [updatingApp, setUpdatingApp] = useState(false);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const [userPoints, setUserPoints] = useState(0);
   const [activeChallenge, setActiveChallenge] = useState<ActiveChallenge | null>(null);
   const [challengeClaimed, setChallengeClaimed] = useState(false);
@@ -2042,18 +2044,17 @@ export default function YaqeenHome() {
                 className="update-chip-pill"
                 disabled={updatingApp}
                 onClick={() => {
-                  if (updatingApp) return;
+                  if (updatingApp) {
+                    setUpdateModalOpen(true);
+                    return;
+                  }
                   setUpdatingApp(true);
-                  window.setTimeout(() => setUpdatingApp(false), 12_000);
+                  setUpdateModalOpen(true);
+                  window.setTimeout(() => setUpdatingApp(false), 15_000);
                   if (window.YaqeenNative?.downloadAndInstallApk) {
-                    setMessage(
-                      isArabic
-                        ? "جارٍ تنزيل التحديث (v2.3.11) الآن — يرجى الانتظار لحظات وسيفتح التثبيت تلقائياً…"
-                        : "Downloading update (v2.3.11) — installer will open automatically…",
-                    );
                     window.YaqeenNative.downloadAndInstallApk(appUpdate.apkUrl);
                   } else {
-                    window.location.href = "/download";
+                    window.location.href = appUpdate.apkUrl;
                   }
                 }}
               >
@@ -2902,6 +2903,16 @@ export default function YaqeenHome() {
         isArabic={isArabic}
         onClose={() => setPrivacyOpen(false)}
       />
+
+      {appUpdate && (
+        <AppUpdateModal
+          open={updateModalOpen}
+          versionName={appUpdate.versionName}
+          apkUrl={appUpdate.apkUrl}
+          isArabic={isArabic}
+          onClose={() => setUpdateModalOpen(false)}
+        />
+      )}
 
       <audio
         ref={adhanAudioRef}

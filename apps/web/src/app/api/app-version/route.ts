@@ -7,7 +7,7 @@ export const LATEST_ANDROID_RELEASE = {
   latestVersionName: "2.3.11",
   apkUrl:
     process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim() ||
-    "https://github.com/HaidarAlmoghrabi/yaqeen/releases/latest/download/yaqeen.apk",
+    "https://yaqeen-44xu.onrender.com/api/download-apk",
   notesAr:
     "إصلاح جذري لمؤشر التحديث الدائم + إضافة شريط تقدم مباشر أعلى الشاشة يستمر بالتحميل حتى عند الخروج من التطبيق.",
   notesEn:
