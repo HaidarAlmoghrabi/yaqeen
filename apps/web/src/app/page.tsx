@@ -2044,16 +2044,28 @@ export default function YaqeenHome() {
                 onClick={() => {
                   if (updatingApp) return;
                   setUpdatingApp(true);
-                  window.setTimeout(() => setUpdatingApp(false), 12_000);
-                  if (window.YaqeenNative?.downloadAndInstallApk) {
+                  window.setTimeout(() => setUpdatingApp(false), 10_000);
+                  const currentCode =
+                    typeof window.YaqeenNative?.getAppVersionCode === "function"
+                      ? window.YaqeenNative.getAppVersionCode()
+                      : 0;
+                  // v2.3.11+ (versionCode >= 16) has the live status-bar progress downloader.
+                  // Older APKs (<= 15) hand off straight to the system browser Download Manager
+                  // so users always get an instant top progress bar and never get stuck.
+                  if (currentCode >= 16 && window.YaqeenNative?.downloadAndInstallApk) {
                     setMessage(
                       isArabic
-                        ? "جارٍ تنزيل التحديث الجديد وفتح التثبيت تلقائياً…"
-                        : "Downloading update and launching installer…",
+                        ? "بدأ تنزيل التحديث — تابع شريط التقدم أعلى الشاشة…"
+                        : "Downloading update — check the progress bar in your status bar…",
                     );
                     window.YaqeenNative.downloadAndInstallApk(appUpdate.apkUrl);
                   } else {
-                    window.location.href = appUpdate.apkUrl;
+                    setMessage(
+                      isArabic
+                        ? "جارٍ فتح تحميل التحديث في المتصفح ليظهر شريط التقدم بالأعلى…"
+                        : "Opening update download in browser for progress tracking…",
+                    );
+                    window.open(appUpdate.apkUrl, "_blank", "noopener,noreferrer");
                   }
                 }}
               >
