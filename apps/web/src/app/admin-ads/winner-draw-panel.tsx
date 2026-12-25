@@ -10,40 +10,6 @@ type LeaderboardRow = {
   challengesCompleted: number;
 };
 
-type ScheduledPushItem = {
-  id: string;
-  time: string;
-  title: string;
-  body: string;
-  enabled: boolean;
-};
-
-const SCHED_KEY = "yaqeen:admin-scheduled-pushes";
-
-const DEFAULT_SCHEDULES: ScheduledPushItem[] = [
-  {
-    id: "morning-adhkar",
-    time: "07:30",
-    title: "أذكار الصباح",
-    body: "صباح الخير بذكر الله — خصّص دقيقتين لأذكار الصباح لتحفظك بإذن الله.",
-    enabled: true,
-  },
-  {
-    id: "evening-adhkar",
-    time: "18:30",
-    title: "أذكار المساء",
-    body: "مساء الطمأنينة — اقرأ أذكار المساء وآية الكرسي الآن.",
-    enabled: true,
-  },
-  {
-    id: "daily-kursi",
-    time: "21:30",
-    title: "آية الكرسي قبل النوم",
-    body: "حصّن ليلتك بقراءة آية الكرسي قبل النوم.",
-    enabled: false,
-  },
-];
-
 type WinnerCandidate = {
   id: string;
   name: string;
@@ -72,31 +38,11 @@ export function WinnerDrawAndSchedulerPanel({
   const [history, setHistory] = useState<{ name: string; at: string; pool: string }[]>([]);
   const timerRef = useRef<number | null>(null);
 
-  const [schedules, setSchedules] = useState<ScheduledPushItem[]>(DEFAULT_SCHEDULES);
-  const [newTime, setNewTime] = useState("09:00");
-  const [newTitle, setNewTitle] = useState("");
-  const [newBody, setNewBody] = useState("");
-  const [schedStatus, setSchedStatus] = useState("");
-
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(SCHED_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as ScheduledPushItem[];
-        if (Array.isArray(parsed) && parsed.length > 0) setSchedules(parsed);
-      }
-    } catch {}
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     };
   }, []);
-
-  const persistSchedules = (next: ScheduledPushItem[]) => {
-    setSchedules(next);
-    try {
-      localStorage.setItem(SCHED_KEY, JSON.stringify(next));
-    } catch {}
-  };
 
   const candidates: WinnerCandidate[] =
     poolMode === "challenge"
@@ -181,46 +127,6 @@ export function WinnerDrawAndSchedulerPanel({
     } finally {
       setNotifyBusy(false);
     }
-  }
-
-  async function sendScheduleNow(item: ScheduledPushItem) {
-    setSchedStatus(`جارٍ إرسال «${item.title}»…`);
-    try {
-      const res = await fetch("/api/push", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "send",
-          password: password.trim(),
-          title: item.title,
-          body: item.body,
-          targetMode: "all",
-        }),
-      });
-      const data = (await res.json()) as { sent?: number; matchedDevices?: number; error?: string };
-      if (!res.ok) {
-        setSchedStatus(data.error ?? "تعذر الإرسال.");
-      } else {
-        setSchedStatus(`✅ تم إرسال «${item.title}» إلى ${data.sent ?? 0} من أصل ${data.matchedDevices ?? 0} جهاز.`);
-        onSent();
-      }
-    } catch {
-      setSchedStatus("حدث خطأ في الشبكة.");
-    }
-  }
-
-  function addSchedule() {
-    if (!newTitle.trim() || !newBody.trim()) return;
-    const item: ScheduledPushItem = {
-      id: `sched-${Date.now()}`,
-      time: newTime,
-      title: newTitle.trim(),
-      body: newBody.trim(),
-      enabled: true,
-    };
-    persistSchedules([item, ...schedules]);
-    setNewTitle("");
-    setNewBody("");
   }
 
   return (
@@ -339,95 +245,6 @@ export function WinnerDrawAndSchedulerPanel({
             ))}
           </div>
         )}
-      </section>
-
-      {/* Scheduled Notifications Manager */}
-      <section className="admin-ads-card" style={{ display: "grid", gap: 12 }}>
-        <div>
-          <h2 style={{ margin: 0 }}>⏰ قوالب وجدولة الإشعارات اليومية</h2>
-          <small className="muted">
-            احفظ قوالبك اليومية (أذكار الصباح/المساء، آية الكرسي) وأرسلها بضغطة واحدة. للتشغيل التلقائي الكامل في الساعة المحددة، يمكنك ربط Render Cron Job بمسار <code>/api/push</code>.
-          </small>
-        </div>
-
-        {schedStatus && <p className="notice">{schedStatus}</p>}
-
-        <div style={{ display: "grid", gap: 8 }}>
-          {schedules.map((s) => (
-            <div
-              key={s.id}
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 10,
-                padding: 12,
-                borderRadius: 14,
-                border: "1px solid var(--border)",
-                background: "var(--surface2)",
-              }}
-            >
-              <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-                <strong style={{ color: "var(--heading)", fontSize: 14 }}>
-                  🕐 {s.time} — {s.title}
-                </strong>
-                <small className="muted" style={{ display: "block", marginTop: 2 }}>
-                  {s.body}
-                </small>
-              </div>
-              <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                <button
-                  type="button"
-                  className="primary-button"
-                  style={{ padding: "6px 12px", fontSize: 12 }}
-                  onClick={() => void sendScheduleNow(s)}
-                >
-                  إرسال الآن
-                </button>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  style={{ padding: "6px 10px", fontSize: 12 }}
-                  onClick={() => persistSchedules(schedules.filter((x) => x.id !== s.id))}
-                >
-                  حذف
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gap: 8,
-            padding: 12,
-            borderRadius: 14,
-            border: "1px dashed var(--border-strong)",
-            background: "var(--surface)",
-          }}
-        >
-          <strong style={{ fontSize: 13, color: "var(--gold)" }}>+ إضافة قالب إشعار يومي جديد</strong>
-          <div style={{ display: "grid", gridTemplateColumns: "110px 1fr", gap: 8 }}>
-            <input type="time" value={newTime} onChange={(e) => setNewTime(e.target.value)} />
-            <input
-              type="text"
-              placeholder="عنوان الإشعار"
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-            />
-          </div>
-          <textarea
-            rows={2}
-            placeholder="نص الإشعار…"
-            value={newBody}
-            onChange={(e) => setNewBody(e.target.value)}
-          />
-          <button type="button" className="secondary-button" onClick={addSchedule}>
-            حفظ القالب
-          </button>
-        </div>
       </section>
     </div>
   );

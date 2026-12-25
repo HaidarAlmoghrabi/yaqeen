@@ -15,6 +15,7 @@ import {
 import { WinnerDrawAndSchedulerPanel } from "./winner-draw-panel";
 import { SocialClicksPanel } from "./social-clicks-panel";
 import { HistoricalTrackingPanel } from "./historical-tracking-panel";
+import { ScheduledPushPanel } from "./scheduled-push-panel";
 import type { SocialClickRow } from "../api/social-clicks/route";
 import { PUSH_TEMPLATES } from "./push-templates";
 
@@ -1210,6 +1211,18 @@ export default function AdminAdsPage() {
                   </div>
                 )}
               </section>
+              <ScheduledPushPanel
+                password={password}
+                onSent={() => {
+                  void loadPushReceipts(password);
+                  void loadPushStats(password);
+                }}
+                onUseTemplate={(tplTitle, tplBody) => {
+                  setPushTitle(tplTitle);
+                  setPushBody(tplBody);
+                  setPushError("");
+                }}
+              />
               </>
             ) : adminTab === "history" ? (
               <HistoricalTrackingPanel
