@@ -12,8 +12,8 @@ android {
         applicationId = "app.yaqeen.islamic"
         minSdk = 24
         targetSdk = 34
-        versionCode = 17
-        versionName = "2.3.12"
+        versionCode = 18
+        versionName = "2.3.13"
     }
 
     signingConfigs {

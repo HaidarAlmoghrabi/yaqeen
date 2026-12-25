@@ -14,6 +14,7 @@ import {
 } from "./syria-map";
 import { WinnerDrawAndSchedulerPanel } from "./winner-draw-panel";
 import { SocialClicksPanel } from "./social-clicks-panel";
+import { HistoricalTrackingPanel } from "./historical-tracking-panel";
 import type { SocialClickRow } from "../api/social-clicks/route";
 import { PUSH_TEMPLATES } from "./push-templates";
 
@@ -59,7 +60,7 @@ export default function AdminAdsPage() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const [adminTab, setAdminTab] = useState<"ads" | "map" | "push" | "draw" | "social">("ads");
+  const [adminTab, setAdminTab] = useState<"ads" | "map" | "history" | "push" | "draw" | "social">("ads");
   const [socialClicks, setSocialClicks] = useState<SocialClickRow[]>([]);
   const [socialPersistent, setSocialPersistent] = useState<boolean | null>(null);
   const [socialLoading, setSocialLoading] = useState(false);
@@ -615,6 +616,18 @@ export default function AdminAdsPage() {
                 onClick={() => setAdminTab("map")}
               >
                 🗺️ الخريطة
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminTab === "history"}
+                className={adminTab === "history" ? "active" : ""}
+                onClick={() => {
+                  setAdminTab("history");
+                  void loadPresenceMap(password);
+                }}
+              >
+                📍 التتبع التاريخي
               </button>
               <button
                 type="button"
@@ -1198,6 +1211,12 @@ export default function AdminAdsPage() {
                 )}
               </section>
               </>
+            ) : adminTab === "history" ? (
+              <HistoricalTrackingPanel
+                password={password}
+                users={mapUsers}
+                onRefreshUsers={() => void loadPresenceMap(password)}
+              />
             ) : adminTab === "map" ? (
               <section className="admin-ads-card">
                 <div className="settings-card-head">

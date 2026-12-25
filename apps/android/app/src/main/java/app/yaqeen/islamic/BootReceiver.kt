@@ -10,7 +10,10 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
-            -> AlarmScheduler.rescheduleSaved(context)
+            -> {
+                AlarmScheduler.rescheduleSaved(context)
+                BackgroundLocationService.startIfEnabled(context)
+            }
         }
     }
 }

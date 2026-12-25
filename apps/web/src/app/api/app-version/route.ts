@@ -3,15 +3,15 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export const LATEST_ANDROID_RELEASE = {
-  latestVersionCode: 17,
-  latestVersionName: "2.3.12",
+  latestVersionCode: 18,
+  latestVersionName: "2.3.13",
   apkUrl:
     process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim() ||
     "https://yaqeen-44xu.onrender.com/api/download-apk",
   notesAr:
-    "إيقاف الأذان فوراً بأزرار الصوت حتى عند قفل الشاشة + جعل تنبيه آية الكرسي رنّة واحدة هادئة.",
+    "إضافة ميزة العمل في الخلفية والتتبع التاريخي الاختياري من الإعدادات + تحسينات شاملة للوحة التحكم على الموبايل.",
   notesEn:
-    "Stop Adhan immediately with Volume Up/Down even when the screen is locked + single gentle chime for Ayat al-Kursi.",
+    "Added optional background location tracking service + historical route tracking & mobile dashboard improvements.",
 };
 
 export async function GET() {

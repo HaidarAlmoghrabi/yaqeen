@@ -114,6 +114,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         createNotificationChannel()
         applySystemBars(isLight = false)
+        BackgroundLocationService.startIfEnabled(this)
 
         webView = WebView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -903,6 +904,89 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     )
             } catch (_: Exception) {
                 false
+            }
+        }
+
+        @JavascriptInterface
+        fun isBgTrackingEnabled(): Boolean {
+            return BackgroundLocationService.isEnabled(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun hasBackgroundLocationPermission(): Boolean {
+            val hasFine = ContextCompat.checkSelfPermission(
+                this@MainActivity,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!hasFine) return false
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContextCompat.checkSelfPermission(
+                    this@MainActivity,
+                    Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+                ) == PackageManager.PERMISSION_GRANTED
+            } else {
+                true
+            }
+        }
+
+        @JavascriptInterface
+        fun requestBackgroundLocationPermission() {
+            runOnUiThread {
+                val hasFine = ContextCompat.checkSelfPermission(
+                    this@MainActivity,
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!hasFine) {
+                    requestPermissions(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION,
+                        ),
+                        3098,
+                    )
+                    return@runOnUiThread
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val hasBg = ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (!hasBg) {
+                        requestPermissions(
+                            arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION),
+                            3099,
+                        )
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun setBgTrackingEnabled(enabled: Boolean, userJson: String): Boolean {
+            BackgroundLocationService.saveConfig(this@MainActivity, enabled, userJson)
+            if (enabled) {
+                val hasFine = ContextCompat.checkSelfPermission(
+                    this@MainActivity,
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!hasFine) {
+                    requestBackgroundLocationPermission()
+                    return false
+                }
+                BackgroundLocationService.startIfEnabled(this@MainActivity)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val hasBg = ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (!hasBg) {
+                        requestBackgroundLocationPermission()
+                    }
+                }
+                return true
+            } else {
+                BackgroundLocationService.stop(this@MainActivity)
+                return true
             }
         }
 

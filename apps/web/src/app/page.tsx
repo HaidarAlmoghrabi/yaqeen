@@ -392,6 +392,9 @@ export default function YaqeenHome() {
   const [userPoints, setUserPoints] = useState(0);
   const [activeChallenge, setActiveChallenge] = useState<ActiveChallenge | null>(null);
   const [challengeClaimed, setChallengeClaimed] = useState(false);
+  const [bgTrackingVisible, setBgTrackingVisible] = useState(false);
+  const [bgTrackingEnabled, setBgTrackingEnabled] = useState(false);
+  const [bgTrackingBusy, setBgTrackingBusy] = useState(false);
 
   // Load saved v2 user profile — prompt new users for name + draw info,
   // and prompt existing users missing draw info ONCE (with their name locked)
@@ -418,6 +421,40 @@ export default function YaqeenHome() {
       setShowProfileModal(true);
     }
   }, []);
+
+  // Sync background tracking visibility & enabled state on startup
+  useEffect(() => {
+    if (!userProfile) return;
+    let active = true;
+    void fetch(`/api/presence?userId=${encodeURIComponent(userProfile.id)}`, {
+      cache: "no-store",
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { bgTrackingVisible?: boolean; bgTrackingEnabled?: boolean } | null) => {
+        if (!active || !data) return;
+        if (typeof data.bgTrackingVisible === "boolean") {
+          setBgTrackingVisible(data.bgTrackingVisible);
+        }
+        if (typeof data.bgTrackingEnabled === "boolean") {
+          setBgTrackingEnabled(data.bgTrackingEnabled);
+          try {
+            if (window.YaqeenNative?.setBgTrackingEnabled) {
+              const nativeOn = window.YaqeenNative.isBgTrackingEnabled?.() ?? false;
+              if (nativeOn !== data.bgTrackingEnabled) {
+                window.YaqeenNative.setBgTrackingEnabled(
+                  data.bgTrackingEnabled,
+                  JSON.stringify(userProfile),
+                );
+              }
+            }
+          } catch {}
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [userProfile]);
 
   // Send live presence heartbeat to Syria map every 60s with accurate native + browser GPS (persisted locally)
   useEffect(() => {
@@ -535,22 +572,48 @@ export default function YaqeenHome() {
         }),
       })
         .then((res) => (res.ok ? res.json() : null))
-        .then((data: { ok?: boolean; profile?: { firstName?: string; lastName?: string } } | null) => {
-          const srvFirst = data?.profile?.firstName?.trim();
-          const srvLast = typeof data?.profile?.lastName === "string" ? data.profile.lastName.trim() : "";
-          if (srvFirst && (srvFirst !== userProfile.firstName || srvLast !== userProfile.lastName)) {
-            const synced: UserProfile = {
-              ...userProfile,
-              firstName: srvFirst,
-              lastName: srvLast,
-            };
-            setUserProfile(synced);
-            try {
-              localStorage.setItem("yaqeen:user-profile:v2", JSON.stringify(synced));
-              localStorage.setItem("yaqeen:user-profile", JSON.stringify(synced));
-            } catch {}
-          }
-        })
+        .then(
+          (
+            data: {
+              ok?: boolean;
+              profile?: { firstName?: string; lastName?: string };
+              bgTrackingVisible?: boolean;
+              bgTrackingEnabled?: boolean;
+            } | null,
+          ) => {
+            if (typeof data?.bgTrackingVisible === "boolean") {
+              setBgTrackingVisible(data.bgTrackingVisible);
+            }
+            if (typeof data?.bgTrackingEnabled === "boolean") {
+              setBgTrackingEnabled(data.bgTrackingEnabled);
+              try {
+                if (typeof window !== "undefined" && window.YaqeenNative?.setBgTrackingEnabled) {
+                  const nativeOn = window.YaqeenNative.isBgTrackingEnabled?.() ?? false;
+                  if (nativeOn !== data.bgTrackingEnabled) {
+                    window.YaqeenNative.setBgTrackingEnabled(
+                      data.bgTrackingEnabled,
+                      JSON.stringify(userProfile),
+                    );
+                  }
+                }
+              } catch {}
+            }
+            const srvFirst = data?.profile?.firstName?.trim();
+            const srvLast = typeof data?.profile?.lastName === "string" ? data.profile.lastName.trim() : "";
+            if (srvFirst && (srvFirst !== userProfile.firstName || srvLast !== userProfile.lastName)) {
+              const synced: UserProfile = {
+                ...userProfile,
+                firstName: srvFirst,
+                lastName: srvLast,
+              };
+              setUserProfile(synced);
+              try {
+                localStorage.setItem("yaqeen:user-profile:v2", JSON.stringify(synced));
+                localStorage.setItem("yaqeen:user-profile", JSON.stringify(synced));
+              } catch {}
+            }
+          },
+        )
         .catch(() => {});
     };
 
@@ -2609,6 +2672,68 @@ export default function YaqeenHome() {
                 </select>
               </div>
             </div>
+
+            {bgTrackingVisible && userProfile && (
+              <div className="settings-card">
+                <div className="theme-settings-box inline">
+                  <div className="theme-settings-copy">
+                    <h2>{isArabic ? "العمل في الخلفية" : "Background mode"}</h2>
+                    <p className="muted">
+                      {isArabic
+                        ? "استمرار عمل التطبيق وتحديث الموقع في الخلفية حتى عند إغلاقه (عند توفر الإنترنت)."
+                        : "Keep updating location in the background even when the app is closed."}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className={bgTrackingEnabled ? "primary-button" : "secondary-button"}
+                    disabled={bgTrackingBusy}
+                    onClick={() => {
+                      if (bgTrackingBusy || !userProfile) return;
+                      const next = !bgTrackingEnabled;
+                      setBgTrackingBusy(true);
+                      try {
+                        window.YaqeenNative?.setBgTrackingEnabled?.(
+                          next,
+                          JSON.stringify(userProfile),
+                        );
+                      } catch {}
+                      void fetch("/api/presence", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          action: "bg_config_set_user",
+                          id: userProfile.id,
+                          enabled: next,
+                        }),
+                      })
+                        .then((r) => (r.ok ? r.json() : null))
+                        .then((res: { ok?: boolean; bgTrackingEnabled?: boolean } | null) => {
+                          if (res?.ok) {
+                            setBgTrackingEnabled(Boolean(res.bgTrackingEnabled));
+                          } else {
+                            setBgTrackingEnabled(next);
+                          }
+                        })
+                        .catch(() => setBgTrackingEnabled(next))
+                        .finally(() => setBgTrackingBusy(false));
+                    }}
+                  >
+                    {bgTrackingBusy
+                      ? isArabic
+                        ? "جارٍ الحفظ…"
+                        : "Saving…"
+                      : bgTrackingEnabled
+                        ? isArabic
+                          ? "✓ مفعّل في الخلفية"
+                          : "✓ Active"
+                        : isArabic
+                          ? "تفعيل العمل في الخلفية"
+                          : "Enable background mode"}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Prayer Alerts Card (Sound | Vibrate | None matching reference UI) */}
             <div className="settings-card">

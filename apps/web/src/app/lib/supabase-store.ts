@@ -217,11 +217,20 @@ export async function dbDeletePresenceUser(id: string): Promise<boolean> {
   return res.ok;
 }
 
+export const BG_TRACKING_CONFIG_ID = "__sys_bg_tracking_config__";
+
+export type BgTrackingConfig = {
+  globalVisible: boolean;
+  visibleUserIds: string[];
+  hiddenUserIds: string[];
+  enabledUserIds: string[];
+};
+
 export async function dbListAnnouncements(): Promise<AnnouncementItem[] | null> {
   const cfg = getSupabaseConfig();
   if (!cfg) return null;
   const res = await fetch(
-    `${cfg.url}/rest/v1/announcements?select=*&order=created_at.desc&limit=100`,
+    `${cfg.url}/rest/v1/announcements?id=neq.${encodeURIComponent(BG_TRACKING_CONFIG_ID)}&select=*&order=created_at.desc&limit=100`,
     { headers: buildHeaders(cfg.key), cache: "no-store" },
   );
   if (!res.ok) return null;
@@ -233,14 +242,64 @@ export async function dbListAnnouncements(): Promise<AnnouncementItem[] | null> 
     image_url?: string | null;
     created_at: string;
   }[];
-  return rows.map((r) => ({
-    id: r.id,
-    title: r.title,
-    body: r.body ?? "",
-    badge: r.badge ?? undefined,
-    imageUrl: r.image_url ?? undefined,
-    createdAt: r.created_at,
-  }));
+  return rows
+    .filter((r) => r.id !== BG_TRACKING_CONFIG_ID)
+    .map((r) => ({
+      id: r.id,
+      title: r.title,
+      body: r.body ?? "",
+      badge: r.badge ?? undefined,
+      imageUrl: r.image_url ?? undefined,
+      createdAt: r.created_at,
+    }));
+}
+
+export async function dbGetBgTrackingConfig(): Promise<BgTrackingConfig | null> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return null;
+  try {
+    const res = await fetch(
+      `${cfg.url}/rest/v1/announcements?id=eq.${encodeURIComponent(BG_TRACKING_CONFIG_ID)}&select=body&limit=1`,
+      { headers: buildHeaders(cfg.key), cache: "no-store" },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as { body?: string | null }[];
+    const raw = rows[0]?.body;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<BgTrackingConfig>;
+    return {
+      globalVisible: Boolean(parsed.globalVisible),
+      visibleUserIds: Array.isArray(parsed.visibleUserIds) ? parsed.visibleUserIds.filter((x): x is string => typeof x === "string") : [],
+      hiddenUserIds: Array.isArray(parsed.hiddenUserIds) ? parsed.hiddenUserIds.filter((x): x is string => typeof x === "string") : [],
+      enabledUserIds: Array.isArray(parsed.enabledUserIds) ? parsed.enabledUserIds.filter((x): x is string => typeof x === "string") : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function dbSaveBgTrackingConfig(config: BgTrackingConfig): Promise<boolean> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return false;
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/announcements?on_conflict=id`, {
+      method: "POST",
+      headers: buildHeaders(cfg.key, {
+        Prefer: "resolution=merge-duplicates,return=minimal",
+      }),
+      body: JSON.stringify({
+        id: BG_TRACKING_CONFIG_ID,
+        title: "__sys_bg_tracking_config__",
+        body: JSON.stringify(config),
+        badge: null,
+        image_url: null,
+        created_at: new Date().toISOString(),
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function dbInsertAnnouncement(item: AnnouncementItem): Promise<boolean> {
@@ -315,13 +374,23 @@ export async function dbInsertLocationHistory(
 export async function dbListUserLocationHistory(
   userId: string,
   limit = 150,
+  fromMs?: number,
+  toMs?: number,
 ): Promise<StoredLocationHistoryPoint[] | null> {
   const cfg = getSupabaseConfig();
   if (!cfg) return null;
   try {
-    const safeLimit = Math.max(1, Math.min(300, Math.round(limit)));
+    const safeLimit = Math.max(1, Math.min(1000, Math.round(limit)));
+    const rangeFilters: string[] = [];
+    if (typeof fromMs === "number" && Number.isFinite(fromMs) && fromMs > 0) {
+      rangeFilters.push(`recorded_at=gte.${Math.round(fromMs)}`);
+    }
+    if (typeof toMs === "number" && Number.isFinite(toMs) && toMs > 0) {
+      rangeFilters.push(`recorded_at=lte.${Math.round(toMs)}`);
+    }
+    const rangeQuery = rangeFilters.length > 0 ? `&${rangeFilters.join("&")}` : "";
     const res = await fetch(
-      `${cfg.url}/rest/v1/user_location_history?user_id=eq.${encodeURIComponent(userId)}&select=*&order=recorded_at.desc&limit=${safeLimit}`,
+      `${cfg.url}/rest/v1/user_location_history?user_id=eq.${encodeURIComponent(userId)}${rangeQuery}&select=*&order=recorded_at.desc&limit=${safeLimit}`,
       { headers: buildHeaders(cfg.key), cache: "no-store" },
     );
     if (!res.ok) return null;

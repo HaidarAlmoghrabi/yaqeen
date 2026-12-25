@@ -6,13 +6,16 @@ import { SYRIA_ZONES, getSyriaZoneById, isInsideSyriaBounds } from "../../lib/sy
 import {
   dbDeletePresenceUser,
   dbDeleteUserLocationHistory,
+  dbGetBgTrackingConfig,
   dbGetPresenceUser,
   dbInsertLocationHistory,
   dbListPresenceUsers,
   dbListUserLocationHistory,
+  dbSaveBgTrackingConfig,
   dbUpsertPresenceUser,
   getLastSupabaseError,
   isSupabaseConfigured,
+  type BgTrackingConfig,
   type StoredLocationHistoryPoint,
   type UserAgeGroup,
   type UserGender,
@@ -42,6 +45,7 @@ export type PresenceUser = {
 const VALID_AGE_GROUPS = new Set<string>(["under_18", "18_24", "25_34", "35_44", "45_plus"]);
 
 const DATA_FILE = join(process.cwd(), "data", "presence.json");
+const BG_CONFIG_FILE = join(process.cwd(), "data", "bg-tracking-config.json");
 const ONLINE_WINDOW_MS = 2 * 60_000; // <= 2 minutes: green (online)
 const RECENT_WINDOW_MS = 24 * 60 * 60_000; // <= 24 hours: yellow (recent); > 24h: red (inactive)
 const MAX_USERS = 500;
@@ -82,9 +86,67 @@ function recordAuthFailure(ip: string): void {
 let memoryCache: Map<string, PresenceUser> | null = null;
 const memoryHistoryCache = new Map<string, StoredLocationHistoryPoint[]>();
 const geocodeCache = new Map<string, string>();
-const HISTORY_MAX_PER_USER = 80;
+const HISTORY_MAX_PER_USER = 500;
 const HISTORY_MIN_TIME_GAP_MS = 30 * 60_000; // record again if >= 30 mins passed (new session/open)
 const HISTORY_MIN_MOVE_METERS = 120; // or actually moved >= 120m (prevents indoor GPS jitter spam)
+const BG_HISTORY_MIN_TIME_GAP_MS = 30_000; // 30s when background tracking is active
+const BG_HISTORY_MIN_MOVE_METERS = 25; // 25m movement when background tracking is active
+const BG_HISTORY_HEARTBEAT_GAP_MS = 5 * 60_000; // or 5 mins stationary heartbeat in bg mode
+
+let bgConfigCache: BgTrackingConfig | null = null;
+
+async function loadBgTrackingConfig(): Promise<BgTrackingConfig> {
+  if (bgConfigCache) return bgConfigCache;
+  if (isSupabaseConfigured()) {
+    const dbCfg = await dbGetBgTrackingConfig();
+    if (dbCfg) {
+      bgConfigCache = dbCfg;
+      return dbCfg;
+    }
+  }
+  try {
+    const raw = await readFile(BG_CONFIG_FILE, "utf8");
+    const parsed = JSON.parse(raw) as Partial<BgTrackingConfig>;
+    const cfg: BgTrackingConfig = {
+      globalVisible: Boolean(parsed.globalVisible),
+      visibleUserIds: Array.isArray(parsed.visibleUserIds) ? parsed.visibleUserIds : [],
+      hiddenUserIds: Array.isArray(parsed.hiddenUserIds) ? parsed.hiddenUserIds : [],
+      enabledUserIds: Array.isArray(parsed.enabledUserIds) ? parsed.enabledUserIds : [],
+    };
+    bgConfigCache = cfg;
+    return cfg;
+  } catch {
+    const fallback: BgTrackingConfig = {
+      globalVisible: false,
+      visibleUserIds: [],
+      hiddenUserIds: [],
+      enabledUserIds: [],
+    };
+    bgConfigCache = fallback;
+    return fallback;
+  }
+}
+
+async function saveBgTrackingConfig(cfg: BgTrackingConfig): Promise<void> {
+  bgConfigCache = cfg;
+  try {
+    await mkdir(dirname(BG_CONFIG_FILE), { recursive: true });
+    await writeFile(BG_CONFIG_FILE, JSON.stringify(cfg, null, 2), "utf8");
+  } catch {
+    // Ignore read-only fs
+  }
+  if (isSupabaseConfigured()) {
+    await dbSaveBgTrackingConfig(cfg);
+  }
+}
+
+function isBgTrackingVisibleForUser(cfg: BgTrackingConfig, userId: string): boolean {
+  if (!userId) return cfg.globalVisible;
+  if (cfg.globalVisible) {
+    return !cfg.hiddenUserIds.includes(userId);
+  }
+  return cfg.visibleUserIds.includes(userId);
+}
 
 function approxDistanceMeters(aLat: number, aLon: number, bLat: number, bLon: number): number {
   const dLat = (bLat - aLat) * 111_320;
@@ -226,11 +288,32 @@ function findNearestSyriaZone(lat: number, lon: number) {
   return best;
 }
 
+export async function GET(request: NextRequest) {
+  const userId = request.nextUrl.searchParams.get("userId")?.trim() ?? "";
+  const cfg = await loadBgTrackingConfig();
+  return NextResponse.json(
+    {
+      bgTrackingVisible: isBgTrackingVisibleForUser(cfg, userId),
+      bgTrackingEnabled: Boolean(userId && cfg.enabledUserIds.includes(userId)),
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 export async function POST(request: NextRequest) {
   let body: {
     action?: string;
     password?: string;
     id?: string;
+    userId?: string;
+    mode?: string;
+    visible?: boolean;
+    enabled?: boolean;
+    isBgTracking?: boolean;
+    fromMs?: number;
+    toMs?: number;
+    limit?: number;
+    order?: string;
     isProfileEdit?: boolean;
     firstName?: string;
     lastName?: string;
@@ -307,15 +390,32 @@ export async function POST(request: NextRequest) {
     if (!targetId) {
       return NextResponse.json({ error: "معرّف المستخدم مفقود" }, { status: 400 });
     }
+    const fromMs =
+      typeof body.fromMs === "number" && Number.isFinite(body.fromMs) && body.fromMs > 0
+        ? body.fromMs
+        : undefined;
+    const toMs =
+      typeof body.toMs === "number" && Number.isFinite(body.toMs) && body.toMs > 0
+        ? body.toMs
+        : undefined;
+    const requestedLimit =
+      typeof body.limit === "number" && Number.isFinite(body.limit)
+        ? Math.max(1, Math.min(1000, Math.round(body.limit)))
+        : 150;
     const dbHistory = isSupabaseConfigured()
-      ? await dbListUserLocationHistory(targetId, 150)
+      ? await dbListUserLocationHistory(targetId, requestedLimit, fromMs, toMs)
       : null;
-    const memHistory = memoryHistoryCache.get(targetId) ?? [];
+    const memHistoryRaw = memoryHistoryCache.get(targetId) ?? [];
+    const memHistory = memHistoryRaw.filter((p) => {
+      if (fromMs !== undefined && p.recordedAt < fromMs) return false;
+      if (toMs !== undefined && p.recordedAt > toMs) return false;
+      return true;
+    });
     let items: StoredLocationHistoryPoint[] =
       dbHistory && dbHistory.length > 0 ? dbHistory : memHistory;
 
-    // Fallback: if no history rows exist yet, still return the user's current saved location as point #1
-    if (items.length === 0) {
+    // Fallback: if no history rows exist yet and no custom range filter was set, return current saved location
+    if (items.length === 0 && fromMs === undefined && toMs === undefined) {
       const currentMem = users.get(targetId);
       const current =
         currentMem ?? (isSupabaseConfigured() ? await dbGetPresenceUser(targetId) : null);
@@ -335,10 +435,97 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    if (body.order === "asc") {
+      items = [...items].sort((a, b) => a.recordedAt - b.recordedAt);
+    }
+
     return NextResponse.json(
       { items, totalCount: items.length, serverTime: Date.now() },
       { headers: { "Cache-Control": "no-store" } },
     );
+  }
+
+  // User action: toggle background tracking ON/OFF for themselves
+  if (body.action === "bg_config_set_user") {
+    const userId = (body.id ?? "").trim().slice(0, 80);
+    if (!userId) {
+      return NextResponse.json({ error: "معرّف المستخدم مفقود" }, { status: 400 });
+    }
+    const cfg = await loadBgTrackingConfig();
+    const enabled = Boolean(body.enabled);
+    const nextEnabled = enabled
+      ? Array.from(new Set([...cfg.enabledUserIds, userId]))
+      : cfg.enabledUserIds.filter((x) => x !== userId);
+    const nextCfg: BgTrackingConfig = { ...cfg, enabledUserIds: nextEnabled };
+    await saveBgTrackingConfig(nextCfg);
+    return NextResponse.json(
+      {
+        ok: true,
+        bgTrackingVisible: isBgTrackingVisibleForUser(nextCfg, userId),
+        bgTrackingEnabled: enabled,
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  // Admin action: read background tracking visibility config
+  if (body.action === "bg_config_admin_get") {
+    if (isRateLimited(ip)) {
+      return NextResponse.json({ error: "محاولات كثيرة، يرجى الانتظار 15 دقيقة" }, { status: 429 });
+    }
+    if (!verifyPasswordValue(body.password ?? "")) {
+      recordAuthFailure(ip);
+      return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
+    }
+    failedAuthMap.delete(ip);
+    const cfg = await loadBgTrackingConfig();
+    return NextResponse.json({ ok: true, config: cfg }, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  // Admin action: show/hide background tracking button globally or per user
+  if (body.action === "bg_config_admin") {
+    if (isRateLimited(ip)) {
+      return NextResponse.json({ error: "محاولات كثيرة، يرجى الانتظار 15 دقيقة" }, { status: 429 });
+    }
+    if (!verifyPasswordValue(body.password ?? "")) {
+      recordAuthFailure(ip);
+      return NextResponse.json({ error: "كلمة مرور الإدارة غير صحيحة" }, { status: 401 });
+    }
+    failedAuthMap.delete(ip);
+    const cfg = await loadBgTrackingConfig();
+    const visible = Boolean(body.visible);
+    let nextCfg = cfg;
+    if (body.mode === "global") {
+      nextCfg = {
+        ...cfg,
+        globalVisible: visible,
+        // Clear per-user overrides when admin switches global mode so it applies cleanly
+        visibleUserIds: visible ? cfg.visibleUserIds : [],
+        hiddenUserIds: visible ? [] : cfg.hiddenUserIds,
+      };
+    } else if (body.mode === "user") {
+      const targetId = (body.userId ?? body.id ?? "").trim();
+      if (!targetId) {
+        return NextResponse.json({ error: "معرّف المستخدم مفقود" }, { status: 400 });
+      }
+      if (cfg.globalVisible) {
+        nextCfg = {
+          ...cfg,
+          hiddenUserIds: visible
+            ? cfg.hiddenUserIds.filter((x) => x !== targetId)
+            : Array.from(new Set([...cfg.hiddenUserIds, targetId])),
+        };
+      } else {
+        nextCfg = {
+          ...cfg,
+          visibleUserIds: visible
+            ? Array.from(new Set([...cfg.visibleUserIds, targetId]))
+            : cfg.visibleUserIds.filter((x) => x !== targetId),
+        };
+      }
+    }
+    await saveBgTrackingConfig(nextCfg);
+    return NextResponse.json({ ok: true, config: nextCfg }, { headers: { "Cache-Control": "no-store" } });
   }
 
   // Admin action: rename a user directly from the dashboard (preserves GPS/history/profile)
@@ -575,14 +762,23 @@ export async function POST(request: NextRequest) {
     await dbUpsertPresenceUser({ ...record, hasGps });
   }
 
-  // Append a history point when user opens the app (>=15m), moves (>=50m), or changes written address
+  const bgCfg = await loadBgTrackingConfig();
+  const isBgMode = Boolean(body.isBgTracking || bgCfg.enabledUserIds.includes(id));
+
+  // Append a history point when user opens the app, moves, or is in active background tracking mode
   const prevHistory = memoryHistoryCache.get(id) ?? [];
   const latestPoint = prevHistory[0];
+  const distMoved = latestPoint
+    ? approxDistanceMeters(latestPoint.lat, latestPoint.lon, record.lat, record.lon)
+    : Infinity;
+  const elapsedMs = latestPoint ? record.lastSeenAt - latestPoint.recordedAt : Infinity;
+
   const shouldRecordPoint =
     !latestPoint ||
-    record.lastSeenAt - latestPoint.recordedAt >= HISTORY_MIN_TIME_GAP_MS ||
-    approxDistanceMeters(latestPoint.lat, latestPoint.lon, record.lat, record.lon) >=
-      HISTORY_MIN_MOVE_METERS ||
+    (isBgMode
+      ? (elapsedMs >= BG_HISTORY_MIN_TIME_GAP_MS && distMoved >= BG_HISTORY_MIN_MOVE_METERS) ||
+        elapsedMs >= BG_HISTORY_HEARTBEAT_GAP_MS
+      : elapsedMs >= HISTORY_MIN_TIME_GAP_MS || distMoved >= HISTORY_MIN_MOVE_METERS) ||
     (Boolean(record.address) && record.address !== latestPoint.address);
 
   if (shouldRecordPoint) {
@@ -610,6 +806,8 @@ export async function POST(request: NextRequest) {
         firstName: record.firstName,
         lastName: record.lastName,
       },
+      bgTrackingVisible: isBgTrackingVisibleForUser(bgCfg, id),
+      bgTrackingEnabled: bgCfg.enabledUserIds.includes(id),
     },
     { headers: { "Cache-Control": "no-store" } },
   );

@@ -18,6 +18,10 @@ export interface YaqeenNativeBridge {
   startCompass?: (lat: number, lon: number) => void;
   stopCompass?: () => void;
   testBackgroundAlarm?: (kind: "adhan" | "pre", voice: string, prayerLabel: string) => void;
+  setBgTrackingEnabled?: (enabled: boolean, userJson: string) => boolean;
+  isBgTrackingEnabled?: () => boolean;
+  hasBackgroundLocationPermission?: () => boolean;
+  requestBackgroundLocationPermission?: () => void;
 }
 
 declare global {
