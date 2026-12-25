@@ -197,8 +197,8 @@ async function playGentleChime(): Promise<void> {
         await ctx.resume().catch(() => {});
       }
       const now = ctx.currentTime;
-      // Repeat the gentle two-note chime 3 times (0s, 1.45s, 2.90s)
-      const offsets = [0, 1.45, 2.9];
+      // Gentle single two-note chime
+      const offsets = [0];
       for (const offset of offsets) {
         const notes = [
           { freq: 587.33, start: offset, duration: 0.75, gain: 0.19 * volScale }, // D5 warm fundamental

@@ -17,6 +17,9 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.VolumeProvider
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -84,6 +87,7 @@ class AdhanPlaybackService : Service() {
     }
 
     private var mediaPlayer: MediaPlayer? = null
+    private var mediaSession: MediaSession? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var currentIsAdhan = false
     private var currentKind = ""
@@ -277,6 +281,7 @@ class AdhanPlaybackService : Service() {
             mainHandler.postDelayed({ stopPlaybackAndFinish(removeNotification = true) }, ADHAN_MAX_DURATION_MS)
         } else if ((isPre || kind == "wird" || kind == "kursi") && canPlaySound) {
             playRawAudio(R.raw.pre_prayer_chime, removeNotifOnComplete = false)
+            mainHandler.postDelayed({ stopPlaybackAndFinish(removeNotification = false) }, 1_400L)
         } else {
             mainHandler.postDelayed({ stopPlaybackAndFinish(removeNotification = isAdhan) }, 6_000L)
         }
@@ -292,6 +297,8 @@ class AdhanPlaybackService : Service() {
                 AudioManager.STREAM_MUSIC,
                 AudioManager.STREAM_RING,
                 AudioManager.STREAM_NOTIFICATION,
+                AudioManager.STREAM_ALARM,
+                AudioManager.STREAM_SYSTEM,
             )
             val snapshot = mutableMapOf<Int, Int>()
             for (stream in streams) {
@@ -321,9 +328,61 @@ class AdhanPlaybackService : Service() {
         } catch (_: Exception) {
             volumeWatcherRegistered = false
         }
+
+        try {
+            val session = MediaSession(this, "YaqeenAdhanSession")
+            session.setCallback(object : MediaSession.Callback() {
+                override fun onStop() {
+                    if (currentIsAdhan && isAdhanActive) {
+                        mainHandler.post { stopPlaybackAndFinish(removeNotification = true) }
+                    }
+                }
+
+                override fun onPause() {
+                    if (currentIsAdhan && isAdhanActive) {
+                        mainHandler.post { stopPlaybackAndFinish(removeNotification = true) }
+                    }
+                }
+            })
+            session.setPlaybackState(
+                PlaybackState.Builder()
+                    .setActions(
+                        PlaybackState.ACTION_STOP or
+                            PlaybackState.ACTION_PAUSE or
+                            PlaybackState.ACTION_PLAY_PAUSE,
+                    )
+                    .setState(PlaybackState.STATE_PLAYING, 0L, 1.0f)
+                    .build(),
+            )
+            session.setPlaybackToRemote(
+                object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 100, 50) {
+                    override fun onAdjustVolume(direction: Int) {
+                        if (direction == 0) return
+                        if (!currentIsAdhan || !isAdhanActive) return
+                        if (SystemClock.elapsedRealtime() - playbackStartedAtMs < VOLUME_GUARD_MS) return
+                        mainHandler.post { stopPlaybackAndFinish(removeNotification = true) }
+                    }
+
+                    override fun onSetVolumeTo(volume: Int) {
+                        if (!currentIsAdhan || !isAdhanActive) return
+                        if (SystemClock.elapsedRealtime() - playbackStartedAtMs < VOLUME_GUARD_MS) return
+                        mainHandler.post { stopPlaybackAndFinish(removeNotification = true) }
+                    }
+                },
+            )
+            session.isActive = true
+            mediaSession = session
+        } catch (_: Exception) {
+        }
     }
 
     private fun unregisterVolumeButtonStopWatcher() {
+        try {
+            mediaSession?.isActive = false
+            mediaSession?.release()
+        } catch (_: Exception) {
+        }
+        mediaSession = null
         if (volumeWatcherRegistered) {
             try {
                 unregisterReceiver(volumeReceiver)
