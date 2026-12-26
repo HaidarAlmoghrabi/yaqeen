@@ -1,92 +1,382 @@
 export const OFFLINE_WISDOM: { ar: string; en: string }[] = [
-  { ar: "اجعل للقرآن في يومك وقتاً لا يزاحمه شيء.", en: "Give the Quran a place in your day that nothing displaces." },
-  { ar: "القليل الدائم يفتح أبواباً كثيرة من الخير.", en: "Small, steady steps open many doors of goodness." },
-  { ar: "ألا بذكر الله تطمئن القلوب وتزول الهموم.", en: "Verily, in the remembrance of Allah do hearts find rest." },
-  { ar: "من لزم الاستغفار جعل الله له من كل ضيق مخرجاً.", en: "Whoever stays consistent in seeking forgiveness finds relief from every hardship." },
-  { ar: "ابدأ يومك بالتوكل على الله، فإن من توكل عليه كفاه.", en: "Begin your day trusting in Allah, for He suffices those who rely on Him." },
-  { ar: "الصبر ضياء يهدي القلب حين تشتد الظروف.", en: "Patience is a light that guides the heart when times grow tough." },
-  { ar: "حسن الخلق أثقل شيء في الميزان وأقرب طريق للقلوب.", en: "Good character is the heaviest on the scale and closest path to hearts." },
-  { ar: "من شكر النعمة زادها الله وبارك له فيها.", en: "Gratitude brings increase and lasting blessing." },
-  { ar: "الكلمة الطيبة صدقة وتترك أثراً لا يزول.", en: "A kind word is charity and leaves an enduring mark." },
-  { ar: "لا تحقرنّ من المعروف شيئاً ولو أن تلقى أخاك بوجه طلق.", en: "Never belittle any act of kindness, even meeting others with a warm smile." },
-  { ar: "الوقت أمانة وعمرك هو رأس مالك فاملأه بما ينفع.", en: "Time is a trust; fill your days with what truly benefits." },
-  { ar: "من أصلح ما بينه وبين الله أصلح الله ما بينه وبين الناس.", en: "Whoever mends their bond with Allah, Allah mends their bonds with people." },
-  { ar: "الدعاء سلاح المؤمن وباب لا يُغلق أبداً.", en: "Supplication is a doorway that never closes." },
-  { ar: "التواضع رفعة، ومن تواضع لله رفعه.", en: "Humility elevates; whoever humbles themselves for Allah is raised." },
-  { ar: "الرفق ما كان في شيء إلا زانه.", en: "Gentleness adorns everything it touches." },
-  { ar: "النية الصالحة تحوّل العادات اليومية إلى عبادات.", en: "A sincere intention turns daily habits into worship." },
-  { ar: "الرفيق الصالح يعينك على الثبات ويذكّرك بالله.", en: "A righteous companion helps you stay steadfast and mindful of Allah." },
-  { ar: "داوم على وردك اليومي ولو صفحة واحدة لا تنقطع.", en: "Keep your daily Quran wird, even one steady page without stopping." },
-  { ar: "احفظ لسانك تحفظ دينك ومودّتك مع الناس.", en: "Guard your tongue to protect your faith and affection." },
-  { ar: "الرضا بقضاء الله يملأ الصدر سكينة وغنى.", en: "Contentment with Allah's decree fills the chest with serenity." },
-  { ar: "من سلك طريقاً يلتمس فيه علماً سهّل الله له طريقاً إلى الجنة.", en: "Whoever walks a path seeking knowledge has their path to Paradise made easy." },
-  { ar: "الاعتذار الصادق شجاعة ونقاء قلب لا ضعف.", en: "A sincere apology is courage and purity of heart, not weakness." },
-  { ar: "اجعل التنافس في الخير والعمل الصالح لا في المظاهر.", en: "Compete in goodness and righteous deeds, not appearances." },
-  { ar: "كل صباح جديد هو رحمة وفرصة لبداية أجمل مع الله.", en: "Every new morning is a mercy and a fresh beginning with Allah." },
-  { ar: "إتقان العمل أمانة، وإن الله يحب إذا عمل أحدكم عملاً أن يتقنه.", en: "Excellence in work is a trust beloved to Allah." },
-  { ar: "من حفظ العهد والأمانة حفظ الله له مكانته بين الناس.", en: "Those who keep their word and trust earn lasting respect." },
-  { ar: "القراءة في كتاب الله غذاء للعقل وسكينة للروح.", en: "Reading the Book of Allah nourishes the mind and calms the soul." },
-  { ar: "كن ألين الناس قولاً وأصدقهم وعداً وأثبتهم عملاً.", en: "Speak gently, keep promises faithfully, and stay steady in deeds." },
-  { ar: "برّ الوالدين باب مفتوح للبركة والتوفيق في كل أمر.", en: "Honoring parents is an open gate to blessing and success." },
-  { ar: "ازرع معروفاً أينما حللت، فإن الله لا يضيع أجر المحسنين.", en: "Plant goodness wherever you go; Allah never wastes the reward of those who do good." },
-  { ar: "من راقب قلبه وأصلح سريرته استقامت حياته كلها.", en: "Care for your heart and inner state, and your whole life aligns." },
-  { ar: "أحسن إلى الناس تجد للخير والتيسير ألف طريق.", en: "Treat people with ihsan and find a thousand ways to ease." },
-  { ar: "الصلاة على النبي ﷺ تفرّج الهمّ وتغفر الذنب.", en: "Sending blessings upon the Prophet ﷺ relieves worry and brings forgiveness." },
-  { ar: "الصدق طمأنينة والوفاء شيمة الكرام.", en: "Truthfulness brings peace, and loyalty is the mark of the noble." },
-  { ar: "سامح لتخفف عن قلبك وتنال عفو الله ومغفرته.", en: "Forgive to lighten your heart and invite Allah's pardon." },
-  { ar: "البيت الذي يُتلى فيه القرآن تتنزل فيه السكينة والبركة.", en: "A home where the Quran is recited is filled with tranquility and blessing." },
-  { ar: "الصدقة لا تنقص مالاً بل تزيده بركة وطمأنينة.", en: "Charity never decreases wealth; it multiplies blessing." },
-  { ar: "حسن الظن بالله يفتح أبواب الفرج حين تُغلق الأسباب.", en: "Thinking well of Allah opens relief when worldly doors close." },
-  { ar: "القلب الشاكر يرى نعم الله في أصغر تفاصيل يومه.", en: "A grateful heart sees Allah's blessings in the smallest details." },
-  { ar: "التروّي والأناة يحميان من الندم والعجلة.", en: "Deliberation and calm protect from haste and regret." },
-  { ar: "لا تؤجل خيراً تقدر عليه اليوم إلى الغد.", en: "Never postpone a good deed you can do today." },
-  { ar: "الصلاة نور في الوجه وسكينة في القلب وبركة في الرزق.", en: "Prayer brings light to the face, peace to the heart, and blessing in provision." },
-  { ar: "من كان في حاجة أخيه كان الله في حاجته.", en: "Whoever fulfills a brother's need, Allah fulfills theirs." },
-  { ar: "السكينة لا تُشترى، بل تُنال بالقرب من الله.", en: "Serenity cannot be bought; it is earned through nearness to Allah." },
-  { ar: "قيام الليل ولو بركعتين شرف المؤمن ومفتاح الإجابة.", en: "Even two units of night prayer are the honor of the believer." },
-  { ar: "أحبّ الأعمال إلى الله أدومها وإن قلّ.", en: "The most beloved deeds to Allah are the most consistent, even if small." },
-  { ar: "الغنى الحقيقي غنى النفس وراحة الضمير.", en: "True richness is richness of the soul and a clear conscience." },
-  { ar: "من عفا وأصلح فأجره على الله.", en: "Whoever pardons and reconciles has their reward with Allah." },
-  { ar: "ابدأ بالسلام تنشر المودة وتطفئ الجفاء.", en: "Spread peace and warmth wherever you enter." },
-  { ar: "التقوى تجعل لك من كل همّ فرجاً ومن كل ضيق مخرجاً.", en: "Mindfulness of Allah brings relief from every worry and a way out of hardship." },
-  { ar: "جاهد نفسك على الإخلاص، فما كان لله دام واتصل.", en: "Strive for sincerity; whatever is for Allah lasts and endures." },
-  { ar: "الإنصات بأدب علامة الحكمة والعقل الراجح.", en: "Listening with courtesy is a sign of wisdom." },
-  { ar: "صلة الرحم تبارك في العمر وتبسط في الرزق.", en: "Maintaining family ties blesses life and expands provision." },
-  { ar: "لا تقنط من رحمة الله، فإن الفرج أقرب مما تظن.", en: "Never despair of Allah's mercy; relief is closer than you imagine." },
-  { ar: "تذكّر دائماً: إن مع العسر يسراً.", en: "Always remember: truly, with hardship comes ease." },
-  { ar: "أجمل ما في اليوم دقائق خلوة صادقة مع الله.", en: "The finest part of any day is a few sincere moments alone with Allah." },
-  { ar: "القناعة كنز لا يفنى وراحة لا تُقدّر بثمن.", en: "Contentment is an inexhaustible treasure." },
-  { ar: "اجعل أثر خطواتك في الدنيا نفعاً وبسمة ودعاءً لك.", en: "Let your footsteps leave benefit, smiles, and prayers behind." },
-  { ar: "حفظ الجوارح عن الحرام يورث حلاوة الإيمان في القلب.", en: "Guarding oneself from harm brings the sweetness of faith." },
-  { ar: "التفاؤل بالخير سنّة نبوية تملأ النفس أملاً وعزماً.", en: "Optimism is a Prophetic sunnah that fills the soul with hope." },
-  { ar: "إذا ضاقت بك الدنيا فالجأ إلى السجود، ففيه القرب والأمان.", en: "When the world feels narrow, turn to prostration where closeness and safety lie." },
-  { ar: "العلم بلا أدب كالشجر بلا ثمر.", en: "Knowledge without manners is like a tree without fruit." },
-  { ar: "تعلّم أن تهدأ حين يغضب غيرك، فتلك قوة الحلم.", en: "Learn to remain calm when others grow angry; that is true strength." },
-  { ar: "كل تسبيحة تغرس لك غرساً في الجنة فلا تفتر عنها.", en: "Every remembrance plants a blessing for you; never grow weary of it." },
-  { ar: "القلب السليم الخالي من الحقد أنقى ما يلقى به العبد ربه.", en: "A sound heart free of rancor is the purest gift to meet Allah with." },
-  { ar: "العدل والإنصاف يرفعان قدر الإنسان في الدنيا والآخرة.", en: "Fairness and justice elevate a person in both worlds." },
-  { ar: "لا تندم على معروف صنعته، فالأجر محفوظ عند الكريم.", en: "Never regret a kindness you gave; its reward is preserved with the Most Generous." },
-  { ar: "بشّر ولا تنفّر، ويسّر ولا تعسّر.", en: "Give glad tidings, do not repel; make things easy, not difficult." },
-  { ar: "من صدق الله في عزمه صدقه الله في تيسيره.", en: "Whoever is truthful with Allah in resolve will be granted ease." },
-  { ar: "اختم يومك بمحاسبة لطيفة واستغفار وتوكل هادئ.", en: "End your day with gentle reflection, seeking forgiveness, and peaceful trust." },
-  { ar: "التعاون على البر والتقوى يجعل المستحيل سهلاً.", en: "Cooperating in righteousness makes the difficult effortless." },
-  { ar: "آية واحدة تتدبرها بقلب حاضر قد تغيّر حياتك كلها.", en: "A single verse reflected upon with a present heart can transform your life." },
-  { ar: "اجعل لسانك رطباً بذكر الله في حلك وترحالك.", en: "Keep your tongue moist with the remembrance of Allah wherever you go." },
-  { ar: "الشكر على النعم الصغيرة يجلب النعم الكبيرة.", en: "Thankfulness for small blessings invites greater ones." },
-  { ar: "اللهم يا مقلب القلوب ثبّت قلوبنا على دينك وطاعتك.", en: "O Turner of hearts, keep our hearts firm upon Your faith and obedience." },
-  { ar: "لا تستصغر دعوة صادقة في جوف الليل؛ فقد تفتح بها أبواب السماء.", en: "Never underestimate a sincere prayer in the quiet of night." },
-  { ar: "الرحمة بالضعفاء والحيوان سبب لرحمة الرحمن بك.", en: "Showing mercy to the weak invites the mercy of the Most Merciful." },
-  { ar: "خير الناس أنفعهم للناس.", en: "The best of people are those most beneficial to others." },
-  { ar: "السكوت عند الغضب حكمة تحفظ الودّ وتمنع الجراح.", en: "Silence in anger is wisdom that preserves love and prevents wounds." },
-  { ar: "اجعل بينك وبين الله خبيئة عمل صالح لا يعلمها غيره.", en: "Keep a hidden righteous deed between you and Allah alone." },
-  { ar: "الأمل بالله لا يخيب أبداً، مهما طال الانتظار.", en: "Hope in Allah is never disappointed, no matter how long the wait." },
-  { ar: "صلاة الفجر في وقتها بداية مباركة تملأ يومك نوراً وحفظاً.", en: "Fajr prayer on time fills your entire day with light and protection." },
-  { ar: "من رضي بما قسم الله له كان أغنى الناس.", en: "Whoever is content with what Allah apportioned is the richest of people." },
-  { ar: "الابتسامة الصادقة تفتح القلوب وتُدخل السرور بلا تكلفة.", en: "A genuine smile opens hearts and brings joy effortlessly." },
-  { ar: "لا تنشغل بعيوب الناس عن إصلاح قلبك وعملك.", en: "Do not let others' flaws distract you from refining your own heart." },
-  { ar: "الاستمرار الهادئ يهزم الحماس المنقطع دائماً.", en: "Quiet consistency always overcomes brief bursts of enthusiasm." },
-  { ar: "من حفظ حدود الله حفظه الله في أهله وماله ونفسه.", en: "Be mindful of Allah, and He will protect you in every step." },
-  { ar: "اجعل القرآن ربيع قلبك ونور صدرك وجلاء حزنك.", en: "Let the Quran be the spring of your heart and light of your chest." },
-  { ar: "كل خطوة إلى المسجد رفعة درجة وحطّ خطيئة.", en: "Every step toward prayer elevates your rank and erases a mistake." },
-  { ar: "إذا أردت بركة اليوم فابدأه بأذكار الصباح وتلاوة يسيرة.", en: "For a blessed day, begin it with Morning Adhkar and a short recitation." },
+  {
+    ar: "ما أُغلق بابٌ بحكمةٍ إلا وفُتح غيرُه برحمة، فثِق بتدبير الله وإن خَفِيَت عنك أسبابُه.",
+    en: "No door closes in wisdom except that another opens in mercy; trust Allah's plan even when its reasons are hidden.",
+  },
+  {
+    ar: "لا يُقاسُ عُمقُ المرءِ بما يملكُ في يده، بل بما لا يفرّطُ فيه من مروءته عند الشدائد.",
+    en: "A person's depth is not measured by what they hold in hand, but by the nobility they refuse to lose in hardship.",
+  },
+  {
+    ar: "أجملُ القلوبِ قلبٌ إذا أُعطيَ شكر، وإذا ابتُليَ صبر، وإذا أذنبَ استغفر، وإذا حَكمَ عدل.",
+    en: "The finest heart gives thanks when blessed, stays patient when tested, seeks pardon when it slips, and is just when it judges.",
+  },
+  {
+    ar: "الصمتُ في موضعِ الكرامةِ أبلغُ من ألفِ عِتاب، والرفقُ في موضعِ القوةِ سيادةٌ لا ضعف.",
+    en: "Silence in defense of dignity speaks louder than a thousand reproaches, and gentleness in strength is mastery, not weakness.",
+  },
+  {
+    ar: "من لم يصنْ نفسَه عن التعلّقِ بما يفنى، لم يذقْ حلاوةَ الأُنسِ بالباقي.",
+    en: "Whoever does not guard their heart from clinging to what perishes will never taste the sweetness of intimacy with the Eternal.",
+  },
+  {
+    ar: "كلُّ خسارةٍ تزيدُكَ قرباً من الله هي ربحٌ متخفٍّ في ثوبِ امتحان.",
+    en: "Every loss that draws you closer to Allah is a hidden gain dressed as a trial.",
+  },
+  {
+    ar: "العاقلُ لا يبحثُ عن الكمالِ في الناس، بل يصنعُ الجمالَ في تعاملِه معهم.",
+    en: "The wise do not demand perfection from people; they bring beauty into how they treat them.",
+  },
+  {
+    ar: "إذا هبتَ أن تقولَ كلمةً، فتذكّر أنها إما أن ترفعَكَ في ميزانِ الخُلق أو تُنقصَك.",
+    en: "Before speaking a word, remember it will either raise you on the scale of character or diminish you.",
+  },
+  {
+    ar: "السعادةُ ليست غيابَ الهموم، بل حضورُ السكينةِ في القلبِ رغمَ تزاحُمها.",
+    en: "Happiness is not the absence of worries, but the presence of serenity in the heart despite them.",
+  },
+  {
+    ar: "لا تُفسدْ جمالَ يومِكَ بقلقِ غدٍ لم يُولد، ولا بحزنِ أمسٍ لن يعود؛ أحسِنْ فيما بين يديك.",
+    en: "Do not spoil today's beauty with tomorrow's unborn worry or yesterday's unreturning sorrow; excel in what is before you.",
+  },
+  {
+    ar: "من اتّسعَ قلبُه بالعفوِ ضاقتْ عليه مساحاتُ الكدر، ومن عفا أراحَ قلبَه قبل غيره.",
+    en: "A heart widened by forgiveness leaves little room for bitterness; forgiving brings peace to oneself first.",
+  },
+  {
+    ar: "الأرواحُ النقيةُ لا تحتاجُ إلى ضجيجٍ لتُعرَف؛ أثرُها الطيبُ يسبقُ حضورَها.",
+    en: "Pure souls need no noise to be recognized; their gentle impact arrives before they do.",
+  },
+  {
+    ar: "ربَّ كلمةٍ جبرتْ قلباً منكسراً فكانتْ لك عند الله نجاةً لا تخطرُ ببالك.",
+    en: "A single kind word that mends a broken heart may become your salvation with Allah beyond imagination.",
+  },
+  {
+    ar: "الاستقامةُ في الخلواتِ هي الميزانُ الحقيقيُّ لصدقِ العبدِ مع ربّه.",
+    en: "Integrity in solitude is the true measure of a servant's sincerity with their Lord.",
+  },
+  {
+    ar: "لا تغترَّ بكثرةِ المصفّقين حولك، بل انظرْ إلى من يثبتُ معك حين يشتدُّ الطريق.",
+    en: "Do not be fooled by the crowd applauding you; look at who stands firm beside you when the road grows steep.",
+  },
+  {
+    ar: "كلّما ارتقى عقلُ الإنسانِ قلّ جدلُه، واتّسعَ صدرُه، وعرفَ أن السلامةَ في اللين.",
+    en: "The higher a mind rises, the less it argues, the wider its patience grows, and the more it values gentleness.",
+  },
+  {
+    ar: "النيةُ الصافيةُ تجعلُ القليلَ كثيراً، وتباركُ في الخطوةِ اليسيرةِ فتبلغُ بها غاياتٍ عظيمة.",
+    en: "A pure intention multiplies the small, blessing a modest step until it reaches great heights.",
+  },
+  {
+    ar: "احذرْ أن تكونَ جسراً يعبرُه الناسُ إلى مصالحهم ثم ينسونكَ؛ كنْ كالغيثِ ينفعُ ولا ينتظرُ ثمناً.",
+    en: "Be like rain that brings life without expecting repayment, rather than waiting for gratitude from passersby.",
+  },
+  {
+    ar: "من عرفَ اللهَ في الرخاءِ لم يُسلِمْه اللهُ في الشدّة، ومن صدقَ الدعاءَ أدركَ اللطف.",
+    en: "Whoever remembers Allah in ease is never abandoned in hardship, and sincere prayer always meets subtle mercy.",
+  },
+  {
+    ar: "قيمةُ الإنسانِ في أثرِه بعد رحيله: ذكرٌ جميل، وعلمٌ نافع، وقلبٌ أسعدَه.",
+    en: "A person's worth lies in the legacy left behind: a good name, beneficial knowledge, and a heart made happier.",
+  },
+  {
+    ar: "لا تحزنْ إن تأخّر ما تمنّيت؛ فربّما كان التأخيرُ درعاً يحميكَ من ألمٍ لم تَرَه.",
+    en: "Do not grieve if what you wished for is delayed; delay is often a shield protecting you from unseen pain.",
+  },
+  {
+    ar: "الحكمةُ أن تعرفَ متى تتقدّم بثبات، ومتى تتراجعَ بحفظِ الكرامة، ومتى تصمتَ بوقار.",
+    en: "Wisdom is knowing when to advance steadily, when to step back with dignity, and when to stay silent with grace.",
+  },
+  {
+    ar: "أغنى الناسِ من أُعطيَ قلباً قنوعاً، ولساناً ذاكراً، وجسداً على البلاءِ صابراً.",
+    en: "The richest person is granted a contented heart, a remembering tongue, and patience in adversity.",
+  },
+  {
+    ar: "الوفاءُ لا يظهرُ في أيامِ الصفو، بل يولدُ في لحظاتِ الاختبارِ حين يسهلُ التخلّي.",
+    en: "Loyalty is not proven in clear skies, but in moments of test when walking away would be easy.",
+  },
+  {
+    ar: "إذا ضاقَ صدرُكَ بالأرضِ وما فيها، فاسجدْ؛ فإنّ السماءَ أقربُ مما تظن.",
+    en: "When the earth feels too tight for your chest, prostrate; heaven is closer than you think.",
+  },
+  {
+    ar: "لا ترفعْ صوتَك بالكلام؛ فالمطرُ هو الذي يُنبتُ الزهر، لا صوتُ الرعد.",
+    en: "Do not raise your voice; it is the rain that makes flowers grow, not the thunder.",
+  },
+  {
+    ar: "تعلّم أن تتركَ في كلِّ مكانٍ تمرُّ به أثراً من خيرٍ، حتى إن غبتَ دعا لكَ المكانُ وأهلُه.",
+    en: "Leave a trace of goodness wherever you pass, so that even in your absence prayers rise for you.",
+  },
+  {
+    ar: "المروءةُ أن تحفظَ للناسِ أسرارَهم حتى بعد الفراق، وأن تذكرَ الفضلَ وتنسى الأذى.",
+    en: "Chivalry is guarding people's secrets even after parting, remembering their kindness and forgetting the hurt.",
+  },
+  {
+    ar: "كم من محنةٍ ظننّاها نهايةَ الطريق، فكانتْ هي البدايةَ الحقيقيةَ لنُضجِنا وقربِنا من الله.",
+    en: "How many trials we thought were the end of the road turned out to be the true beginning of our growth and closeness to Allah.",
+  },
+  {
+    ar: "الرزقُ ليس مالاً يُجمعُ فحسب؛ بل عافيةٌ في الجسد، وبركةٌ في الوقت، وراحةٌ في الضمير.",
+    en: "Provision is not merely wealth gathered; it is health in the body, blessing in time, and peace of conscience.",
+  },
+  {
+    ar: "أقوى القلوبِ ليست التي لا تتألّم، بل التي تتألّمُ ثم تنهضُ وهي أشدُّ رحمةً ونقاء.",
+    en: "The strongest hearts are not those that never ache, but those that ache and rise with deeper mercy and purity.",
+  },
+  {
+    ar: "لا تُشغلْ نفسَكَ بتفسيرِ نوايا الآخرين؛ أصلحْ نيتَكَ يكفِكَ اللهُ ما أهمّك.",
+    en: "Do not exhaust yourself deciphering others' intentions; purify your own and Allah will suffice you.",
+  },
+  {
+    ar: "الكتابُ الذي تقرأُه في القرآنِ اليوم سيكونُ أنيسَكَ غداً حين ينقطعُ كلُّ أنيس.",
+    en: "The Quran you read today will be your faithful companion tomorrow when every other companion falls silent.",
+  },
+  {
+    ar: "الحياءُ زينةُ النفس، والتواضعُ تاجُ العالم، والصدقُ حصنُ الشجاع.",
+    en: "Modesty is the ornament of the soul, humility the crown of the learned, and truthfulness the fortress of the brave.",
+  },
+  {
+    ar: "من تعجّلَ شيئاً قبل أوانِه عُوقِبَ بحرمانِه، ومن سلّمَ أمرَه للهِ نالَ فوقَ رجائِه.",
+    en: "Whoever rushes something before its time may lose it, while whoever entrusts their affair to Allah receives beyond hope.",
+  },
+  {
+    ar: "لا تبحثْ عن السعادةِ في المظاهرِ المزدحمة؛ هي تسكنُ في بيتٍ يرضى فيه أهلُه ويُذكرُ فيه الله.",
+    en: "Do not seek joy in crowded appearances; it dwells in a home filled with contentment and remembrance of Allah.",
+  },
+  {
+    ar: "الكريمُ إذا قدرَ عفا، وإذا وعدَ وفى، وإذا أُسيءَ إليه ارتقى بنفسه عن الردّ.",
+    en: "The noble pardons when able, fulfills when promising, and rises above retaliation when wronged.",
+  },
+  {
+    ar: "ساعةُ صبرٍ عند الصدمةِ الأولى توفّرُ عليكَ أعواماً من الندم.",
+    en: "An hour of patience at the first shock spares you years of regret.",
+  },
+  {
+    ar: "إذا أردتَ أن تعرفَ مقامَكَ عند الله، فانظرْ أين أقامَكَ في طاعتِه وخدمةِ خلقِه.",
+    en: "To know your standing with Allah, look at where He has placed you in obedience to Him and service to His creation.",
+  },
+  {
+    ar: "كلُّ نعمةٍ لا تُقرّبُكَ من اللهِ هي استدراج، وكلُّ بلاءٍ يردُّكَ إليه هو اصطفاء.",
+    en: "Every blessing that pulls you away from Allah is a test, and every hardship that returns you to Him is a choosing.",
+  },
+  {
+    ar: "ما أجملَ أن تعيشَ خفيفَ الظلِّ على القلوب، لا تؤذي أحداً ولا تُضيّعُ حقاً.",
+    en: "How lovely to live lightly upon hearts—harming no one and neglecting no duty.",
+  },
+  {
+    ar: "الهمومُ تُذيبُها سجدة، والقلقُ يُبدّدُه يقين، والغدُ المجهولُ يكفيهِ توكّل.",
+    en: "Worries melt in prostration, anxiety dissolves in certainty, and an unknown tomorrow is met with trust.",
+  },
+  {
+    ar: "كنْ صادقاً مع نفسِكَ أولاً؛ فمن غشّ نفسَه بالأعذارِ لن يبلغَ القمم.",
+    en: "Be honest with yourself first; whoever deceives themselves with excuses will never reach the summit.",
+  },
+  {
+    ar: "البسمةُ الصادقةُ جسرٌ قصيرٌ يختصرُ مسافاتٍ طويلةً من الجفاء.",
+    en: "A sincere smile is a short bridge that crosses long distances of estrangement.",
+  },
+  {
+    ar: "لا يُؤخّرُ اللهُ أمراً إلا لخير، ولا يحرمُكَ شيئاً إلا ليعوّضَكَ بأجملَ منه.",
+    en: "Allah delays nothing except for good, and withholds nothing except to replace it with something finer.",
+  },
+  {
+    ar: "مَن رضيَ بقسمةِ اللهِ عاشَ سيّداً في نفسِه، حراً من الحسدِ والطمع.",
+    en: "Whoever is content with Allah's portion lives as a sovereign within, free from envy and greed.",
+  },
+  {
+    ar: "الحبُّ الحقيقيُّ أن تدعوَ لمن تحبُّ في غيبتِه قبل أن تبتسمَ له في حضورِه.",
+    en: "True love is praying for those you care about in their absence before smiling at them in their presence.",
+  },
+  {
+    ar: "اجعلْ لنفسِكَ خلوةً يوميةً تراجعُ فيها قلبَك؛ فالقلوبُ تصدأُ كما يصدأُ الحديد.",
+    en: "Keep a daily quiet moment to inspect your heart, for hearts rust just as iron does.",
+  },
+  {
+    ar: "لا تندمْ على إحسانٍ قدّمتَه لمن لا يستحق؛ فأنتَ تعاملُ ربّاً كريماً لا يُضيعُ أجراً.",
+    en: "Never regret kindness given to the ungrateful; you are dealing with a Generous Lord who wastes no reward.",
+  },
+  {
+    ar: "الثباتُ على المبدأِ في زمنِ التقلّباتِ هو البطولةُ التي لا تحتاجُ إلى سيف.",
+    en: "Staying true to principle in shifting times is a heroism that needs no sword.",
+  },
+  {
+    ar: "تُقاسُ عظمةُ الأوطانِ والبيوتِ بصدقِ أبنائها، وطهارةِ أيديهم، ورحمةِ قلوبهم.",
+    en: "The greatness of homes and nations is measured by the honesty of their people, clean hands, and merciful hearts.",
+  },
+  {
+    ar: "أكثرُ الناسِ راحةً من أحسنَ الظنَّ بربّهِ وتركَ الخلقَ للخالق.",
+    en: "The most peaceful person is one who thinks well of their Lord and leaves creation to the Creator.",
+  },
+  {
+    ar: "كلُّ يومٍ تُشرقُ فيه الشمسُ هو رسالةٌ من الله: ما زالَ في العمرِ متّسعٌ للتوبةِ والعطاء.",
+    en: "Every sunrise is a message from Allah: there is still room in life for renewal and giving.",
+  },
+  {
+    ar: "من حاسَبَ نفسَه في الدنيا خفّ حسابُه غداً، ومن تهاونَ ثقلَ عليه السير.",
+    en: "Whoever holds themselves gently accountable today will have a lighter reckoning tomorrow.",
+  },
+  {
+    ar: "الأدبُ مع الصغيرِ رحمة، ومع الكبيرِ توقير، ومع الجاهلِ حِلم، ومع اللهِ خوفٌ ورجاء.",
+    en: "Courtesy toward the young is mercy, toward elders is honor, toward the unaware is forbearance, and toward Allah is awe and hope.",
+  },
+  {
+    ar: "ربَّ دعوةٍ في جوفِ الليلِ غيّرتْ مجرى حياةٍ كاملةٍ لم يكنْ يملكُها غيرُ الدعاء.",
+    en: "A single whispered prayer in the depth of night can redirect an entire life.",
+  },
+  {
+    ar: "لا تستصغرْ خطوةَ الإصلاحِ مهما بدتْ بطيئة؛ فالجبالُ تُبنى حصاةً بعد حصاة.",
+    en: "Never belittle a slow step of self-improvement; mountains are formed stone by stone.",
+  },
+  {
+    ar: "من فقدَ اللهَ فماذا وجد؟ ومن وجدَ اللهَ فماذا فقد؟",
+    en: "What has he found who lost Allah? And what has he lost who found Allah?",
+  },
+  {
+    ar: "اللينُ في الخطابِ يفتحُ القلوبَ المغلقةَ التي تعجزُ عنها الحُججُ القاسية.",
+    en: "Gentleness in speech unlocks closed hearts that harsh arguments can never open.",
+  },
+  {
+    ar: "كنْ ممن يُذكرونَ بالخيرِ إذا غابوا، ويُفرحُ بلقائهم إذا حضروا.",
+    en: "Be among those remembered with goodness in absence and welcomed with joy in presence.",
+  },
+  {
+    ar: "التفاؤلُ ليس سذاجة؛ بل هو ثقةٌ بأنّ اللهَ قادرٌ على تبديلِ الحالِ في طرفةِ عين.",
+    en: "Optimism is not naivety; it is certainty that Allah can transform any state in the blink of an eye.",
+  },
+  {
+    ar: "أجملُ الاستثماراتِ أن تزرعَ في قلبِ طفلٍ حبَّ اللهِ والقرآنِ والأخلاق.",
+    en: "The finest investment is planting love of Allah, the Quran, and noble character in a child's heart.",
+  },
+  {
+    ar: "إذا تعثّرتَ في طريقِ الخيرِ فانهضْ، فاللهُ يحبُّ العبدَ التوّابَ الذي لا ييأس.",
+    en: "If you stumble on the path of good, rise again; Allah loves the repentant servant who never despairs.",
+  },
+  {
+    ar: "الصدقُ منجاةٌ ولو ظننتَ فيه خوفاً، والكذبُ مهلكةٌ ولو ظننتَ فيه أماناً.",
+    en: "Truthfulness saves even when you fear it, while falsehood ruins even when it seems safe.",
+  },
+  {
+    ar: "لا تقارنْ رحلتَكَ برحلةِ غيرك؛ لكلِّ إنسانٍ موعدُ إزهارٍ كتبَه اللهُ له.",
+    en: "Never compare your journey to another's; every soul has its own appointed season to bloom.",
+  },
+  {
+    ar: "العفوُ عند المقدرةِ يرفعُكَ درجاتٍ لا يبلغُها الانتقامُ أبداً.",
+    en: "Pardoning when you hold the upper hand raises you to heights vengeance can never reach.",
+  },
+  {
+    ar: "طوبى لمن شغلَه عيبُه عن عيوبِ الناس، وأنفقَ مالَه في مرضاةِ ربّهِ.",
+    en: "Blessed is one whose own flaws keep them busy from judging others, and whose wealth serves good.",
+  },
+  {
+    ar: "القلبُ الذي يفيضُ بالشكرِ لا يعرفُ الفقرَ مهما قلّ ما في يده.",
+    en: "A heart overflowing with gratitude never knows poverty, no matter how little is in hand.",
+  },
+  {
+    ar: "ما خابَ من استخار، وما ندمَ من استشار، وما ضاعَ من استعانَ بالله.",
+    en: "None are disappointed who seek Allah's guidance, none regret who seek wise counsel, and none are lost who rely on Allah.",
+  },
+  {
+    ar: "حافظْ على صلاةِ الفجرِ؛ فإنها عهدُ الأمانِ ليومِكَ كلّه.",
+    en: "Guard the Dawn prayer; it is the covenant of peace and protection for your entire day.",
+  },
+  {
+    ar: "الحياةُ قصيرةٌ جداً على أن نقضيَها في الحقدِ والخصام؛ تصافحوا قبل الغياب.",
+    en: "Life is far too short to spend in grudges and quarrels; reconcile before parting.",
+  },
+  {
+    ar: "النفسُ كالطفلِ؛ إن أهملتَها شَبّتْ على الهوى، وإن ربّيتَها ارتقتْ إلى السماء.",
+    en: "The soul is like a child: neglected, it follows whim; nurtured, it rises toward heaven.",
+  },
+  {
+    ar: "أعظمُ القوةِ أن تضبطَ نفسَكَ عند الغضب، وأن تصدقَ عند الخوف، وأن تعطيَ عند الحاجة.",
+    en: "True strength is restraint in anger, truth in fear, and generosity in times of need.",
+  },
+  {
+    ar: "لا يزالُ العبدُ بخيرٍ ما دامَ له من نفسِهِ واعظٌ، ومن قلبِه خوفٌ من الله.",
+    en: "A person remains in goodness as long as they carry an inner conscience and reverence for Allah.",
+  },
+  {
+    ar: "القرآنُ يهدي الحائر، ويواسي الحزين، ويثبّتُ القلق، ويُحيي القلوبَ الميتة.",
+    en: "The Quran guides the perplexed, comforts the grieving, steadies the anxious, and revives weary hearts.",
+  },
+  {
+    ar: "إياكَ أن تحتقرَ أحداً؛ فقد يكونُ عند اللهِ أقربَ وأحبَّ من ألفِ متفاخر.",
+    en: "Never look down on anyone; they may be far nearer and dearer to Allah than a thousand boasters.",
+  },
+  {
+    ar: "كلُّ معروفٍ تصنعُه سيعودُ إليك يوماً في صورةِ فرجٍ أو شفاءٍ أو تيسير.",
+    en: "Every kindness you sow will return one day as relief, healing, or unexpected ease.",
+  },
+  {
+    ar: "إذا أُغلقتْ أمامَكَ سُبلُ الأرض، فتذكّر أنّ بابَ السماءِ مفتوحٌ لا يُردُّ عنهُ سائل.",
+    en: "When earthly paths close before you, remember heaven's gate stays open to every sincere caller.",
+  },
+  {
+    ar: "العلمُ يبني العقول، والأخلاقُ تبني الأرواح، وبهما معاً يكتملُ الإنسان.",
+    en: "Knowledge builds minds, character builds souls, and together they complete humanity.",
+  },
+  {
+    ar: "جبرُ الخواطرِ عبادةٌ عظيمةٌ قد تسبقُ كثيراً من النوافلِ في ميزانِ القبول.",
+    en: "Mending broken spirits is a noble worship that may outweigh many voluntary acts.",
+  },
+  {
+    ar: "من تعوّدَ الاستغفارَ انفتحتْ له مغاليقُ الرزقِ والسكينةِ من حيثُ لا يحتسب.",
+    en: "Whoever makes seeking forgiveness a habit finds doors of provision and peace opening unexpectedly.",
+  },
+  {
+    ar: "ليس كلُّ سقوطٍ نهاية؛ فسقوطُ المطرِ أجملُ بدايةٍ للحياة.",
+    en: "Not every fall is an ending; the falling of rain is the most beautiful beginning of life.",
+  },
+  {
+    ar: "احفظْ والديكَ وبِرّهما؛ ففي رضاهما مفتاحُ بركةٍ لا يُغلقُ أبداً.",
+    en: "Honor and cherish your parents; in their contentment lies an ever-open key of blessing.",
+  },
+  {
+    ar: "الهدوءُ الداخليُّ نعمةٌ لا تُقدّرُ بمال؛ يحفظُها الذكرُ والرضا وقلةُ الفضول.",
+    en: "Inner calm is a priceless gift, preserved by remembrance of Allah, contentment, and minding one's own soul.",
+  },
+  {
+    ar: "الزمنُ يكشفُ معادنَ الناس؛ فلا تستعجلْ في الحكمِ على أحدٍ من أولِ لقاء.",
+    en: "Time reveals people's true mettle; never rush to judge anyone at first meeting.",
+  },
+  {
+    ar: "اجعلْ آخرَ ما تفكّرُ به قبل نومِكَ عفوَكَ عن الناس، وتوكلَكَ على الله.",
+    en: "Let your final thought before sleep be forgiving people and trusting completely in Allah.",
+  },
+  {
+    ar: "إنّ اللهَ إذا أحبَّ عبداً رزقَه بصيرةً يرى بها الحقَّ حقاً والباطلَ باطلاً.",
+    en: "When Allah loves a servant, He grants them insight to see truth clearly as truth and falsehood as falsehood.",
+  },
+  {
+    ar: "خيرُ الأصدقاءِ من إذا غبتَ حفظَ ودّك، وإذا أخطأتَ نصحَكَ سراً ودعا لك.",
+    en: "The best friend protects your honor in absence, advises you privately when you err, and prays for you.",
+  },
+  {
+    ar: "لا تتوقّفْ عن فعلِ الخيرِ لأنّ أحداً لم يقدّره؛ الخيرُ يُصنعُ للهِ لا لتصفيقِ البشر.",
+    en: "Never stop doing good because someone failed to appreciate it; good is done for Allah, not applause.",
+  },
+  {
+    ar: "النجاحُ الحقيقيُّ أن تعبرَ هذه الدنيا بقلبٍ سليمٍ وذِكرٍ حسن.",
+    en: "True success is crossing this world with a sound heart and an honorable legacy.",
+  },
+  {
+    ar: "تأمّلْ في نعمِ اللهِ عليكَ كلَّ صباح؛ ستجدُ أنكَ أغنى مما تظنُّ بكثير.",
+    en: "Reflect on Allah's blessings upon you each morning; you will realize you are far richer than you thought.",
+  },
+  {
+    ar: "الصبرُ الجميلُ هو الذي لا شكوى فيه للخلق، بل بثٌّ للحزنِ بين يدي الخالق.",
+    en: "Beautiful patience complains not to creation, but pours its sorrow softly before the Creator.",
+  },
+  {
+    ar: "كلُّ لحظةٍ تمرُّ هي فرصةٌ جديدةٌ لتبدأَ صفحةً أنقى وأصدقَ مع الله.",
+    en: "Every passing moment is a fresh chance to begin a purer, truer page with Allah.",
+  },
+  {
+    ar: "التواضعُ مع الرفعة، والعفوُ مع القدرة، والصدقُ مع الخوفِ ثلاثُ علاماتٍ لكبارِ النفوس.",
+    en: "Humility in status, pardon in power, and honesty in fear are three marks of great souls.",
+  },
+  {
+    ar: "اللهمّ جمّلْ أرواحَنا بالرضا، وألسنتَنا بالصدق، وخطواتِنا بالتوفيق.",
+    en: "O Allah, adorn our souls with contentment, our tongues with truth, and our steps with guidance.",
+  },
 ];
