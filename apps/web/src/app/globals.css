@@ -775,22 +775,17 @@ a {
 .roznama-card {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
   border: 1.5px solid var(--border-strong);
   border-radius: 26px;
   background-color: var(--surface-card);
   background-image: var(--hero-bg);
   box-shadow: var(--shadow-md);
-  transform: translate3d(0, 0, 0);
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
 }
 
 .roznama-card > *:not(.roznama-atmosphere) {
   position: relative;
-  z-index: 1;
-  transform: translateZ(0);
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
+  z-index: 2;
 }
 
 .roznama-atmosphere {
@@ -799,10 +794,6 @@ a {
   pointer-events: none;
   overflow: hidden;
   z-index: 0;
-  contain: layout paint;
-  transform: translateZ(0);
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
 }
 
 .hero-lantern {
@@ -7636,14 +7627,10 @@ body[data-theme="light"],
   justify-content: center;
 }
 
-/* Prevent Android WebView tile-eviction flicker during fast vertical scrolling */
-.home-stack > *,
+/* Keep home stack cards in a clean single compositing context without nested translate3d eviction */
 .weather-pro-card,
-.streak-gift-card,
-.prayer-tile {
-  transform: translate3d(0, 0, 0);
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
+.streak-gift-card {
+  isolation: isolate;
 }
 
 /* ============================================================================
