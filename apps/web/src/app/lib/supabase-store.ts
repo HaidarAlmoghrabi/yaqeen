@@ -218,6 +218,18 @@ export async function dbDeletePresenceUser(id: string): Promise<boolean> {
 }
 
 export const BG_TRACKING_CONFIG_ID = "__sys_bg_tracking_config__";
+export const APP_VERSIONS_CONFIG_ID = "__sys_app_versions__";
+
+export type AppReleaseRecord = {
+  id: string;
+  versionCode: number;
+  versionName: string;
+  apkUrl: string;
+  notesAr: string;
+  notesEn: string;
+  releasedAt: number;
+  isActive: boolean;
+};
 
 export type BgTrackingConfig = {
   globalVisible: boolean;
@@ -230,7 +242,7 @@ export async function dbListAnnouncements(): Promise<AnnouncementItem[] | null> 
   const cfg = getSupabaseConfig();
   if (!cfg) return null;
   const res = await fetch(
-    `${cfg.url}/rest/v1/announcements?id=neq.${encodeURIComponent(BG_TRACKING_CONFIG_ID)}&select=*&order=created_at.desc&limit=100`,
+    `${cfg.url}/rest/v1/announcements?id=neq.${encodeURIComponent(BG_TRACKING_CONFIG_ID)}&id=neq.${encodeURIComponent(APP_VERSIONS_CONFIG_ID)}&select=*&order=created_at.desc&limit=100`,
     { headers: buildHeaders(cfg.key), cache: "no-store" },
   );
   if (!res.ok) return null;
@@ -243,7 +255,7 @@ export async function dbListAnnouncements(): Promise<AnnouncementItem[] | null> 
     created_at: string;
   }[];
   return rows
-    .filter((r) => r.id !== BG_TRACKING_CONFIG_ID)
+    .filter((r) => r.id !== BG_TRACKING_CONFIG_ID && r.id !== APP_VERSIONS_CONFIG_ID)
     .map((r) => ({
       id: r.id,
       title: r.title,
@@ -252,6 +264,49 @@ export async function dbListAnnouncements(): Promise<AnnouncementItem[] | null> 
       imageUrl: r.image_url ?? undefined,
       createdAt: r.created_at,
     }));
+}
+
+export async function dbGetAppVersions(): Promise<AppReleaseRecord[] | null> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return null;
+  try {
+    const res = await fetch(
+      `${cfg.url}/rest/v1/announcements?id=eq.${encodeURIComponent(APP_VERSIONS_CONFIG_ID)}&select=body&limit=1`,
+      { headers: buildHeaders(cfg.key), cache: "no-store" },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as { body?: string | null }[];
+    const raw = rows[0]?.body;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as AppReleaseRecord[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function dbSaveAppVersions(versions: AppReleaseRecord[]): Promise<boolean> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return false;
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/announcements?on_conflict=id`, {
+      method: "POST",
+      headers: buildHeaders(cfg.key, {
+        Prefer: "resolution=merge-duplicates,return=minimal",
+      }),
+      body: JSON.stringify({
+        id: APP_VERSIONS_CONFIG_ID,
+        title: "__sys_app_versions__",
+        body: JSON.stringify(versions),
+        badge: null,
+        image_url: null,
+        created_at: new Date().toISOString(),
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function dbGetBgTrackingConfig(): Promise<BgTrackingConfig | null> {

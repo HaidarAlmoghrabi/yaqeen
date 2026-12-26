@@ -16,6 +16,7 @@ import { WinnerDrawAndSchedulerPanel } from "./winner-draw-panel";
 import { SocialClicksPanel } from "./social-clicks-panel";
 import { HistoricalTrackingPanel } from "./historical-tracking-panel";
 import { ScheduledPushPanel } from "./scheduled-push-panel";
+import { VersionsPanel } from "./versions-panel";
 import type { SocialClickRow } from "../api/social-clicks/route";
 import { PUSH_TEMPLATES } from "./push-templates";
 
@@ -61,7 +62,9 @@ export default function AdminAdsPage() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const [adminTab, setAdminTab] = useState<"ads" | "map" | "history" | "push" | "draw" | "social">("ads");
+  const [adminTab, setAdminTab] = useState<
+    "ads" | "map" | "history" | "push" | "draw" | "social" | "versions"
+  >("ads");
   const [socialClicks, setSocialClicks] = useState<SocialClickRow[]>([]);
   const [socialPersistent, setSocialPersistent] = useState<boolean | null>(null);
   const [socialLoading, setSocialLoading] = useState(false);
@@ -670,6 +673,15 @@ export default function AdminAdsPage() {
               >
                 📱 التواصل
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminTab === "versions"}
+                className={adminTab === "versions" ? "active" : ""}
+                onClick={() => setAdminTab("versions")}
+              >
+                🚀 الإصدارات
+              </button>
             </div>
 
             {adminTab === "social" ? (
@@ -1224,6 +1236,8 @@ export default function AdminAdsPage() {
                 }}
               />
               </>
+            ) : adminTab === "versions" ? (
+              <VersionsPanel password={password} />
             ) : adminTab === "history" ? (
               <HistoricalTrackingPanel
                 password={password}

@@ -4,6 +4,7 @@ import { randomUUID, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { DEFAULT_ANNOUNCEMENTS, type AnnouncementItem } from "../../lib/announcements";
 import {
+  APP_VERSIONS_CONFIG_ID,
   BG_TRACKING_CONFIG_ID,
   dbDeleteAnnouncement,
   dbInsertAnnouncement,
@@ -62,6 +63,7 @@ async function readAnnouncements(): Promise<AnnouncementItem[]> {
           typeof item === "object" &&
           typeof (item as AnnouncementItem).id === "string" &&
           (item as AnnouncementItem).id !== BG_TRACKING_CONFIG_ID &&
+          (item as AnnouncementItem).id !== APP_VERSIONS_CONFIG_ID &&
           typeof (item as AnnouncementItem).title === "string",
       );
     }
